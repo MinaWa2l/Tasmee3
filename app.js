@@ -2883,4 +2883,4 @@ $('btn-save-add-student').onclick = () => {
       $('btn-save-add-student').textContent = 'إضافة للكشف';
       $('add-student-msg').textContent = 'خطأ في الاتصال بالانترنت';
     });
-};
+}; 
