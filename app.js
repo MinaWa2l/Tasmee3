@@ -2953,7 +2953,7 @@ function openCertificate(studentName, achievementText = 'لتميزه وتفوق
           await navigator.share({
             files: [file],
             title: 'شهادة تقدير',
-            text: `مبروك للشماس البطل ${studentName} من كنيسة العذراء وجناكليس!`
+            text: `مبروك للشماس البطل ${studentName} من كنيسة العذراء بجناكليس!`
           });
         } catch (_) {}
       } else {
