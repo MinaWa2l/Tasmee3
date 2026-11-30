@@ -223,7 +223,7 @@ function updatePieces(name) {
     alhanMeta.classList.toggle('done', aList.length === 0);
     alhanBtn.classList.toggle('needs-attention', cat === 'مردات' && aList.length > 0);
     maradBtn.classList.toggle('needs-attention', cat === 'ألحان' && mList.length > 0);
-    if (certBtn) certBtn.hidden = !(mList.length === 0 && aList.length === 0);
+    if (certBtn) certBtn.hidden = mList.length > 0;
   } else {
     maradMeta.hidden = true;
     alhanMeta.hidden = true;
@@ -2889,7 +2889,7 @@ $('btn-save-add-student').onclick = () => {
 }; 
 
 /* --- Certificate System --- */
-function openCertificate(studentName, achievementText = 'لتميزه وتفوقه في حفظ مردات وألحان الكنيسة') {
+function openCertificate(studentName, achievementText = 'لتميزه وتفوقه في حفظ مردات الكنيسة') {
   const modal = $('cert-modal');
   const canvas = $('cert-canvas');
   const ctx = canvas.getContext('2d');
