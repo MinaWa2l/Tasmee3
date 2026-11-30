@@ -2909,32 +2909,29 @@ function openCertificate(studentName, achievementText = 'لتميزه وتفوق
   bgImg.onload = () => {
     ctx.drawImage(bgImg, 0, 0, W, H);
     
-    // Set text styles
     ctx.direction = 'rtl';
     ctx.textAlign = 'center';
 
-    // A. Draw Student Name (Centered inside the golden frame)
-    ctx.fillStyle = '#1e3a5f'; // Deep rich blue
-    ctx.font = 'bold 54px Cairo, Tahoma, Arial, sans-serif';
+    // A. اسم الشماس (في النص العلوي جوه البرواز الدهبي)
+    ctx.fillStyle = '#1e3a5f';
+    ctx.font = 'bold 52px Cairo, Tahoma, Arial, sans-serif';
     ctx.shadowColor = 'rgba(255, 255, 255, 0.8)';
     ctx.shadowBlur = 4;
-    // Y-axis ~ 660 is the exact center vertical of the name banner box
-    ctx.fillText(`الشماس / ${studentName}`, W / 2, 660);
+    ctx.fillText(`الشماس / ${studentName}`, W / 2, 650);
 
-    // Reset shadow
     ctx.shadowBlur = 0;
 
-    // B. Draw Achievement text (Below the frame, above bottom cross)
-    ctx.fillStyle = '#5c1216'; // Deep crimson red
-    ctx.font = 'bold 32px Cairo, Tahoma, Arial, sans-serif';
-    ctx.fillText(achievementText, W / 2, 755);
+    // B. الإنجاز (تحت الاسم جوه نفس البرواز الدهبي)
+    ctx.fillStyle = '#5c1216';
+    ctx.font = 'bold 28px Cairo, Tahoma, Arial, sans-serif';
+    ctx.fillText(achievementText, W / 2, 708);
 
-    // C. Draw Date (At the bottom, above the bottom cross)
+    // C. التاريخ (في الفراغ بين البرواز والصليب)
     const options = { year: 'numeric', month: 'long', day: 'numeric' };
     const dateStr = new Date().toLocaleDateString('ar-EG', options);
-    ctx.fillStyle = '#4b5563'; // Muted dark gray
-    ctx.font = '24px Cairo, Tahoma, Arial, sans-serif';
-    ctx.fillText(`التاريخ: ${dateStr}`, W / 2, 810);
+    ctx.fillStyle = '#4b5563';
+    ctx.font = 'bold 22px Cairo, Tahoma, Arial, sans-serif';
+    ctx.fillText(`التاريخ: ${dateStr}`, W / 2, 780);
   };
 
   // Buttons actions
