@@ -201,7 +201,20 @@
               <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM9 10H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2z"/></svg>
               الحضور
             </button>
+            <button type="button" id="btn-open-add-student" class="switch-user-btn" style="background:var(--accent-bright); color:#fff; border-color:transparent;">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+              إضافة
+            </button>
             <button type="button" class="switch-user-btn btn-admin-exit-all">خروج</button>
+          </div>
+        </div>
+        <div id="admin-add-student-box" class="piece-form-box" hidden>
+          <div style="font-size:15px; font-weight:900; color:var(--accent);">إضافة شماس جديد</div>
+          <input id="new-student-name" type="text" placeholder="اكتب اسم الشماس ثلاثي..." autocomplete="off">
+          <div id="add-student-msg" class="pin-error" style="margin:0;"></div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" id="btn-save-add-student" class="send-btn" style="margin-top:0;">إضافة للكشف</button>
+            <button type="button" id="btn-cancel-add-student" class="alt" style="margin-top:0;">إلغاء</button>
           </div>
         </div>
         <input id="admin-search" type="text" placeholder="ابحث باسم الشماس..." autocomplete="off">
