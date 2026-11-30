@@ -210,7 +210,7 @@ function updatePieces(name) {
     $('progwrap').classList.add('prog-collapsed'); $('chal-trig').hidden = true; $('chal-card').hidden = true;
   }
 
- const maradBtn = $('cat-btn-marad'), alhanBtn = $('cat-btn-alhan');
+const maradBtn = $('cat-btn-marad'), alhanBtn = $('cat-btn-alhan');
   const maradMeta = $('cat-meta-marad'), alhanMeta = $('cat-meta-alhan');
   const certBtn = $('btn-my-cert');
   if (name && userPiecesMap && userPiecesMap[name]) {
@@ -227,13 +227,23 @@ function updatePieces(name) {
       const isComplete = (mList.length === 0 && aList.length === 0);
       certBtn.hidden = !isComplete;
       if (isComplete) {
-        const totalCount =
-          (typeof piecesMap === 'object' && piecesMap)
-            ? Object.keys(piecesMap).length
-            : 0;
-        const achLabel = totalCount > 0
-          ? `لإتمامه حفظ جميع المحفوظات المقررة (${totalCount} محفوظ) بنسبة 100%`
-          : 'لإتمامه حفظ جميع المردات والألحان المقررة بنسبة 100%';
+        const mTotal = Math.max(
+          Object.keys((linksMap && linksMap['مردات']) || {}).length,
+          mList.length
+        );
+        const aTotal = Math.max(
+          Object.keys((linksMap && linksMap['ألحان']) || {}).length,
+          aList.length
+        );
+
+        let achLabel = 'لإتمامه حفظ جميع المردات والألحان المقررة بنسبة 100%';
+        if (mTotal > 0 && aTotal > 0) {
+          achLabel = `لإتمامه حفظ ${mTotal} مرد و ${aTotal} لحن بنسبة 100%`;
+        } else if (mTotal > 0) {
+          achLabel = `لإتمامه حفظ ${mTotal} مرد بنسبة 100%`;
+        } else if (aTotal > 0) {
+          achLabel = `لإتمامه حفظ ${aTotal} لحن بنسبة 100%`;
+        }
         certBtn.onclick = () => openCertificate(name, achLabel);
       }
     }
