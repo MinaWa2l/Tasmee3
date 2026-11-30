@@ -212,6 +212,7 @@ function updatePieces(name) {
 
   const maradBtn = $('cat-btn-marad'), alhanBtn = $('cat-btn-alhan');
   const maradMeta = $('cat-meta-marad'), alhanMeta = $('cat-meta-alhan');
+  const certBtn = $('btn-my-cert');
   if (name && userPiecesMap && userPiecesMap[name]) {
     const mList = userPiecesMap[name]['مردات'] || [], aList = userPiecesMap[name]['ألحان'] || [];
     maradMeta.hidden = false;
@@ -222,11 +223,13 @@ function updatePieces(name) {
     alhanMeta.classList.toggle('done', aList.length === 0);
     alhanBtn.classList.toggle('needs-attention', cat === 'مردات' && aList.length > 0);
     maradBtn.classList.toggle('needs-attention', cat === 'ألحان' && mList.length > 0);
+    if (certBtn) certBtn.hidden = !(mList.length === 0 && aList.length === 0);
   } else {
     maradMeta.hidden = true;
     alhanMeta.hidden = true;
     maradBtn.classList.remove('needs-attention');
     alhanBtn.classList.remove('needs-attention');
+    if (certBtn) certBtn.hidden = true;
   }
 
   const pieceSelect = $('piece');
