@@ -2884,3 +2884,91 @@ $('btn-save-add-student').onclick = () => {
       $('add-student-msg').textContent = 'خطأ في الاتصال بالانترنت';
     });
 }; 
+
+/* --- Certificate System --- */
+function openCertificate(studentName, achievementText = 'لتميزه وتفوقه في حفظ مردات وألحان الكنيسة') {
+  const modal = $('cert-modal');
+  const canvas = $('cert-canvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width; // 1500
+  const H = canvas.height; // 1000
+
+  // 1. Draw loading state
+  ctx.fillStyle = '#f4eedc';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#8b1e24';
+  ctx.font = '32px Cairo, Tahoma, Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.direction = 'rtl';
+  ctx.fillText('جارٍ تجهيز الشهادة...', W / 2, H / 2);
+  modal.hidden = false;
+
+  // 2. Load background image
+  const bgImg = new Image();
+  bgImg.src = './cert_bg.png';
+  bgImg.onload = () => {
+    ctx.drawImage(bgImg, 0, 0, W, H);
+    
+    // Set text styles
+    ctx.direction = 'rtl';
+    ctx.textAlign = 'center';
+
+    // A. Draw Student Name (Centered inside the golden frame)
+    ctx.fillStyle = '#1e3a5f'; // Deep rich blue
+    ctx.font = 'bold 54px Cairo, Tahoma, Arial, sans-serif';
+    ctx.shadowColor = 'rgba(255, 255, 255, 0.8)';
+    ctx.shadowBlur = 4;
+    // Y-axis ~ 660 is the exact center vertical of the name banner box
+    ctx.fillText(`الشماس / ${studentName}`, W / 2, 660);
+
+    // Reset shadow
+    ctx.shadowBlur = 0;
+
+    // B. Draw Achievement text (Below the frame, above bottom cross)
+    ctx.fillStyle = '#5c1216'; // Deep crimson red
+    ctx.font = 'bold 32px Cairo, Tahoma, Arial, sans-serif';
+    ctx.fillText(achievementText, W / 2, 755);
+
+    // C. Draw Date (At the bottom, above the bottom cross)
+    const options = { year: 'numeric', month: 'long', day: 'numeric' };
+    const dateStr = new Date().toLocaleDateString('ar-EG', options);
+    ctx.fillStyle = '#4b5563'; // Muted dark gray
+    ctx.font = '24px Cairo, Tahoma, Arial, sans-serif';
+    ctx.fillText(`التاريخ: ${dateStr}`, W / 2, 810);
+  };
+
+  // Buttons actions
+  $('btn-cert-download').onclick = () => {
+    const a = document.createElement('a');
+    a.download = `شهادة_تقدير_${studentName}.png`;
+    a.href = canvas.toDataURL('image/png');
+    a.click();
+  };
+
+  $('btn-cert-share').onclick = () => {
+    canvas.toBlob(async blob => {
+      const file = new File([blob], `شهادة_تقدير_${studentName}.png`, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: 'شهادة تقدير',
+            text: `مبروك للشماس البطل ${studentName} من كنيسة العذراء وجناكليس!`
+          });
+        } catch (_) {}
+      } else {
+        // Fallback to download if Web Share API not supported on this browser
+        $('btn-cert-download').click();
+      }
+    }, 'image/png');
+  };
+}
+
+$('btn-cert-close').onclick = () => {
+  $('cert-modal').hidden = true;
+};
+$('btn-my-cert').onclick = () => {
+  const studentName = $('profile-name-display').textContent.trim();
+  if (!studentName || studentName === '---') return;
+  openCertificate(studentName);
+};
