@@ -227,14 +227,19 @@ const maradBtn = $('cat-btn-marad'), alhanBtn = $('cat-btn-alhan');
       const isComplete = (mList.length === 0 && aList.length === 0);
       certBtn.hidden = !isComplete;
       if (isComplete) {
-        const mTotal = Math.max(
-          Object.keys((linksMap && linksMap['مردات']) || {}).length,
-          mList.length
-        );
-        const aTotal = Math.max(
-          Object.keys((linksMap && linksMap['ألحان']) || {}).length,
-          aList.length
-        );
+        const mNames = new Set([
+          ...Object.keys((linksMap && linksMap['مردات']) || {}),
+          ...((adminPiecesData && adminPiecesData['مردات']) || []).map(p => p.title).filter(Boolean),
+          ...mList
+        ]);
+        const aNames = new Set([
+          ...Object.keys((linksMap && linksMap['ألحان']) || {}),
+          ...((adminPiecesData && adminPiecesData['ألحان']) || []).map(p => p.title).filter(Boolean),
+          ...aList
+        ]);
+
+        const mTotal = mNames.size;
+        const aTotal = aNames.size;
 
         let achLabel = 'لإتمامه حفظ جميع المردات والألحان المقررة بنسبة 100%';
         if (mTotal > 0 && aTotal > 0) {
