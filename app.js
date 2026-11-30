@@ -210,7 +210,7 @@ function updatePieces(name) {
     $('progwrap').classList.add('prog-collapsed'); $('chal-trig').hidden = true; $('chal-card').hidden = true;
   }
 
-const maradBtn = $('cat-btn-marad'), alhanBtn = $('cat-btn-alhan');
+  const maradBtn = $('cat-btn-marad'), alhanBtn = $('cat-btn-alhan');
   const maradMeta = $('cat-meta-marad'), alhanMeta = $('cat-meta-alhan');
   const certBtn = $('btn-my-cert');
   if (name && userPiecesMap && userPiecesMap[name]) {
@@ -223,35 +223,7 @@ const maradBtn = $('cat-btn-marad'), alhanBtn = $('cat-btn-alhan');
     alhanMeta.classList.toggle('done', aList.length === 0);
     alhanBtn.classList.toggle('needs-attention', cat === 'مردات' && aList.length > 0);
     maradBtn.classList.toggle('needs-attention', cat === 'ألحان' && mList.length > 0);
-    if (certBtn) {
-      const isComplete = (mList.length === 0 && aList.length === 0);
-      certBtn.hidden = !isComplete;
-      if (isComplete) {
-        const mNames = new Set([
-          ...Object.keys((linksMap && linksMap['مردات']) || {}),
-          ...((adminPiecesData && adminPiecesData['مردات']) || []).map(p => p.title).filter(Boolean),
-          ...mList
-        ]);
-        const aNames = new Set([
-          ...Object.keys((linksMap && linksMap['ألحان']) || {}),
-          ...((adminPiecesData && adminPiecesData['ألحان']) || []).map(p => p.title).filter(Boolean),
-          ...aList
-        ]);
-
-        const mTotal = mNames.size;
-        const aTotal = aNames.size;
-
-        let achLabel = 'لإتمامه حفظ جميع المردات والألحان المقررة بنسبة 100%';
-        if (mTotal > 0 && aTotal > 0) {
-          achLabel = `لإتمامه حفظ ${mTotal} مرد و ${aTotal} لحن بنسبة 100%`;
-        } else if (mTotal > 0) {
-          achLabel = `لإتمامه حفظ ${mTotal} مرد بنسبة 100%`;
-        } else if (aTotal > 0) {
-          achLabel = `لإتمامه حفظ ${aTotal} لحن بنسبة 100%`;
-        }
-        certBtn.onclick = () => openCertificate(name, achLabel);
-      }
-    }
+    if (certBtn) certBtn.hidden = !(mList.length === 0 && aList.length === 0);
   } else {
     maradMeta.hidden = true;
     alhanMeta.hidden = true;
@@ -2916,14 +2888,15 @@ $('btn-save-add-student').onclick = () => {
     });
 }; 
 
-/* --- Certificate System (Upgradable) --- */
-function openCertificate(studentName, achievementText = 'لإتمامه حفظ جميع المردات والألحان المقررة بنسبة 100%') {
+/* --- Certificate System --- */
+function openCertificate(studentName, achievementText = 'لتميزه وتفوقه في حفظ مردات وألحان الكنيسة') {
   const modal = $('cert-modal');
   const canvas = $('cert-canvas');
   const ctx = canvas.getContext('2d');
   const W = canvas.width; // 1500
   const H = canvas.height; // 1000
 
+  // 1. Draw loading state
   ctx.fillStyle = '#f4eedc';
   ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = '#8b1e24';
@@ -2933,29 +2906,38 @@ function openCertificate(studentName, achievementText = 'لإتمامه حفظ �
   ctx.fillText('جارٍ تجهيز الشهادة...', W / 2, H / 2);
   modal.hidden = false;
 
+  // 2. Load background image
   const bgImg = new Image();
   bgImg.src = './cert_bg.png';
   bgImg.onload = () => {
     ctx.drawImage(bgImg, 0, 0, W, H);
-
+    
     ctx.direction = 'rtl';
     ctx.textAlign = 'center';
 
-    // A. اسم الشماس (داخل البرواز الدهبي)
+    // A. اسم الشماس (في النص العلوي جوه البرواز الدهبي)
     ctx.fillStyle = '#1e3a5f';
     ctx.font = 'bold 52px Cairo, Tahoma, Arial, sans-serif';
-    ctx.shadowColor = 'rgba(255, 255, 255, 0.85)';
+    ctx.shadowColor = 'rgba(255, 255, 255, 0.8)';
     ctx.shadowBlur = 4;
     ctx.fillText(`الشماس / ${studentName}`, W / 2, 650);
 
     ctx.shadowBlur = 0;
 
-    // B. نص الإنجاز (تحت الاسم داخل البرواز الدهبي)
+    // B. الإنجاز (تحت الاسم جوه نفس البرواز الدهبي)
     ctx.fillStyle = '#5c1216';
     ctx.font = 'bold 28px Cairo, Tahoma, Arial, sans-serif';
     ctx.fillText(achievementText, W / 2, 708);
+
+    // C. التاريخ (في الفراغ بين البرواز والصليب)
+    const options = { year: 'numeric', month: 'long', day: 'numeric' };
+    const dateStr = new Date().toLocaleDateString('ar-EG', options);
+    ctx.fillStyle = '#4b5563';
+    ctx.font = 'bold 22px Cairo, Tahoma, Arial, sans-serif';
+    ctx.fillText(`التاريخ: ${dateStr}`, W / 2, 780);
   };
 
+  // Buttons actions
   $('btn-cert-download').onclick = () => {
     const a = document.createElement('a');
     a.download = `شهادة_تقدير_${studentName}.png`;
@@ -2971,10 +2953,11 @@ function openCertificate(studentName, achievementText = 'لإتمامه حفظ �
           await navigator.share({
             files: [file],
             title: 'شهادة تقدير',
-            text: `مبروك للشماس البطل ${studentName} من كنيسة العذراء وجناكليس!`
+            text: `مبروك للشماس البطل ${studentName} من كنيسة العذراء بجناكليس!`
           });
         } catch (_) {}
       } else {
+        // Fallback to download if Web Share API not supported on this browser
         $('btn-cert-download').click();
       }
     }, 'image/png');
