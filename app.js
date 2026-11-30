@@ -2835,3 +2835,52 @@ function updateAdminCurrProgress(card, change) {
   card.querySelector('.year-fraction').textContent = `${done} / ${total}`;
   card.querySelector('.curr-prog-fill').style.width = `${(done / total) * 100}%`;
 }
+
+/* --- Admin Add Student --- */
+$('btn-open-add-student').onclick = () => {
+  $('new-student-name').value = '';
+  $('add-student-msg').textContent = '';
+  $('admin-add-student-box').hidden = !$('admin-add-student-box').hidden;
+  if (!$('admin-add-student-box').hidden) $('new-student-name').focus();
+};
+
+$('btn-cancel-add-student').onclick = () => {
+  $('admin-add-student-box').hidden = true;
+};
+
+$('new-student-name').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); $('btn-save-add-student').click(); }
+});
+
+$('btn-save-add-student').onclick = () => {
+  const name = $('new-student-name').value.trim();
+  $('add-student-msg').textContent = '';
+  if (name.length < 3) {
+    $('add-student-msg').textContent = 'اكتب اسم الشماس بالكامل';
+    $('new-student-name').focus();
+    return;
+  }
+
+  $('btn-save-add-student').disabled = true;
+  $('btn-save-add-student').textContent = 'جارٍ الإضافة...';
+
+  fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminAddStudent', pin: adminPinCache, name }) })
+    .then(r => r.json())
+    .then(d => {
+      $('btn-save-add-student').disabled = false;
+      $('btn-save-add-student').textContent = 'إضافة للكشف';
+      if (!d.ok) {
+        $('add-student-msg').textContent = d.error || 'تعذر الإضافة';
+        return;
+      }
+      $('admin-add-student-box').hidden = true;
+      refreshLists().catch(() => {});
+      loadAdminAudit();
+      alert(`تمت إضافة (${name}) بنجاح في الـ 3 شيتات`);
+    })
+    .catch(() => {
+      $('btn-save-add-student').disabled = false;
+      $('btn-save-add-student').textContent = 'إضافة للكشف';
+      $('add-student-msg').textContent = 'خطأ في الاتصال بالانترنت';
+    });
+};
