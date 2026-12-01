@@ -1,6 +1,6 @@
 const API = 'https://script.google.com/macros/s/AKfycbyf_FOOcosWYvfypZZbVEcYVgCzWI_MGqLDU6QKMujwJegxCBrXC2yuOPyFIw9UyU3H/exec';
 const MAX_SECONDS = 180;
-const VERSION = 'v3.7';
+const VERSION = 'v3.9';
 
 const $ = id => document.getElementById(id);
 $('ver').textContent = VERSION;
@@ -545,6 +545,7 @@ function completeLogin(n, pin) {
   if (wasLoggedOut) switchTab('recite');
 
   updatePieces(n);
+  renderStatusUpdates(n);
   fetchStudentBundle(n);
 
   if ($('btn-load-game')) {
@@ -1437,7 +1438,12 @@ function fetchHistory(name) {
   if (!name) { $('history').hidden = true; return; }
   $('history').hidden = false;
   $('history-list').innerHTML = '<div class="skel-row"></div><div class="skel-row"></div>';
-  fetch(API + '?action=history&name=' + encodeURIComponent(name)).then(r => r.json()).then(renderHistoryData);
+  fetch(API + '?action=history&name=' + encodeURIComponent(name))
+    .then(r => r.json())
+    .then(h => {
+      renderHistoryData(h);
+      checkStatusChanges(name, h);
+    });
 }
 
 function animateValue(obj, start, end, duration) {
@@ -1524,6 +1530,7 @@ function fetchStudentBundle(name) {
       renderHistoryData(b.history || []);
       renderAttendanceData(b.attendance || { records: [], coupons: 0 });
       if (b.challenge) renderChallengeData(b.challenge);
+      checkStatusChanges(name, b.history || []);
     })
     .catch(() => {});
 }
@@ -3065,3 +3072,175 @@ $('btn-my-cert').onclick = () => {
   if (!studentName || studentName === '---') return;
   openCertificate(studentName);
 };
+
+/* ==================================================
+   Status notifications (approved / rejected)
+================================================== */
+const FINAL_STATUS = { Approved: 1, Rejected: 1 };
+
+function getUnread(name) {
+  try { return JSON.parse(localStorage.getItem('notif_unread_' + name)) || []; } catch (e) { return []; }
+}
+function setUnread(name, list) {
+  try { localStorage.setItem('notif_unread_' + name, JSON.stringify(list.slice(-20))); } catch (e) {}
+}
+
+function showStatusToast(title, body, ok) {
+  let wrap = $('toast-wrap');
+  if (!wrap) {
+    wrap = document.createElement('div');
+    wrap.id = 'toast-wrap';
+    document.body.appendChild(wrap);
+  }
+  const t = document.createElement('div');
+  t.className = 'status-toast ' + (ok ? 'ok' : 'no');
+  const b = document.createElement('b'); b.textContent = title;
+  const s = document.createElement('span'); s.textContent = body;
+  t.append(b, s);
+  t.onclick = () => t.remove();
+  wrap.appendChild(t);
+  setTimeout(() => t.remove(), 7000);
+}
+
+function showSystemNotification(title, body, tag) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  const opts = { body, tag, icon: 'logo_hifz_192.png', badge: 'logo_hifz_192.png', dir: 'rtl', lang: 'ar' };
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.ready
+      .then(reg => reg.showNotification(title, opts))
+      .catch(() => { try { new Notification(title, opts); } catch (e) {} });
+  } else {
+    try { new Notification(title, opts); } catch (e) {}
+  }
+}
+
+function announceStatusChanges(name, changes) {
+  if (!changes.length) return;
+
+  const unread = getUnread(name);
+  changes.forEach(it => unread.push({
+    status: it.status,
+    category: it.category,
+    piece: it.piece,
+    comment: it.comment || ''
+  }));
+  setUnread(name, unread);
+
+  let title, body, ok;
+  if (changes.length === 1) {
+    const it = changes[0];
+    const approved = it.status === 'Approved';
+    const isChal = it.category === 'تحدي المردات';
+    ok = approved;
+    title = approved ? 'تم قبول تسميعك' : (isChal ? 'محاولة التحدي لم تنجح' : 'تسميعك يحتاج إعادة');
+    body = it.piece + (it.comment ? ' — ' + it.comment : '');
+  } else {
+    const a = changes.filter(c => c.status === 'Approved').length;
+    const r = changes.length - a;
+    ok = r === 0;
+    title = 'تمت مراجعة ' + changes.length + ' تسجيلات';
+    body = [a ? a + ' مقبول' : '', r ? r + ' يحتاج إعادة' : ''].filter(Boolean).join(' • ');
+  }
+
+  if (document.visibilityState === 'visible') {
+    if ($('recite-tab').hidden) showStatusToast(title, body, ok);
+  } else {
+    showSystemNotification(title, body, 'status-' + Date.now());
+  }
+}
+
+function checkStatusChanges(name, history) {
+  if (!name || !Array.isArray(history)) return 0;
+  const storeKey = 'notif_seen_' + name;
+  let seen = null;
+  try { seen = JSON.parse(localStorage.getItem(storeKey)); } catch (e) {}
+
+  const now = {};
+  const changes = [];
+  history.forEach(it => {
+    const k = [it.time, it.category, it.piece].join('|');
+    now[k] = it.status;
+    // seen === null means first time on this device: just record, don't notify
+    if (seen && FINAL_STATUS[it.status] && seen[k] !== it.status) changes.push(it);
+  });
+
+  try { localStorage.setItem(storeKey, JSON.stringify(now)); } catch (e) {}
+  announceStatusChanges(name, changes);
+  renderStatusUpdates(name);
+  return changes.length;
+}
+
+function renderStatusUpdates(name) {
+  const box = $('status-updates'), list = $('status-updates-list');
+  if (!box || !list) return;
+  const items = name ? getUnread(name) : [];
+  box.hidden = items.length === 0;
+  list.replaceChildren();
+
+  items.slice().reverse().forEach(it => {
+    const approved = it.status === 'Approved';
+    const isChal = it.category === 'تحدي المردات';
+    const row = document.createElement('div');
+    row.className = 'su-row ' + (approved ? 'ok' : 'no');
+
+    const t = document.createElement('div');
+    t.className = 'su-title';
+    t.textContent = (approved ? 'تم قبول: ' : (isChal ? 'محاولة التحدي لم تنجح: ' : 'يحتاج إعادة: ')) + it.piece;
+    row.appendChild(t);
+
+    if (it.comment) {
+      const c = document.createElement('div');
+      c.className = 'su-comment';
+      c.textContent = 'تعليق: ' + it.comment;
+      row.appendChild(c);
+    }
+    list.appendChild(row);
+  });
+}
+
+$('btn-clear-updates').onclick = () => {
+  const n = $('name').value;
+  setUnread(n, []);
+  renderStatusUpdates(n);
+};
+
+function hasPendingSeen(name) {
+  try {
+    const s = JSON.parse(localStorage.getItem('notif_seen_' + name));
+    return !!s && Object.values(s).includes('Pending');
+  } catch (e) { return false; }
+}
+
+function pollStatus() {
+  const n = $('name').value;
+  if (!n || !allNames.includes(n) || !$('login-screen').hidden) return;
+  if (!hasPendingSeen(n)) return;
+  fetch(API + '?action=history&name=' + encodeURIComponent(n) + '&t=' + Date.now())
+    .then(r => r.json())
+    .then(h => {
+      if (!Array.isArray(h) || $('name').value !== n) return;
+      if (checkStatusChanges(n, h) > 0) {
+        fetchStudentBundle(n);
+        refreshLists().catch(() => {});
+      }
+    })
+    .catch(() => {});
+}
+setInterval(pollStatus, 60000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') pollStatus();
+});
+
+function updateNotifButton() {
+  const b = $('btn-enable-notif');
+  if (!b) return;
+  b.hidden = !('Notification' in window) || Notification.permission !== 'default';
+}
+$('btn-enable-notif').onclick = async () => {
+  try { await Notification.requestPermission(); } catch (e) {}
+  updateNotifButton();
+  if (Notification.permission === 'granted') {
+    showSystemNotification('تم تفعيل الإشعارات', 'هتوصلك رسالة أول ما يتم مراجعة تسميعك', 'notif-on');
+  }
+};
+updateNotifButton();

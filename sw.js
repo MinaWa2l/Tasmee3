@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tasmee3-v15'; // Update this number on every new deployment
+const CACHE_NAME = 'tasmee3-v16'; // Update this number on every new deployment
 const ASSETS = [
   './',
   './index.html',
@@ -42,5 +42,16 @@ self.addEventListener('fetch', event => {
         return res;
       })
       .catch(() => caches.match(req))
+  );
+});
+
+// Tapping a notification opens (or focuses) the app
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+      for (const c of list) if ('focus' in c) return c.focus();
+      return self.clients.openWindow('./');
+    })
   );
 });
