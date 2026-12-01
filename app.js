@@ -1,6 +1,6 @@
 const API = 'https://script.google.com/macros/s/AKfycbyf_FOOcosWYvfypZZbVEcYVgCzWI_MGqLDU6QKMujwJegxCBrXC2yuOPyFIw9UyU3H/exec';
 const MAX_SECONDS = 180;
-const VERSION = 'v3.9';
+const VERSION = 'v3.10';
 
 const $ = id => document.getElementById(id);
 $('ver').textContent = VERSION;
@@ -3176,6 +3176,12 @@ function renderStatusUpdates(name) {
   const items = name ? getUnread(name) : [];
   box.hidden = items.length === 0;
   list.replaceChildren();
+
+  const bell = $('recite-bell');
+  if (bell) {
+    bell.hidden = items.length === 0;
+    $('recite-bell-count').textContent = items.length > 9 ? '9+' : String(items.length);
+  }
 
   items.slice().reverse().forEach(it => {
     const approved = it.status === 'Approved';
