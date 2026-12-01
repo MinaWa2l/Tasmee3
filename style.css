@@ -961,3 +961,91 @@ audio { width: 100%; margin-top: 16px; height: 44px; border-radius: 12px; }
   display: none;
 }
 :root[data-season="christmas"] #snow-canvas { display: block; }
+
+/* --- Expiry Countdown Banner & Dropdown Badges --- */
+.expiry-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  margin: 0 0 12px 0;
+  border-radius: 12px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.2s ease;
+}
+.expiry-banner[hidden] { display: none !important; }
+.expiry-banner:active { transform: scale(0.985); }
+
+.expiry-banner.urgent {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.4);
+}
+.exp-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+#exp-text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.exp-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f59e0b;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22);
+}
+.expiry-banner.urgent .exp-dot {
+  background: #ef4444;
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.25);
+}
+.exp-timer {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.18);
+  color: #b45309;
+  direction: ltr;
+}
+[data-theme="dark"] .exp-timer { color: #fbbf24; }
+.expiry-banner.urgent .exp-timer {
+  background: rgba(239, 68, 68, 0.18);
+  color: #dc2626;
+}
+[data-theme="dark"] .expiry-banner.urgent .exp-timer { color: #f87171; }
+
+/* Dropdown item with remaining time */
+.c-select-option.has-exp {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.opt-exp-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(245, 158, 11, 0.15);
+  color: #b45309;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+[data-theme="dark"] .opt-exp-badge { color: #fbbf24; }
+.opt-exp-badge.urgent {
+  background: rgba(239, 68, 68, 0.15);
+  color: #dc2626;
+}
+[data-theme="dark"] .opt-exp-badge.urgent { color: #f87171; }

@@ -34,6 +34,8 @@ let allNames = [];
 let linksMap = {};
 let progressMap = {};
 let closedMap = {};
+let expiryMap = {};
+let expiryTicker = null;
 let isChallengeRec = false;
 let chalPiece = null;
 let lastDisplayedCoupons = 0;
@@ -75,7 +77,20 @@ function syncCustomSelect(id) {
   [...sel.options].forEach((opt, idx) => {
     const div = document.createElement('div');
     div.className = 'c-select-option' + (idx === sel.selectedIndex ? ' selected' : '') + (opt.disabled ? ' disabled' : '');
-    div.textContent = opt.textContent;
+    const isAlhanPiece = (id === 'piece' && $('category') && $('category').value === 'ألحان');
+    const expMs = (isAlhanPiece && !opt.disabled && opt.value) ? expiryMap[opt.value] : null;
+    if (expMs && expMs > Date.now()) {
+      div.classList.add('has-exp');
+      const rem = expMs - Date.now();
+      const nameSpan = document.createElement('span');
+      nameSpan.textContent = opt.textContent;
+      const badge = document.createElement('span');
+      badge.className = 'opt-exp-badge' + (rem < 24 * 3600 * 1000 ? ' urgent' : '');
+      badge.textContent = fmtShortRemaining(rem);
+      div.append(nameSpan, badge);
+    } else {
+      div.textContent = opt.textContent;
+    }
     if (!opt.disabled) {
       div.onclick = (e) => {
         e.stopPropagation();
@@ -249,6 +264,84 @@ function updatePieces(name) {
   syncCategoryButtons();
   syncCustomSelect('piece');
   showLink();
+  updateExpiryBanner(name);
+}
+
+function fmtShortRemaining(ms) {
+  if (ms <= 0) return 'انتهى';
+  const totalMins = Math.floor(ms / 60000);
+  const days = Math.floor(totalMins / 1440);
+  const hours = Math.floor((totalMins % 1440) / 60);
+  const mins = totalMins % 60;
+  if (days >= 1) return `${days} يوم${hours > 0 ? ` و ${hours} س` : ''}`;
+  if (hours >= 1) return `${hours} س و ${mins} د`;
+  return `${Math.max(1, mins)} دقيقة`;
+}
+
+function fmtClockRemaining(ms) {
+  if (ms <= 0) return '00:00:00';
+  const totalSecs = Math.floor(ms / 1000);
+  const days = Math.floor(totalSecs / 86400);
+  const hrs = Math.floor((totalSecs % 86400) / 3600);
+  const mins = Math.floor((totalSecs % 3600) / 60);
+  const secs = totalSecs % 60;
+  const pad = n => String(n).padStart(2, '0');
+  if (days >= 1) return `${days}d ${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+  return `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+}
+
+function updateExpiryBanner(name) {
+  const banner = $('expiry-banner');
+  if (!banner) return;
+  if (expiryTicker) { clearInterval(expiryTicker); expiryTicker = null; }
+
+  const aList = (name && userPiecesMap && userPiecesMap[name] && userPiecesMap[name]['ألحان']) || [];
+  const now = Date.now();
+  let closestPiece = null;
+  let closestMs = Infinity;
+
+  aList.forEach(p => {
+    const exp = expiryMap[p];
+    if (exp && exp > now && exp < closestMs) {
+      closestMs = exp;
+      closestPiece = p;
+    }
+  });
+
+  if (!closestPiece) {
+    banner.hidden = true;
+    return;
+  }
+
+  banner.hidden = false;
+  $('exp-text').textContent = `سيُغلق قريباً: ${closestPiece}`;
+
+  banner.onclick = () => {
+    if ($('category').value !== 'ألحان') {
+      $('category').value = 'ألحان';
+      $('category').dispatchEvent(new Event('change'));
+    }
+    if ([...$('piece').options].some(o => o.value === closestPiece)) {
+      $('piece').value = closestPiece;
+      $('piece').dispatchEvent(new Event('change'));
+    }
+  };
+
+  const tick = () => {
+    const rem = closestMs - Date.now();
+    if (rem <= 0) {
+      clearInterval(expiryTicker);
+      expiryTicker = null;
+      banner.hidden = true;
+      refreshLists().catch(() => {});
+      return;
+    }
+    banner.classList.toggle('urgent', rem < 24 * 3600 * 1000);
+    $('exp-timer').textContent = fmtClockRemaining(rem);
+  };
+
+  tick();
+  expiryTicker = setInterval(tick, 1000);
 }
 
 let listsLoaded = false;
@@ -266,7 +359,7 @@ const cleanPin = v => String(v || '')
 });
 
 function applyLists(d) {
-  userPiecesMap = d.userPieces; allNames = d.names; progressMap = d.progress || {}; closedMap = d.closedPieces || {};
+  userPiecesMap = d.userPieces; allNames = d.names; progressMap = d.progress || {}; closedMap = d.closedPieces || {}; expiryMap = d.expiryMap || {};
   if (!listsLoaded) {
     listsLoaded = true; $('piece').replaceChildren(new Option('اختر الاسم أولاً', ''));
     $('name').disabled = false; $('name').placeholder = 'اكتب للبحث عن اسمك...';
