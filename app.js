@@ -1,6 +1,6 @@
 const API = 'https://script.google.com/macros/s/AKfycbyf_FOOcosWYvfypZZbVEcYVgCzWI_MGqLDU6QKMujwJegxCBrXC2yuOPyFIw9UyU3H/exec';
 const MAX_SECONDS = 180;
-const VERSION = 'v3.10';
+const VERSION = 'v3.11';
 
 const $ = id => document.getElementById(id);
 $('ver').textContent = VERSION;
@@ -3143,7 +3143,7 @@ function announceStatusChanges(name, changes) {
   }
 
   if (document.visibilityState === 'visible') {
-    if ($('recite-tab').hidden) showStatusToast(title, body, ok);
+    showStatusToast(title, body, ok);
   } else {
     showSystemNotification(title, body, 'status-' + Date.now());
   }
@@ -3171,23 +3171,25 @@ function checkStatusChanges(name, history) {
 }
 
 function renderStatusUpdates(name) {
-  const box = $('status-updates'), list = $('status-updates-list');
-  if (!box || !list) return;
+  const bell = $('notif-bell'), list = $('notif-list');
+  if (!bell || !list) return;
   const items = name ? getUnread(name) : [];
-  box.hidden = items.length === 0;
-  list.replaceChildren();
+  const unseen = items.filter(it => !it.seen).length;
 
-  const bell = $('recite-bell');
-  if (bell) {
-    bell.hidden = items.length === 0;
-    $('recite-bell-count').textContent = items.length > 9 ? '9+' : String(items.length);
-  }
+  bell.classList.toggle('has-unread', unseen > 0);
+  const badge = $('notif-bell-count');
+  badge.hidden = unseen === 0;
+  badge.textContent = unseen > 9 ? '9+' : String(unseen);
+
+  $('notif-empty').hidden = items.length > 0;
+  $('notif-clear').hidden = items.length === 0;
+  list.replaceChildren();
 
   items.slice().reverse().forEach(it => {
     const approved = it.status === 'Approved';
     const isChal = it.category === 'تحدي المردات';
     const row = document.createElement('div');
-    row.className = 'su-row ' + (approved ? 'ok' : 'no');
+    row.className = 'su-row ' + (approved ? 'ok' : 'no') + (it.seen ? '' : ' fresh');
 
     const t = document.createElement('div');
     t.className = 'su-title';
@@ -3204,11 +3206,45 @@ function renderStatusUpdates(name) {
   });
 }
 
-$('btn-clear-updates').onclick = () => {
+/* --- Notifications panel (bell next to "التسجيل") --- */
+function openNotifPanel() {
+  const n = $('name').value;
+  const ov = $('notif-overlay');
+  renderStatusUpdates(n);
+  ov.hidden = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('open')));
+
+  // opening = seen: the bell stops ringing and the counter goes away, the list stays
+  const items = getUnread(n);
+  if (items.some(it => !it.seen)) {
+    setUnread(n, items.map(it => Object.assign({}, it, { seen: true })));
+    $('notif-bell').classList.remove('has-unread');
+    $('notif-bell-count').hidden = true;
+  }
+}
+
+function closeNotifPanel() {
+  const ov = $('notif-overlay');
+  if (ov.hidden) return;
+  ov.classList.remove('open');
+  setTimeout(() => {
+    if (ov.classList.contains('open')) return;
+    ov.hidden = true;
+    renderStatusUpdates($('name').value);
+  }, 280);
+}
+
+$('notif-bell').onclick = openNotifPanel;
+$('notif-close').onclick = closeNotifPanel;
+$('notif-overlay').addEventListener('click', e => {
+  if (e.target === $('notif-overlay')) closeNotifPanel();
+});
+$('notif-clear').onclick = () => {
   const n = $('name').value;
   setUnread(n, []);
   renderStatusUpdates(n);
 };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeNotifPanel(); });
 
 function hasPendingSeen(name) {
   try {
