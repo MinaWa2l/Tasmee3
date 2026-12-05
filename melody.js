@@ -13,13 +13,13 @@
     YIN_THRESH: 0.2,     // أعلى = بيعتبر صوت أكتر (ممكن يدخل شوشرة)
     MIN_VOICED: 20,      // أقل مدة غناء مقبولة (20 لقطة = ثانية)
     CAP: 6,              // أقصى فرق بيتحسب (نغمات)
-    BAND: 0.3,           // مرونة السرعة (30% من الطول)
-    PEN_MEL: 0.25,
-    PEN_WRD: 0.08,
-    MELODY_SCALE: 3,   // أكبر = تقييم اللحن أسمح
-    MELODY_POW: 1.5,
-    WORDS_BEST: 0.7,     // مسافة النطق اللي تدي 100%
-    WORDS_WORST: 1.8,    // مسافة النطق اللي تدي 0%
+    BAND: 0.18,           // مرونة السرعة (30% من الطول)
+    PEN_MEL: 0.9,
+    PEN_WRD: 0.3,
+    /*MELODY_SCALE: 3,   // أكبر = تقييم اللحن أسمح
+    MELODY_POW: 1.5,*/
+    WORDS_BEST: 0.55,     // مسافة النطق اللي تدي 100%
+    WORDS_WORST: 1.15,    // مسافة النطق اللي تدي 0%
     W_MELODY: 0.75,
     W_WORDS: 0.25,
     WEAK_DEV: 2.0,       // الفرق (نغمات) اللي يتعتبر خطأ
@@ -359,7 +359,29 @@
     // اللحن
     const mel = await dtw(ka.length, ra.length,
       (i, j) => Math.min(CFG.CAP, Math.abs(ka[i] - ra[j])), CFG.BAND, CFG.PEN_MEL);
-    const melody = Math.round(100 * Math.exp(-Math.pow(mel.mean / CFG.MELODY_SCALE, CFG.MELODY_POW)));
+    let sumK = 0, sumR = 0;
+    for (let s = 0; s < mel.pi.length; s++) {
+      sumK += ka[mel.pi[s]];
+      sumR += ra[mel.pj[s]];
+    }
+    const meanK = sumK / mel.pi.length, meanR = sumR / mel.pi.length;
+    let num = 0, denK = 0, denR = 0;
+    for (let s = 0; s < mel.pi.length; s++) {
+      const dk = ka[mel.pi[s]] - meanK;
+      const dr = ra[mel.pj[s]] - meanR;
+      num += dk * dr;
+      denK += dk * dk;
+      denR += dr * dr;
+    }
+    const corr = (denK > 1e-6 && denR > 1e-6) ? num / Math.sqrt(denK * denR) : 0;
+
+    let refSpread = 0;
+    for (let j = 0; j < ra.length; j++) refSpread += Math.abs(ra[j]);
+    refSpread = Math.max(1.2, refSpread / ra.length);
+
+    const errScore = clamp(1 - (mel.mean / (refSpread * 0.85)), 0, 1);
+    const corrScore = clamp((corr - 0.15) / 0.75, 0, 1);
+    const melody = Math.round(100 * errScore * corrScore);
 
     const kDev = new Float32Array(ka.length), kCnt = new Uint16Array(ka.length);
     const rK = new Float32Array(ra.length), rC = new Uint16Array(ra.length);
@@ -415,9 +437,15 @@
       words = Math.round(100 * clamp((CFG.WORDS_WORST - w.mean) / (CFG.WORDS_WORST - CFG.WORDS_BEST), 0, 1));
     }
 
-    const overall = words === null
+    const lengthRatio = kv.length / rv.length;
+    let lenPenalty = 1;
+    if (lengthRatio < 0.75) lenPenalty = lengthRatio / 0.75;
+    else if (lengthRatio > 1.35) lenPenalty = 1.35 / lengthRatio;
+
+    const rawOverall = words === null
       ? melody
-      : Math.round(CFG.W_MELODY * melody + CFG.W_WORDS * words);
+      : (CFG.W_MELODY * melody + CFG.W_WORDS * words);
+    const overall = Math.round(rawOverall * lenPenalty);
 
     const plot = { rt, ref: Array.from(ra), kid: [], total: ref.n };
     for (let j = 0; j < ra.length; j++) plot.kid.push(rC[j] ? rK[j] / rC[j] : null);
