@@ -13,13 +13,11 @@
     YIN_THRESH: 0.2,     // أعلى = بيعتبر صوت أكتر (ممكن يدخل شوشرة)
     MIN_VOICED: 20,      // أقل مدة غناء مقبولة (20 لقطة = ثانية)
     CAP: 6,              // أقصى فرق بيتحسب (نغمات)
-    BAND: 0.18,           // مرونة السرعة (30% من الطول)
-    PEN_MEL: 0.9,
-    PEN_WRD: 0.3,
-    /*MELODY_SCALE: 3,   // أكبر = تقييم اللحن أسمح
-    MELODY_POW: 1.5,*/
-    WORDS_BEST: 0.55,     // مسافة النطق اللي تدي 100%
-    WORDS_WORST: 1.15,    // مسافة النطق اللي تدي 0%
+    BAND: 0.25,          // مرونة كافية للهزات وفرق السرعة الطبيعي
+    PEN_MEL: 0.35,
+    PEN_WRD: 0.12,
+    WORDS_BEST: 0.75,    // عشان اختلاف الميكروفون ونبرة الصوت
+    WORDS_WORST: 1.45,    // مسافة النطق اللي تدي 0%
     W_MELODY: 0.75,
     W_WORDS: 0.25,
     WEAK_DEV: 2.0,       // الفرق (نغمات) اللي يتعتبر خطأ
@@ -379,9 +377,10 @@
     for (let j = 0; j < ra.length; j++) refSpread += Math.abs(ra[j]);
     refSpread = Math.max(1.2, refSpread / ra.length);
 
-    const errScore = clamp(1 - (mel.mean / (refSpread * 0.85)), 0, 1);
-    const corrScore = clamp((corr - 0.15) / 0.75, 0, 1);
-    const melody = Math.round(100 * errScore * corrScore);
+    const maxErr = Math.max(2.4, refSpread * 1.35);
+    const errScore = clamp(1 - Math.max(0, mel.mean - 0.35) / (maxErr - 0.35), 0, 1);
+    const corrGate = clamp((corr - 0.15) / 0.45, 0, 1); // لو corr >= 0.60 مفيش خصم
+    const melody = Math.round(100 * errScore * corrGate);
 
     const kDev = new Float32Array(ka.length), kCnt = new Uint16Array(ka.length);
     const rK = new Float32Array(ra.length), rC = new Uint16Array(ra.length);
@@ -449,7 +448,7 @@
 
     const plot = { rt, ref: Array.from(ra), kid: [], total: ref.n };
     for (let j = 0; j < ra.length; j++) plot.kid.push(rC[j] ? rK[j] / rC[j] : null);
-
+console.log({ melMean: mel.mean.toFixed(2), corr: corr.toFixed(2), refSpread: refSpread.toFixed(2), melody, words, lengthRatio: lengthRatio.toFixed(2) });
     return { ok: true, melody, words, overall, weak, lengthRatio: kv.length / rv.length, plot };
   }
 
