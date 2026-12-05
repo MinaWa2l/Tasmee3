@@ -347,7 +347,7 @@
     for (let i = 0; i < kid.n; i++) if (!isNaN(kid.pitch[i])) { kv.push(kid.pitch[i]); kt.push(i); }
     for (let j = 0; j < ref.n; j++) if (!isNaN(ref.pitch[j])) { rv.push(ref.pitch[j]); rt.push(j); }
     if (kv.length < CFG.MIN_VOICED) {
-      return { ok: false, msg: 'ما سمعتش غنا واضح في التسجيل. قرّب من الميكروفون وسجّل في مكان هادي.' };
+      return { ok: false, msg: 'ما سمعتش لحن واضح في التسجيل. قرّب من الميكروفون وسجّل في مكان هادي.' };
     }
     if (rv.length < CFG.MIN_VOICED) {
       return { ok: false, msg: 'التسجيل المرجعي مش واضح كفاية للمقارنة.' };
