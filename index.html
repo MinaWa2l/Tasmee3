@@ -386,6 +386,12 @@
             <label for="pf-gametext">نص لعبة الكلمات (اختياري)</label>
             <textarea id="pf-gametext" placeholder="اكتب كلمات اللحن للعبة الترتيب وصائد الكلمات..."></textarea>
           </div>
+                    <div id="pf-ref-wrap">
+            <label for="pf-ref-file">التسجيل المرجعي للمقارنة (اختياري)</label>
+            <input id="pf-ref-file" type="file" accept="audio/*">
+            <div id="pf-ref-status" style="font-size:12.5px; font-weight:700; margin-top:6px; opacity:0.85;"></div>
+            <button type="button" id="btn-pf-ref-del" class="alt" style="margin-top:8px; color:#ef4444;" hidden>حذف المرجع الحالي</button>
+          </div>
           <div id="pf-error" class="pin-error" style="margin:0;"></div>
           <div style="display:flex; gap:8px;">
             <button type="button" id="btn-pf-save" class="send-btn" style="margin-top:0;">حفظ</button>
@@ -536,6 +542,13 @@
       </div>
 
       <audio id="preview" controls hidden></audio>
+            <div id="cmp-card" class="cmp-card" hidden>
+        <div id="cmp-loading" class="cmp-loading">
+          <svg class="ic ic-sm spin-icon" viewBox="0 0 24 24"><path d="M12 4V2A10 10 0 0 0 2 12h2a8 8 0 0 1 8-8z"/></svg>
+          جارٍ مقارنة تسجيلك بالمرجع...
+        </div>
+        <div id="cmp-view"></div>
+      </div>
       <div id="after" hidden>
         <button id="send" class="send-btn">إرسال</button>
         <button id="redo" class="alt">إعادة التسجيل</button>
@@ -781,6 +794,7 @@
     <button type="button" id="notif-clear" class="alt" hidden>مسح الكل</button>
   </div>
 </div>
+<script src="melody.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

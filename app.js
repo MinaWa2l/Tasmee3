@@ -1,6 +1,6 @@
 const API = 'https://script.google.com/macros/s/AKfycbyf_FOOcosWYvfypZZbVEcYVgCzWI_MGqLDU6QKMujwJegxCBrXC2yuOPyFIw9UyU3H/exec';
 const MAX_SECONDS = 180;
-const VERSION = 'v3.11';
+const VERSION = 'v3.12';
 
 const $ = id => document.getElementById(id);
 $('ver').textContent = VERSION;
@@ -636,21 +636,29 @@ $('rec').onclick = async () => {
     $('name').disabled = $('piece').disabled = $('category').disabled = true;
     syncCustomSelect('category'); syncCustomSelect('piece');
     setRec(false, 'اضغط للتسجيل'); say('استمع للتسجيل ثم اضغط إرسال.');
+    runKidComparison();
   };
   rec.start(); startWaveform(stream); starting = false; clearInterval(timer); secs = 0; setRec(true, 'جارٍ التسجيل 0:00 — اضغط للإيقاف'); say('');
+  loadRefFeatures(isChallengeRec ? 'مردات' : $('category').value, isChallengeRec ? chalPiece : $('piece').value);
   timer = setInterval(() => { if (rec.state !== 'recording') return clearInterval(timer); secs++; $('lbl').textContent = 'جارٍ التسجيل ' + fmt(secs) + ' — اضغط للإيقاف'; if (secs >= MAX_SECONDS) rec.stop(); }, 1000);
 };
 
-$('redo').onclick = () => { $('preview').hidden = $('after').hidden = true; $('recwrap').hidden = false; setRec(false, 'اضغط للتسجيل'); $('name').disabled = $('piece').disabled = $('category').disabled = false; syncCustomSelect('category'); syncCustomSelect('piece'); say(''); };
+$('redo').onclick = () => {
+  cmpToken++; cmpResult = null; $('cmp-card').hidden = true;
+  $('preview').hidden = $('after').hidden = true; $('recwrap').hidden = false; setRec(false, 'اضغط للتسجيل'); $('name').disabled = $('piece').disabled = $('category').disabled = false; syncCustomSelect('category'); syncCustomSelect('piece'); say('');
+};
+
 $('send').onclick = () => {
   $('send').disabled = $('redo').disabled = true; say('جارٍ الإرسال...');
   const fr = new FileReader();
   fr.onload = async () => {
     try {
-      const payload = { name: $('name').value, category: isChallengeRec ? 'تحدي المردات' : $('category').value, piece: isChallengeRec ? chalPiece : $('piece').value, mime: mime, audio: fr.result.split(',')[1], isChallenge: isChallengeRec };
+      const sc = (cmpResult && cmpResult.ok) ? { melody: cmpResult.melody, words: cmpResult.words, overall: cmpResult.overall } : null;
+      const payload = { name: $('name').value, category: isChallengeRec ? 'تحدي المردات' : $('category').value, piece: isChallengeRec ? chalPiece : $('piece').value, mime: mime, audio: fr.result.split(',')[1], isChallenge: isChallengeRec, scores: sc };
       const res = await fetch(API, { method: 'POST', body: JSON.stringify(payload) }); const d = await res.json();
       if (!d.ok) throw new Error(d.error);
       say('تم إرسال تسجيلك بنجاح', 'ok', isChallengeRec ? 'بانتظار تقييم الخادم.' : payload.category + ' (' + payload.piece + ')\nسيستمع إليه الخادم ويوافق عليه قريباً.');
+      cmpToken++; cmpResult = null; $('cmp-card').hidden = true;
       $('after').hidden = $('preview').hidden = true; $('recwrap').hidden = false; setRec(false, 'اضغط لتسجيل آخر'); $('name').disabled = $('piece').disabled = $('category').disabled = false;
       syncCustomSelect('category'); syncCustomSelect('piece');
       if (isChallengeRec) { isChallengeRec = false; $('regular-inputs').hidden = false; $('chal-card').style.border = '1px solid rgba(165, 180, 252, 0.35)'; loadChallenge($('name').value); } else { refreshLists().catch(() => {}); fetchHistory($('name').value); }
@@ -2348,6 +2356,8 @@ $('pf-closed').addEventListener('change', () => {
 
 function openPieceForm(pieceObj) {
   editingPieceCol = pieceObj ? pieceObj.col : 0;
+  editingPieceTitle = pieceObj ? pieceObj.title : '';
+  editingPieceHasRef = !!(pieceObj && pieceObj.hasRef);
   const isAlhan = adminPiecesActiveSheet === 'ألحان';
   $('pf-heading').textContent = pieceObj
     ? `تعديل (${adminPiecesActiveSheet})`
@@ -2359,6 +2369,12 @@ function openPieceForm(pieceObj) {
   $('pf-closed').checked = pieceObj ? !pieceObj.closed : true;
   $('pf-closed-lbl').textContent = $('pf-closed').checked ? 'مفتوح للتسميع' : 'مغلق (مخفي)';
 
+  $('pf-ref-file').value = '';
+  $('pf-ref-status').textContent = editingPieceHasRef
+    ? 'يوجد تسجيل مرجعي محفوظ. اختر ملفاً جديداً لو عايز تستبدله.'
+    : 'لا يوجد تسجيل مرجعي بعد.';
+  $('btn-pf-ref-del').hidden = !editingPieceHasRef;
+
   $('pf-closed-wrap').hidden = !isAlhan;
   $('pf-coupons-wrap').hidden = isAlhan;
   $('pf-error').textContent = '';
@@ -2369,46 +2385,65 @@ function openPieceForm(pieceObj) {
 $('btn-piece-add-new').onclick = () => openPieceForm(null);
 $('btn-pf-cancel').onclick = () => { $('piece-form-box').hidden = true; };
 
-$('btn-pf-save').onclick = () => {
+$('btn-pf-save').onclick = async () => {
   const title = $('pf-title').value.trim();
   const url = $('pf-url').value.trim();
   const gameText = $('pf-gametext').value.trim();
   const coupons = Number($('pf-coupons').value) || 0;
   const closed = !$('pf-closed').checked;
+  const refFile = $('pf-ref-file').files && $('pf-ref-file').files[0];
 
   if (!title) { $('pf-error').textContent = 'اكتب اسم المحفوظ'; $('pf-title').focus(); return; }
+  if (refFile && refFile.size > 10 * 1024 * 1024) { $('pf-error').textContent = 'ملف المرجع كبير (أكتر من 10 ميجا)، حوّله m4a أو mp3.'; return; }
   $('pf-error').textContent = '';
-  $('btn-pf-save').disabled = true;
-  $('btn-pf-save').textContent = 'جارٍ الحفظ...';
+  const btn = $('btn-pf-save');
+  btn.disabled = true;
+  btn.textContent = 'جارٍ الحفظ...';
+  let refMsg = '';
 
-  fetch(API, {
-    method: 'POST',
-    body: JSON.stringify({
-      action: 'adminSavePiece',
-      pin: adminPinCache,
-      sheet: adminPiecesActiveSheet,
-      col: editingPieceCol,
-      title,
-      url,
-      gameText,
-      coupons,
-      closed
-    })
-  })
-    .then(r => r.json())
-    .then(d => {
-      $('btn-pf-save').disabled = false;
-      $('btn-pf-save').textContent = 'حفظ';
-      if (!d.ok) { $('pf-error').textContent = d.error || 'تعذر الحفظ'; return; }
-      $('piece-form-box').hidden = true;
-      loadAdminPieces();
-      refreshLists().catch(() => {});
-    })
-    .catch(() => {
-      $('btn-pf-save').disabled = false;
-      $('btn-pf-save').textContent = 'حفظ';
-      $('pf-error').textContent = 'خطأ في الاتصال بالانترنت';
+  try {
+    if (editingPieceCol && editingPieceHasRef && editingPieceTitle && editingPieceTitle !== title) {
+      await postJson({ action: 'adminRenameRef', pin: adminPinCache, sheet: adminPiecesActiveSheet, oldTitle: editingPieceTitle, newTitle: title });
+      delete refCache[adminPiecesActiveSheet + '|' + editingPieceTitle];
+    }
+
+    const d = await postJson({
+      action: 'adminSavePiece', pin: adminPinCache, sheet: adminPiecesActiveSheet,
+      col: editingPieceCol, title, url, gameText, coupons, closed
     });
+    if (!d.ok) throw new Error(d.error || 'تعذر الحفظ');
+    if (d.col) editingPieceCol = d.col;
+    editingPieceTitle = title;
+
+    if (refFile) {
+      try {
+        btn.textContent = 'جارٍ فحص التسجيل المرجعي...';
+        if (!window.Melody) throw new Error('ملف melody.js مش محمّل');
+        const feat = await Melody.analyze(await blobToArrayBuffer(refFile));
+        if (feat.voicedCount < Melody.CFG.MIN_VOICED) throw new Error('الملف مفيهوش لحن أو صوت واضح');
+        btn.textContent = 'جارٍ رفع المرجع...';
+        const up = await postJson({
+          action: 'adminSaveRef', pin: adminPinCache, sheet: adminPiecesActiveSheet, title,
+          mime: refFile.type || 'audio/mp4', audio: await fileToB64(refFile)
+        });
+        if (!up.ok) throw new Error(up.error || 'تعذر رفع المرجع');
+        delete refCache[adminPiecesActiveSheet + '|' + title];
+        editingPieceHasRef = true;
+      } catch (e) {
+        refMsg = 'تم حفظ المحفوظ لكن المرجع لم يُحفظ: ' + (e.message || e) + '\nجرّب ملف m4a أو mp3.';
+      }
+    }
+
+    if (refMsg) $('pf-error').textContent = refMsg;
+    else $('piece-form-box').hidden = true;
+    loadAdminPieces();
+    refreshLists().catch(() => {});
+  } catch (e) {
+    $('pf-error').textContent = e.message || 'خطأ في الاتصال بالانترنت';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'حفظ';
+  }
 };
 
 function renderAdminPieces() {
@@ -2447,6 +2482,9 @@ function renderAdminPieces() {
     if (p.gameText) {
       meta.innerHTML += `<span class="a-badge a-purple">${SVG_ICONS.puzzle} نص لعبة</span>`;
     }
+    meta.innerHTML += p.hasRef
+      ? '<span class="a-badge a-prog">🎼 مرجع</span>'
+      : '<span class="a-badge a-rem">بدون مرجع</span>';
 
     const actions = document.createElement('div');
     actions.className = 'piece-mgr-actions';
@@ -2635,7 +2673,9 @@ function renderAdminAudit() {
     c.innerHTML = `
       <div class="audit-who"></div>
       <div class="audit-meta"></div>
+      <div class="audit-score"></div>
       <div class="audit-slot"></div>
+      <div class="audit-cmp"></div>
       <div class="quick-chips"></div>
       <input class="audit-comment" type="text" placeholder="اكتب تعليقاً (اختياري)...">
       <div class="audit-actions">
@@ -2646,6 +2686,7 @@ function renderAdminAudit() {
     `;
     c.querySelector('.audit-who').textContent = it.name;
     c.querySelector('.audit-meta').textContent = `${it.category} — ${it.piece} — ${it.time}`;
+    renderScoreBadges(c.querySelector('.audit-score'), it.scores);
 
     const commentInput = c.querySelector('.audit-comment');
     const chipsWrap = c.querySelector('.quick-chips');
@@ -2658,16 +2699,16 @@ function renderAdminAudit() {
       chipsWrap.appendChild(chip);
     });
 
-    c.querySelector('.btn-play-aud').onclick = e => playAdminAudio(it.row, c, e.currentTarget);
+    c.querySelector('.btn-play-aud').onclick = e => playAdminAudio(it, c, e.currentTarget);
     c.querySelector('.btn-ok-aud').onclick = () => actAdminAudit('adminApprove', it.row, c, commentInput.value);
     c.querySelector('.btn-no-aud').onclick = () => actAdminAudit('adminReject', it.row, c, commentInput.value);
     list.appendChild(c);
   });
 }
 
-function playAdminAudio(row, card, btn) {
+function playAdminAudio(it, card, btn) {
   btn.disabled = true; btn.innerHTML = `${SVG_ICONS.load} جارٍ...`;
-  fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminAudio', pin: adminPinCache, row }) })
+  fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminAudio', pin: adminPinCache, row: it.row }) })
     .then(r => r.json())
     .then(a => {
       if (!a.ok) throw new Error(a.error || 'خطأ');
@@ -2693,6 +2734,7 @@ function playAdminAudio(row, card, btn) {
       });
       slot.append(au, spWrap);
       btn.remove();
+      runAdminComparison(it, card, a.data);
     })
     .catch(e => { alert(e.message); btn.disabled = false; btn.innerHTML = `${SVG_ICONS.play} تشغيل`; });
 }
@@ -3286,3 +3328,154 @@ $('btn-enable-notif').onclick = async () => {
   }
 };
 updateNotifButton();
+
+/* ==================================================
+   مقارنة التسجيل بالمرجع (لحن + نطق)
+================================================== */
+const refCache = {};
+let cmpResult = null;
+let cmpToken = 0;
+let editingPieceTitle = '';
+let editingPieceHasRef = false;
+
+const blobToArrayBuffer = b => new Response(b).arrayBuffer();
+const postJson = body => fetch(API, { method: 'POST', body: JSON.stringify(body) }).then(r => r.json());
+const fileToB64 = f => new Promise((res, rej) => {
+  const fr = new FileReader();
+  fr.onload = () => res(String(fr.result).split(',')[1]);
+  fr.onerror = rej;
+  fr.readAsDataURL(f);
+});
+
+function loadRefFeatures(cat, piece) {
+  if (!window.Melody || !cat || !piece) return Promise.resolve(null);
+  const key = cat + '|' + piece;
+  if (refCache[key]) return refCache[key];
+  refCache[key] = fetch(API + '?action=getRef&category=' + encodeURIComponent(cat) + '&piece=' + encodeURIComponent(piece) + '&t=' + Date.now())
+    .then(r => r.json())
+    .then(d => {
+      if (d && d.none) return null;
+      if (!d || !d.ok) throw new Error('ref failed');
+      return Melody.analyze(Melody.b64ToArrayBuffer(d.data));
+    })
+    .catch(() => { delete refCache[key]; return null; });
+  return refCache[key];
+}
+
+function renderScoreBadges(el, s) {
+  if (!el) return;
+  el.replaceChildren();
+  if (!s) return;
+  const mk = (label, v) => {
+    if (v === null || v === undefined || v === '') return;
+    const b = document.createElement('span');
+    b.className = 'a-badge';
+    const c = progColor(v);
+    b.style.cssText = `border:1px solid ${c}; color:${c};`;
+    b.textContent = `${label}: ${v}%`;
+    el.appendChild(b);
+  };
+  mk('اللحن', s.melody);
+  mk('النطق', s.words);
+  mk('الإجمالي', s.overall);
+}
+
+function makeCmpView(res) {
+  const wrap = document.createElement('div');
+  wrap.className = 'cmp-view';
+  if (!res || !res.ok) {
+    wrap.classList.add('cmp-fail');
+    wrap.textContent = (res && res.msg) || 'تعذّرت المقارنة';
+    return wrap;
+  }
+  const color = progColor(res.overall);
+  const bar = (label, val) => (val === null || val === undefined) ? '' :
+    `<div class="cmp-bar-row"><span>${label}</span><div class="cmp-bar"><i style="width:${val}%;background:${progColor(val)}"></i></div><b>${val}%</b></div>`;
+  const weakHtml = (res.weak && res.weak.length)
+    ? `<div class="cmp-weak">أكتر مواضع الاختلاف في التسجيل: ${res.weak.map(w => fmt(Math.floor(w.from)) + ' – ' + fmt(Math.ceil(w.to))).join(' ، ')}</div>`
+    : '';
+  wrap.innerHTML = `
+    <div class="cmp-head">
+      <div class="cmp-ring" style="background:conic-gradient(${color} ${res.overall * 3.6}deg, var(--line) 0)">
+        <div class="cmp-ring-in"><b>${res.overall}</b><small>%</small></div>
+      </div>
+      <div class="cmp-bars">${bar('اللحن', res.melody)}${bar('النطق', res.words)}</div>
+    </div>
+    <canvas class="cmp-canvas"></canvas>
+    <div class="cmp-legend"><span class="lg-ref">المرجع</span><span class="lg-kid">التسجيل</span><span class="lg-bad">اختلاف</span></div>
+    <div class="cmp-msg">${Melody.feedback(res)}</div>
+    ${weakHtml}
+    <div class="cmp-note">مقارنة تقريبية بالكمبيوتر، والخادم هو اللي يقرر في الآخر.</div>`;
+  return wrap;
+}
+
+function showCmp(container, res) {
+  container.replaceChildren(makeCmpView(res));
+  const cv = container.querySelector('.cmp-canvas');
+  if (cv && res && res.ok) requestAnimationFrame(() => Melody.draw(cv, res));
+}
+
+async function runKidComparison() {
+  const token = ++cmpToken;
+  cmpResult = null;
+  const card = $('cmp-card');
+  card.hidden = true;
+  const cat = isChallengeRec ? 'مردات' : $('category').value;
+  const piece = isChallengeRec ? chalPiece : $('piece').value;
+  if (!window.Melody || !blob || !piece) return;
+  $('cmp-view').replaceChildren();
+  $('cmp-loading').hidden = false;
+  card.hidden = false;
+  try {
+    const refFeat = await loadRefFeatures(cat, piece);
+    if (token !== cmpToken) return;
+    if (!refFeat) { card.hidden = true; return; }
+    const kidFeat = await Melody.analyze(await blobToArrayBuffer(blob));
+    if (token !== cmpToken) return;
+    const res = await Melody.compare(kidFeat, refFeat);
+    if (token !== cmpToken) return;
+    cmpResult = res;
+    $('cmp-loading').hidden = true;
+    showCmp($('cmp-view'), res);
+  } catch (e) {
+    if (token === cmpToken) card.hidden = true;
+  }
+}
+
+async function runAdminComparison(it, card, b64) {
+  const box = card.querySelector('.audit-cmp');
+  if (!box || !window.Melody) return;
+  const note = txt => box.replaceChildren(Object.assign(document.createElement('div'), { className: 'cmp-note', textContent: txt }));
+  const cat = it.category === 'تحدي المردات' ? 'مردات' : it.category;
+  note('جارٍ مقارنة التسجيل بالمرجع...');
+  try {
+    const refFeat = await loadRefFeatures(cat, it.piece);
+    if (!refFeat) { note('لا يوجد تسجيل مرجعي لهذا المحفوظ.'); return; }
+    const kidFeat = await Melody.analyze(Melody.b64ToArrayBuffer(b64));
+    const res = await Melody.compare(kidFeat, refFeat);
+    showCmp(box, res);
+    if (res.ok) {
+      it.scores = { melody: res.melody, words: res.words, overall: res.overall };
+      renderScoreBadges(card.querySelector('.audit-score'), it.scores);
+    }
+  } catch (e) {
+    note('تعذّرت المقارنة على هذا الجهاز (جرّب متصفح كروم). الأرقام اللي فوق جاية من جهاز الشماس.');
+  }
+}
+
+$('btn-pf-ref-del').onclick = async () => {
+  if (!editingPieceTitle || !confirm('حذف التسجيل المرجعي لـ (' + editingPieceTitle + ')؟')) return;
+  $('btn-pf-ref-del').disabled = true;
+  try {
+    const d = await postJson({ action: 'adminDeleteRef', pin: adminPinCache, sheet: adminPiecesActiveSheet, title: editingPieceTitle });
+    if (!d.ok) throw new Error(d.error || 'تعذر الحذف');
+    delete refCache[adminPiecesActiveSheet + '|' + editingPieceTitle];
+    editingPieceHasRef = false;
+    $('btn-pf-ref-del').hidden = true;
+    $('pf-ref-status').textContent = 'لا يوجد تسجيل مرجعي بعد.';
+    loadAdminPieces();
+  } catch (e) {
+    $('pf-error').textContent = e.message || 'خطأ في الاتصال بالانترنت';
+  }
+  $('btn-pf-ref-del').disabled = false;
+};
