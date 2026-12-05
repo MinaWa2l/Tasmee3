@@ -448,7 +448,8 @@
 
     const plot = { rt, ref: Array.from(ra), kid: [], total: ref.n };
     for (let j = 0; j < ra.length; j++) plot.kid.push(rC[j] ? rK[j] / rC[j] : null);
-alert(`melMean: ${mel.mean.toFixed(2)}\ncorr: ${corr.toFixed(2)}\nrefSpread: ${refSpread.toFixed(2)}\nmelody: ${melody} | words: ${words}\nlen: ${lengthRatio.toFixed(2)}`);    return { ok: true, melody, words, overall, weak, lengthRatio: kv.length / rv.length, plot };
+    alert(`melMean: ${mel.mean.toFixed(2)}\ncorr: ${corr.toFixed(2)}\nrefSpread: ${refSpread.toFixed(2)}\nmelody: ${melody} | words: ${words}\nlen: ${lengthRatio.toFixed(2)}`);
+    return { ok: true, melody, words, overall, weak, lengthRatio: kv.length / rv.length, plot };
   }
 
   function feedback(res) {
