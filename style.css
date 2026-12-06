@@ -1242,28 +1242,4 @@ audio { width: 100%; margin-top: 16px; height: 44px; border-radius: 12px; }
 .cmp-compact .cmp-msg { font-size: 12.5px; line-height: 1.45; }
 .cmp-compact .cmp-weak { font-size: 11.5px; }
 
-/* 1. خلي التعليقات السريعة سطر واحد بيتسحب يمين وشمال بدل 3 سطور */
-.quick-chips {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  padding-bottom: 4px;
-  scrollbar-width: none;
-}
-.quick-chips::-webkit-scrollbar { display: none; }
-.q-chip { flex-shrink: 0; white-space: nowrap; }
-
-/* 2. صغّر أزرار السرعة ولزّقها في مشغّل الصوت */
-.audit-slot audio { margin-top: 6px; height: 38px; }
-.speed-controls { margin: 4px 0 6px; justify-content: flex-end; gap: 4px; }
-.speed-btn { padding: 2px 9px; font-size: 11px; }
-
-/* 3. شيل البرواز الزيادة والـ legend من مقارنة الأدمن */
-.cmp-compact {
-  background: transparent;
-  border: none;
-  padding: 2px 0;
-  gap: 4px;
-}
-.cmp-compact .cmp-canvas { height: 70px; }
 .cmp-compact .cmp-legend { display: none; }
-.cmp-compact .cmp-msg { font-size: 12px; opacity: 0.9; }
