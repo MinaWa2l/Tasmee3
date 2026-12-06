@@ -1439,7 +1439,11 @@ function renderHistoryData(data) {
     const card = document.createElement('div'); card.className = 'h-card';
     let statusText = 'قيد المراجعة', statusClass = 's-pending';
     if (item.status === 'Approved') { statusText = 'مقبول'; statusClass = 's-approved'; }
-    if (item.status === 'Rejected') { statusText = (item.category === 'تحدي المردات') ? 'محاولة خاسرة' : 'يحتاج إعادة'; statusClass = 's-rejected'; }
+    if (item.status === 'Rejected') {
+      if (item.category === 'تحدي المردات') { statusText = 'محاولة خاسرة'; statusClass = 's-rejected'; }
+      else if (item.category === 'مواجهة 1 ضد 1') { statusText = 'لم يحالفك الفوز'; statusClass = 's-rejected'; }
+      else { statusText = 'يحتاج إعادة'; statusClass = 's-rejected'; }
+    }
     const playBtn = item.url ? `<button class="mini-play" data-url="${item.url}">${iconPlay}</button>` : '';
     let html = `<div class="h-title"><div style="display: flex; align-items: center; gap: 6px;">${playBtn}<span>${item.category} - ${item.piece}</span></div><span class="${statusClass}">${statusText}</span></div>`;
     if (item.comment) html += `<div class="h-comment">تعليق: ${item.comment}</div>`;
