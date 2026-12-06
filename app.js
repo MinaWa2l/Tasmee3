@@ -2063,7 +2063,7 @@ function renderAdminStudentDetails(data) {
 
 function openAdminStudent(s) {
   adminCurrentStudent = s.name;
-  showAdminStudentsSubView('detail');
+  openSideDrawer(s.name, $('admin-detail-view'));
   $('ad-name').textContent = s.name;
   $('ad-coupons').innerHTML = `${SVG_ICONS.ticket} ${s.coupons}`;
   $('ad-prog-text').textContent = `نسبة حفظ مردات الهيكل: ${s.progress}%`;
@@ -2123,7 +2123,7 @@ function openAdminStudent(s) {
     .catch(() => {});
 }
 
-$('btn-admin-back').onclick = () => { showAdminStudentsSubView('list'); };
+$('btn-admin-back').onclick = () => { closeSideDrawer(); };
 
 $('btn-admin-reset-pin').onclick = () => {
   if (!confirm(`مسح الرقم السري بتاع ${adminCurrentStudent}؟`)) return;
@@ -2354,7 +2354,7 @@ document.querySelectorAll('#admin-pieces-switch .cat-btn').forEach(btn => {
   btn.onclick = () => {
     adminPiecesActiveSheet = btn.dataset.sheet;
     document.querySelectorAll('#admin-pieces-switch .cat-btn').forEach(b => b.classList.toggle('active', b === btn));
-    $('piece-form-box').hidden = true;
+    closeSideDrawer();
     renderAdminPieces();
   };
 });
@@ -2392,12 +2392,15 @@ function openPieceForm(pieceObj) {
   $('pf-closed-wrap').hidden = !isAlhan;
   $('pf-coupons-wrap').hidden = isAlhan;
   $('pf-error').textContent = '';
-  $('piece-form-box').hidden = false;
+  openSideDrawer(
+    pieceObj ? `تعديل (${adminPiecesActiveSheet})` : `إضافة جديد في (${adminPiecesActiveSheet})`,
+    $('piece-form-box')
+  );
   $('pf-title').focus();
 }
 
 $('btn-piece-add-new').onclick = () => openPieceForm(null);
-$('btn-pf-cancel').onclick = () => { $('piece-form-box').hidden = true; };
+$('btn-pf-cancel').onclick = () => { closeSideDrawer(); };
 
 $('btn-pf-save').onclick = async () => {
   const title = $('pf-title').value.trim();
@@ -2450,7 +2453,7 @@ $('btn-pf-save').onclick = async () => {
     }
 
     if (refMsg) $('pf-error').textContent = refMsg;
-    else $('piece-form-box').hidden = true;
+    else closeSideDrawer();
     loadAdminPieces();
     refreshLists().catch(() => {});
   } catch (e) {
@@ -3994,3 +3997,50 @@ function loadAdminDuels() {
     })
     .catch(() => {});
 }
+
+/* --- Side Drawer (Pop-up Sheet) --- */
+let _drawerTargetEl = null;
+let _drawerHomeParent = null;
+let _drawerHomeNext = null;
+
+function openSideDrawer(titleText, targetEl) {
+  const backdrop = $('side-drawer-backdrop');
+  const drawer = $('side-drawer');
+  const body = $('side-drawer-body');
+  if (!backdrop || !drawer || !body || !targetEl) return;
+
+  if (_drawerTargetEl) closeSideDrawer();
+
+  _drawerTargetEl = targetEl;
+  _drawerHomeParent = targetEl.parentNode;
+  _drawerHomeNext = targetEl.nextSibling;
+
+  $('side-drawer-title').textContent = titleText || '';
+  targetEl.hidden = false;
+  body.replaceChildren(targetEl);
+
+  backdrop.hidden = false;
+  drawer.setAttribute('aria-hidden', 'false');
+  requestAnimationFrame(() => drawer.classList.add('open'));
+}
+
+function closeSideDrawer() {
+  const backdrop = $('side-drawer-backdrop');
+  const drawer = $('side-drawer');
+  if (!drawer || !_drawerTargetEl) return;
+
+  drawer.classList.remove('open');
+  drawer.setAttribute('aria-hidden', 'true');
+  if (backdrop) backdrop.hidden = true;
+
+  _drawerTargetEl.hidden = true;
+  if (_drawerHomeParent) {
+    _drawerHomeParent.insertBefore(_drawerTargetEl, _drawerHomeNext);
+  }
+  _drawerTargetEl = null;
+  _drawerHomeParent = null;
+  _drawerHomeNext = null;
+}
+
+if ($('side-drawer-close')) $('side-drawer-close').onclick = closeSideDrawer;
+if ($('side-drawer-backdrop')) $('side-drawer-backdrop').onclick = closeSideDrawer;
