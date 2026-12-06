@@ -2376,7 +2376,10 @@ function openPieceForm(pieceObj) {
   $('pf-title').value = pieceObj ? pieceObj.title : '';
   $('pf-url').value = pieceObj ? (pieceObj.url || '') : '';
   $('pf-gametext').value = pieceObj ? (pieceObj.gameText || '') : '';
-  $('pf-coupons').value = pieceObj ? (pieceObj.coupons || 0) : 0;
+  $('pf-piece-coupons-lbl').textContent = isAlhan ? 'كوبونات اللحن' : 'كوبونات المرد';
+  $('pf-piece-coupons').value = pieceObj ? (pieceObj.pieceCoupons || 0) : 0;
+  $('pf-coupons').value = pieceObj ? (pieceObj.challengeCoupons || 0) : 0;
+  $('pf-coupons-wrap').hidden = isAlhan;
   $('pf-closed').checked = pieceObj ? !pieceObj.closed : true;
   $('pf-closed-lbl').textContent = $('pf-closed').checked ? 'مفتوح للتسميع' : 'مغلق (مخفي)';
 
@@ -2400,7 +2403,8 @@ $('btn-pf-save').onclick = async () => {
   const title = $('pf-title').value.trim();
   const url = $('pf-url').value.trim();
   const gameText = $('pf-gametext').value.trim();
-  const coupons = Number($('pf-coupons').value) || 0;
+  const pieceCoupons = Number($('pf-piece-coupons').value) || 0;
+  const challengeCoupons = Number($('pf-coupons').value) || 0;
   const closed = !$('pf-closed').checked;
   const refFile = $('pf-ref-file').files && $('pf-ref-file').files[0];
 
@@ -2420,7 +2424,7 @@ $('btn-pf-save').onclick = async () => {
 
     const d = await postJson({
       action: 'adminSavePiece', pin: adminPinCache, sheet: adminPiecesActiveSheet,
-      col: editingPieceCol, title, url, gameText, coupons, closed
+      col: editingPieceCol, title, url, gameText, pieceCoupons, challengeCoupons, closed
     });
     if (!d.ok) throw new Error(d.error || 'تعذر الحفظ');
     if (d.col) editingPieceCol = d.col;
@@ -2484,8 +2488,9 @@ function renderAdminPieces() {
 
     const meta = document.createElement('div');
     meta.className = 'piece-mgr-meta';
+    meta.innerHTML += `<span class="a-badge a-gold">${SVG_ICONS.ticket} ${p.pieceCoupons || 0}</span>`;
     if (!isAlhan) {
-      meta.innerHTML += `<span class="a-badge a-gold">${SVG_ICONS.ticket} ${p.coupons || 0}</span>`;
+      meta.innerHTML += `<span class="a-badge a-purple">${SVG_ICONS.dice} تحدي: ${p.challengeCoupons || 0}</span>`;
     }
     if (p.url) {
       meta.innerHTML += `<a class="a-badge a-ok" href="${p.url}" target="_blank" rel="noopener" style="text-decoration:none;">${SVG_ICONS.link} رابط</a>`;
