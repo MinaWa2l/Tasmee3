@@ -15,8 +15,8 @@
     CAP: 6,              // أقصى فرق بيتحسب (نغمات)
     BAND: 0.25,          // مرونة كافية للهزات وفرق السرعة الطبيعي
     PEN_MEL: 0.35,
-    WORDS_BEST: 0.45,    // مسافة النطق اللي تدي 100%
-    WORDS_WORST: 0.92,   // مسافة النطق اللي تدي 0%
+    WORDS_BEST: 0.35,    // مسافة النطق اللي تدي 100%
+    WORDS_WORST: 0.90,   // مسافة النطق اللي تدي 0%
     PEN_WRD: 0.08,    // مسافة النطق اللي تدي 0%
     W_MELODY: 0.75,
     W_WORDS: 0.25,
@@ -432,33 +432,23 @@
     if (kA.length >= 20 && rA.length >= 20) {
       const buildFeat = (mfcc, idx) => {
         const L = idx.length;
-        const startC = 1, useK = Math.min(8, K - startC);
-        const dim = useK * 2; // نص للترددات + نص لحركة الحروف (Delta)
-        const s = new Float32Array(L * dim);
+        const startC = 1, useK = Math.min(5, K - startC); // 5 بس عشان نتجاهل فرق خامة الصوت
+        const s = new Float32Array(L * useK);
         for (let i = 0; i < L; i++) {
-          const p2 = idx[Math.max(0, i - 2)] * K;
-          const p1 = idx[Math.max(0, i - 1)] * K;
-          const cur = idx[i] * K;
-          const n1 = idx[Math.min(L - 1, i + 1)] * K;
-          const n2 = idx[Math.min(L - 1, i + 2)] * K;
-          let ns = 0, nd = 0;
+          const prev = idx[Math.max(0, i - 1)] * K;
+          const cur  = idx[i] * K;
+          const next = idx[Math.min(L - 1, i + 1)] * K;
+          let ns = 0;
           for (let c = 0; c < useK; c++) {
             const k = c + startC;
-            const vs = 0.25 * mfcc[p1 + k] + 0.5 * mfcc[cur + k] + 0.25 * mfcc[n1 + k];
-            const vd = mfcc[n2 + k] - mfcc[p2 + k]; // حركة النطق (Delta)
-            s[i * dim + c] = vs;
-            s[i * dim + useK + c] = vd;
+            const vs = 0.25 * mfcc[prev + k] + 0.5 * mfcc[cur + k] + 0.25 * mfcc[next + k];
+            s[i * useK + c] = vs;
             ns += vs * vs;
-            nd += vd * vd;
           }
           ns = Math.sqrt(ns) || 1;
-          nd = Math.sqrt(nd) || 1;
-          for (let c = 0; c < useK; c++) {
-            s[i * dim + c] = (s[i * dim + c] / ns) * 0.6;        // 36% وزن لخامة الصوت
-            s[i * dim + useK + c] = (s[i * dim + useK + c] / nd) * 0.8; // 64% وزن لحركة الحروف
-          }
+          for (let c = 0; c < useK; c++) s[i * useK + c] /= ns;
         }
-        return { s, useK: dim };
+        return { s, useK };
       };
 
       const kF = buildFeat(kid.mfcc, kA);
