@@ -1525,3 +1525,4 @@ audio { width: 100%; margin-top: 16px; height: 44px; border-radius: 12px; }
     transform: translateY(0);
   }
 }
+.side-drawer-body #pf-heading { display: none; }
