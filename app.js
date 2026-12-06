@@ -1,9 +1,36 @@
 const API = 'https://script.google.com/macros/s/AKfycbyf_FOOcosWYvfypZZbVEcYVgCzWI_MGqLDU6QKMujwJegxCBrXC2yuOPyFIw9UyU3H/exec';
 const MAX_SECONDS = 180;
-const VERSION = 'v3.12';
+const VERSION = 'v4.0';
 
 const $ = id => document.getElementById(id);
 $('ver').textContent = VERSION;
+
+const COHORTS_LIST = [
+  { key: 't3_1', label: 'تالتة 1' },
+  { key: 's6', label: 'سادسة' }
+];
+let currentCohort = 't3_1';
+try {
+  const savedC = localStorage.getItem('saved_cohort_key');
+  if (savedC && COHORTS_LIST.some(c => c.key === savedC)) currentCohort = savedC;
+} catch (e) {}
+
+const _origFetch = window.fetch.bind(window);
+window.fetch = function(input, init) {
+  if (typeof input === 'string' && input.startsWith(API)) {
+    if (!init || !init.method || init.method.toUpperCase() === 'GET') {
+      const sep = input.includes('?') ? '&' : '?';
+      if (!/[?&]cohort=/.test(input)) input += sep + 'cohort=' + encodeURIComponent(currentCohort);
+    } else if (init && typeof init.body === 'string') {
+      try {
+        const bodyObj = JSON.parse(init.body);
+        if (!bodyObj.cohort) bodyObj.cohort = currentCohort;
+        init = Object.assign({}, init, { body: JSON.stringify(bodyObj) });
+      } catch (e) {}
+    }
+  }
+  return _origFetch(input, init);
+};
 
 const SVG_ICONS = {
   play: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>',
@@ -398,22 +425,22 @@ function applyLists(d) {
 function refreshLists() {
   return fetch(API + '?action=lists&t=' + Date.now()).then(r => r.json()).then(d => {
     if (!d.userPieces) throw new Error('bad response');
-    try { localStorage.setItem('lists_v1', JSON.stringify(d)); } catch (e) {}
+    try { localStorage.setItem('lists_v1_' + currentCohort, JSON.stringify(d)); } catch (e) {}
     applyLists(d);
   });
 }
 
 let cachedLists = null;
-try { cachedLists = JSON.parse(localStorage.getItem('lists_v1')); } catch (e) {}
+try { cachedLists = JSON.parse(localStorage.getItem('lists_v1_' + currentCohort)); } catch (e) {}
 if (cachedLists && cachedLists.userPieces) applyLists(cachedLists);
 refreshLists().catch(() => {
   if (listsLoaded) return;
   $('name').placeholder = 'تعذّر التحميل'; say('تعذّر تحميل القوائم', 'err', 'تأكد من الإنترنت.');
 });
 
-try { linksMap = JSON.parse(localStorage.getItem('links_v1')) || {}; } catch (e) {}
+try { linksMap = JSON.parse(localStorage.getItem('links_v1_' + currentCohort)) || {}; } catch (e) {}
 fetch(API + '?action=links&t=' + Date.now()).then(r => r.json()).then(l => {
-  linksMap = l || {}; try { localStorage.setItem('links_v1', JSON.stringify(linksMap)); } catch (e) {}
+  linksMap = l || {}; try { localStorage.setItem('links_v1_' + currentCohort, JSON.stringify(linksMap)); } catch (e) {}
   showLink();
 }).catch(() => {});
 
@@ -1519,7 +1546,7 @@ function fetchAttendance(name) {
 
 function fetchStudentBundle(name) {
   if (!name) return;
-  const cacheKey = 'student_bundle_' + name;
+  const cacheKey = 'student_bundle_' + currentCohort + '_' + name;
   let hadCache = false;
   try {
     const cached = JSON.parse(localStorage.getItem(cacheKey));
@@ -1773,8 +1800,10 @@ let adminCurrentStudent = '';
 
 function saveAdminCache(adminName) {
   try {
-    localStorage.setItem('admin_bundle_v1', JSON.stringify({
+    localStorage.setItem('admin_bundle_v1_' + currentCohort, JSON.stringify({
       adminName: adminName || $('admin-name-lbl').textContent || '',
+      cohort: currentCohort,
+      canSwitchCohort: $('admin-cohort-bar') ? !$('admin-cohort-bar').hidden : false,
       students: adminStudents,
       pending: adminPendingItems,
       completed: adminCompletedNames
@@ -1783,6 +1812,15 @@ function saveAdminCache(adminName) {
 }
 
 function applyAdminBundle(d, switchTabDefault = false) {
+  if (d.cohort && d.cohort !== currentCohort) {
+    setCohortUI(d.cohort);
+    refreshLists().catch(() => {});
+    loadLinksForCohort();
+  }
+  if ($('admin-cohort-bar')) {
+    $('admin-cohort-bar').hidden = !d.canSwitchCohort;
+    if ($('admin-cohort-select')) $('admin-cohort-select').value = currentCohort;
+  }
   $('admin-name-lbl').textContent = d.adminName || '';
   adminStudents = d.students || [];
   adminPendingItems = d.pending || [];
@@ -1826,7 +1864,7 @@ function loginAsAdmin(pin, isAuto = false) {
   let shownFromCache = false;
   if (isAuto) {
     try {
-      const cached = JSON.parse(localStorage.getItem('admin_bundle_v1'));
+      const cached = JSON.parse(localStorage.getItem('admin_bundle_v1_' + currentCohort));
       if (cached && Array.isArray(cached.students)) {
         adminPinCache = pin;
         applyAdminBundle(cached, true);
@@ -1850,7 +1888,7 @@ function loginAsAdmin(pin, isAuto = false) {
         if (isAuto) {
           try {
             localStorage.removeItem('saved_admin_pin');
-            localStorage.removeItem('admin_bundle_v1');
+            localStorage.removeItem('admin_bundle_v1_' + currentCohort);
           } catch (e) {}
           $('admin-dashboard').hidden = true;
           $('admin-bottom-bar').hidden = true;
@@ -1889,7 +1927,7 @@ document.querySelectorAll('.btn-admin-exit-all').forEach(btn => {
     closeSideDrawer();
     try {
       localStorage.removeItem('saved_admin_pin');
-      localStorage.removeItem('admin_bundle_v1');
+      localStorage.removeItem('admin_bundle_v1_' + currentCohort);
     } catch (e) {}
     adminPinCache = '';
     adminCurrLoaded = false;
@@ -2098,7 +2136,7 @@ function openAdminStudent(s) {
   $('ad-rem-alhan').innerHTML = `<div style="font-size:12.5px;font-weight:800;opacity:0.8;">ألحان (${alhanRem.length}):</div>` +
     (alhanRem.length ? `<div class="admin-chips">${alhanRem.map(p => `<span class="admin-chip">${p}</span>`).join('')}</div>` : '<div style="font-size:12.5px;color:#10b981;font-weight:700;">مخلّص كل الألحان</div>');
 
-  const cacheKey = 'student_bundle_' + s.name;
+  const cacheKey = 'student_bundle_' + currentCohort + '_' + s.name;
   let hadCache = false;
   try {
     const cached = JSON.parse(localStorage.getItem(cacheKey));
@@ -2423,7 +2461,7 @@ $('btn-pf-save').onclick = async () => {
   try {
     if (editingPieceCol && editingPieceHasRef && editingPieceTitle && editingPieceTitle !== title) {
       await postJson({ action: 'adminRenameRef', pin: adminPinCache, sheet: adminPiecesActiveSheet, oldTitle: editingPieceTitle, newTitle: title });
-      delete refCache[adminPiecesActiveSheet + '|' + editingPieceTitle];
+      delete refCache[currentCohort + '|' + adminPiecesActiveSheet + '|' + editingPieceTitle];
     }
 
     const d = await postJson({
@@ -2446,7 +2484,7 @@ $('btn-pf-save').onclick = async () => {
           mime: refFile.type || 'audio/mp4', audio: await fileToB64(refFile)
         });
         if (!up.ok) throw new Error(up.error || 'تعذر رفع المرجع');
-        delete refCache[adminPiecesActiveSheet + '|' + title];
+        delete refCache[currentCohort + '|' + adminPiecesActiveSheet + '|' + title];
         editingPieceHasRef = true;
       } catch (e) {
         refMsg = 'تم حفظ المحفوظ لكن المرجع لم يُحفظ: ' + (e.message || e) + '\nجرّب ملف m4a أو mp3.';
@@ -2946,7 +2984,7 @@ function loadAdminCurriculum() {
   const container = $('admin-curr-container');
   let hadCache = false;
   try {
-    const cached = JSON.parse(localStorage.getItem('admin_curr_v1'));
+    const cached = JSON.parse(localStorage.getItem('admin_curr_v1_' + currentCohort));
     if (cached && typeof cached === 'object') {
       adminCurrState = cached;
       hadCache = true;
@@ -2967,7 +3005,7 @@ function loadAdminCurriculum() {
       }
       adminCurrLoaded = true;
       adminCurrState = d.state || {};
-      try { localStorage.setItem('admin_curr_v1', JSON.stringify(adminCurrState)); } catch (e) {}
+      try { localStorage.setItem('admin_curr_v1_' + currentCohort, JSON.stringify(adminCurrState)); } catch (e) {}
       renderAdminCurriculum();
     })
     .catch(() => {
@@ -2982,7 +3020,7 @@ function toggleCurrItem(key, el, card) {
   el.classList.toggle('done', nextVal);
   if (nextVal) adminCurrState[key] = 1;
   else delete adminCurrState[key];
-  try { localStorage.setItem('admin_curr_v1', JSON.stringify(adminCurrState)); } catch (e) {}
+  try { localStorage.setItem('admin_curr_v1_' + currentCohort, JSON.stringify(adminCurrState)); } catch (e) {}
   updateAdminCurrProgress(card, nextVal ? 1 : -1);
 
   fetch(API, {
@@ -2997,7 +3035,7 @@ function toggleCurrItem(key, el, card) {
       el.classList.toggle('done', !nextVal);
       if (!nextVal) adminCurrState[key] = 1;
       else delete adminCurrState[key];
-      try { localStorage.setItem('admin_curr_v1', JSON.stringify(adminCurrState)); } catch (e) {}
+      try { localStorage.setItem('admin_curr_v1_' + currentCohort, JSON.stringify(adminCurrState)); } catch (e) {}
       updateAdminCurrProgress(card, nextVal ? -1 : 1);
       alert('تعذر حفظ التعديل، تأكد من الإنترنت');
     });
@@ -3230,10 +3268,10 @@ $('btn-my-cert').onclick = () => {
 const FINAL_STATUS = { Approved: 1, Rejected: 1 };
 
 function getUnread(name) {
-  try { return JSON.parse(localStorage.getItem('notif_unread_' + name)) || []; } catch (e) { return []; }
+  try { return JSON.parse(localStorage.getItem('notif_unread_' + currentCohort + '_' + name)) || []; } catch (e) { return []; }
 }
 function setUnread(name, list) {
-  try { localStorage.setItem('notif_unread_' + name, JSON.stringify(list.slice(-20))); } catch (e) {}
+  try { localStorage.setItem('notif_unread_' + currentCohort + '_' + name, JSON.stringify(list.slice(-20))); } catch (e) {}
 }
 
 function showStatusToast(title, body, ok) {
@@ -3305,7 +3343,7 @@ function announceStatusChanges(name, changes) {
 
 function checkStatusChanges(name, history) {
   if (!name || !Array.isArray(history)) return 0;
-  const storeKey = 'notif_seen_' + name;
+  const storeKey = 'notif_seen_' + currentCohort + '_' + name;
   let seen = null;
   try { seen = JSON.parse(localStorage.getItem(storeKey)); } catch (e) {}
 
@@ -3406,7 +3444,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeNotif
 
 function hasPendingSeen(name) {
   try {
-    const s = JSON.parse(localStorage.getItem('notif_seen_' + name));
+    const s = JSON.parse(localStorage.getItem('notif_seen_' + currentCohort + '_' + name));
     return !!s && Object.values(s).includes('Pending');
   } catch (e) { return false; }
 }
@@ -3465,7 +3503,7 @@ const fileToB64 = f => new Promise((res, rej) => {
 
 function loadRefFeatures(cat, piece) {
   if (!window.Melody || !cat || !piece) return Promise.resolve(null);
-  const key = cat + '|' + piece;
+  const key = currentCohort + '|' + cat + '|' + piece;
   if (refCache[key]) return refCache[key];
   refCache[key] = fetch(API + '?action=getRef&category=' + encodeURIComponent(cat) + '&piece=' + encodeURIComponent(piece) + '&t=' + Date.now())
     .then(r => r.json())
@@ -3596,7 +3634,7 @@ $('btn-pf-ref-del').onclick = async () => {
   try {
     const d = await postJson({ action: 'adminDeleteRef', pin: adminPinCache, sheet: adminPiecesActiveSheet, title: editingPieceTitle });
     if (!d.ok) throw new Error(d.error || 'تعذر الحذف');
-    delete refCache[adminPiecesActiveSheet + '|' + editingPieceTitle];
+    delete refCache[currentCohort + '|' + adminPiecesActiveSheet + '|' + editingPieceTitle];
     editingPieceHasRef = false;
     $('btn-pf-ref-del').hidden = true;
     $('pf-ref-status').textContent = 'لا يوجد تسجيل مرجعي بعد.';
@@ -4048,3 +4086,61 @@ function closeSideDrawer() {
 
 if ($('side-drawer-close')) $('side-drawer-close').onclick = closeSideDrawer;
 if ($('side-drawer-backdrop')) $('side-drawer-backdrop').onclick = closeSideDrawer;
+
+/* --- Multi-Cohort Switching --- */
+function loadLinksForCohort() {
+  try { linksMap = JSON.parse(localStorage.getItem('links_v1_' + currentCohort)) || {}; } catch (e) { linksMap = {}; }
+  fetch(API + '?action=links&t=' + Date.now()).then(r => r.json()).then(l => {
+    linksMap = l || {};
+    try { localStorage.setItem('links_v1_' + currentCohort, JSON.stringify(linksMap)); } catch (e) {}
+    showLink();
+  }).catch(() => {});
+}
+
+function setCohortUI(key) {
+  if (!COHORTS_LIST.some(c => c.key === key)) key = 't3_1';
+  currentCohort = key;
+  try { localStorage.setItem('saved_cohort_key', currentCohort); } catch (e) {}
+  if ($('cohort-select')) $('cohort-select').value = currentCohort;
+  if ($('admin-cohort-select')) $('admin-cohort-select').value = currentCohort;
+}
+
+setCohortUI(currentCohort);
+
+if ($('cohort-select')) {
+  $('cohort-select').onchange = () => {
+    setCohortUI($('cohort-select').value);
+    listsLoaded = false;
+    allNames = [];
+    userPiecesMap = {};
+    progressMap = {};
+    closedMap = {};
+    expiryMap = {};
+    $('name').value = '';
+    $('name').disabled = true;
+    $('name').placeholder = 'جارٍ التحميل...';
+    $('names').hidden = true;
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem('lists_v1_' + currentCohort)); } catch (e) {}
+    if (cached && cached.userPieces) applyLists(cached);
+    refreshLists().catch(() => {
+      if (!listsLoaded) $('name').placeholder = 'تعذّر التحميل';
+    });
+    loadLinksForCohort();
+  };
+}
+
+if ($('admin-cohort-select')) {
+  $('admin-cohort-select').onchange = () => {
+    setCohortUI($('admin-cohort-select').value);
+    closeSideDrawer();
+    adminPiecesLoaded = false;
+    adminCurrLoaded = false;
+    listsLoaded = false;
+    refreshLists().catch(() => {});
+    loadLinksForCohort();
+    loadAdminAudit();
+    if (!$('admin-tab-pieces').hidden) loadAdminPieces();
+    if (!$('admin-tab-curr').hidden) loadAdminCurriculum();
+  };
+}
