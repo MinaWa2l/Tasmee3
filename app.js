@@ -1886,6 +1886,7 @@ $('admin-pin-submit').onclick = () => {
 
 document.querySelectorAll('.btn-admin-exit-all').forEach(btn => {
   btn.onclick = () => {
+    closeSideDrawer();
     try {
       localStorage.removeItem('saved_admin_pin');
       localStorage.removeItem('admin_bundle_v1');
@@ -2379,7 +2380,7 @@ function openPieceForm(pieceObj) {
   $('pf-piece-coupons-lbl').textContent = isAlhan ? 'كوبونات اللحن' : 'كوبونات المرد';
   $('pf-piece-coupons').value = pieceObj ? (pieceObj.pieceCoupons || 0) : 0;
   $('pf-coupons').value = pieceObj ? (pieceObj.challengeCoupons || 0) : 0;
-  $('pf-coupons-wrap').hidden = isAlhan;
+  
   $('pf-closed').checked = pieceObj ? !pieceObj.closed : true;
   $('pf-closed-lbl').textContent = $('pf-closed').checked ? 'مفتوح للتسميع' : 'مغلق (مخفي)';
 
@@ -2570,6 +2571,7 @@ function renderAdminPieces() {
 
 /* --- Admin Tabs, Audit, Change Password & Curriculum (Synced) --- */
 function switchAdminTab(tab) {
+  closeSideDrawer();
   $('admin-tab-audit').hidden = (tab !== 'audit');
   $('admin-tab-students').hidden = (tab !== 'students');
   $('admin-tab-pieces').hidden = (tab !== 'pieces');
@@ -3400,7 +3402,7 @@ $('notif-clear').onclick = () => {
   setUnread(n, []);
   renderStatusUpdates(n);
 };
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeNotifPanel(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeNotifPanel(); closeSideDrawer(); } });
 
 function hasPendingSeen(name) {
   try {
@@ -4020,8 +4022,9 @@ function openSideDrawer(titleText, targetEl) {
   body.replaceChildren(targetEl);
 
   backdrop.hidden = false;
+  drawer.hidden = false;
   drawer.setAttribute('aria-hidden', 'false');
-  requestAnimationFrame(() => drawer.classList.add('open'));
+  requestAnimationFrame(() => requestAnimationFrame(() => drawer.classList.add('open')));
 }
 
 function closeSideDrawer() {
@@ -4031,6 +4034,7 @@ function closeSideDrawer() {
 
   drawer.classList.remove('open');
   drawer.setAttribute('aria-hidden', 'true');
+  drawer.hidden = true;
   if (backdrop) backdrop.hidden = true;
 
   _drawerTargetEl.hidden = true;
