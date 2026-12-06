@@ -15,8 +15,8 @@
     CAP: 6,              // أقصى فرق بيتحسب (نغمات)
     BAND: 0.25,          // مرونة كافية للهزات وفرق السرعة الطبيعي
     PEN_MEL: 0.35,
-    WORDS_BEST: 0.35,    // مسافة النطق اللي تدي 100%
-    WORDS_WORST: 0.78,   // مسافة النطق اللي تدي 0%
+    WORDS_BEST: 0.45,    // مسافة النطق اللي تدي 100%
+    WORDS_WORST: 0.92,   // مسافة النطق اللي تدي 0%
     PEN_WRD: 0.08,    // مسافة النطق اللي تدي 0%
     W_MELODY: 0.75,
     W_WORDS: 0.25,
@@ -464,7 +464,7 @@
           cs += kF.s[o1 + c] * rF.s[o2 + c];
           cd += kF.d[o1 + c] * rF.d[o2 + c];
         }
-        return 0.45 * (1 - cs) + 0.55 * (1 - cd);
+        return 0.7 * (1 - cs) + 0.3 * (1 - cd);
       };
 
       const w = await dtw(kA.length, rA.length, wc, CFG.BAND, CFG.PEN_WRD);
