@@ -132,16 +132,17 @@
   function cleanPitch(p) {
     const n = p.length;
     let prev = NaN, prevI = -10;
+    const valid = [];
+    for (let i = 0; i < n; i++) if (!isNaN(p[i])) valid.push(p[i]);
+    const med = median(valid);
+
+    // أي نغمة بعيدة أكتر من 7.5 نغمات عن المتوسط بتبقى خطأ أوكتاف -> نرجعها مكانها
     for (let i = 0; i < n; i++) {
       if (isNaN(p[i])) continue;
-      if (!isNaN(prev) && i - prevI <= 3) {
-        let v = p[i];
-        while (v - prev > 8) v -= 12;
-        while (prev - v > 8) v += 12;
-        p[i] = v;
-      }
-      prev = p[i];
-      prevI = i;
+      let v = p[i];
+      while (v - med > 7.5) v -= 12;
+      while (med - v > 7.5) v += 12;
+      p[i] = v;
     }
     const q = Float32Array.from(p);
     for (let i = 0; i < n; i++) {
@@ -373,13 +374,15 @@
     }
     const corr = (denK > 1e-6 && denR > 1e-6) ? num / Math.sqrt(denK * denR) : 0;
 
-    let refSpread = 0;
-    for (let j = 0; j < ra.length; j++) refSpread += Math.abs(ra[j]);
-    refSpread = Math.max(1.2, refSpread / ra.length);
+    let rawSpread = 0;
+    for (let j = 0; j < ra.length; j++) rawSpread += Math.abs(ra[j]);
+    rawSpread /= ra.length;
+    const refSpread = Math.max(1.2, rawSpread);
 
     const maxErr = Math.max(2.4, refSpread * 1.35);
     const errScore = clamp(1 - Math.max(0, mel.mean - 0.35) / (maxErr - 0.35), 0, 1);
-    const corrGate = clamp((corr - 0.15) / 0.45, 0, 1); // لو corr >= 0.60 مفيش خصم
+    // لو اللحن مستقيم (زي المردات) ما نعتمدش على corr بس عشان ما يظلمش
+    const corrGate = rawSpread < 0.9 ? 1 : clamp((corr - 0.15) / 0.45, 0, 1);
     const melody = Math.round(100 * errScore * corrGate);
 
     const kDev = new Float32Array(ka.length), kCnt = new Uint16Array(ka.length);
