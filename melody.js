@@ -528,7 +528,7 @@
     g.lineWidth = 2.4;
     g.strokeStyle = '#60a5fa';
     for (let i = 1; i < P.rt.length; i++) {
-      if (P.rt[i] - P.rt[i - 1] > 4) continue;
+      if (P.rt[i] - P.rt[i - 1] > 10) continue;
       g.beginPath();
       g.moveTo(X(P.rt[i - 1]), Y(P.ref[i - 1]));
       g.lineTo(X(P.rt[i]), Y(P.ref[i]));
