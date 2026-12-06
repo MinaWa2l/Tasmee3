@@ -15,8 +15,8 @@
     CAP: 6,              // أقصى فرق بيتحسب (نغمات)
     BAND: 0.25,          // مرونة كافية للهزات وفرق السرعة الطبيعي
     PEN_MEL: 0.35,
-    WORDS_BEST: 0.45,    // مسافة النطق اللي تدي 100%
-    WORDS_WORST: 0.92,   // مسافة النطق اللي تدي 0%
+    WORDS_BEST: 0.35,    // مسافة النطق اللي تدي 100%
+    WORDS_WORST: 0.85,   // مسافة النطق اللي تدي 0%
     PEN_WRD: 0.08,    // مسافة النطق اللي تدي 0%
     W_MELODY: 0.75,
     W_WORDS: 0.25,
@@ -432,39 +432,32 @@
     if (kA.length >= 20 && rA.length >= 20) {
       const buildFeat = (mfcc, idx) => {
         const L = idx.length;
-        const s = new Float32Array(L * K), d = new Float32Array(L * K);
+        const useK = Math.min(8, K); // أول 8 معاملات بس (الحروف بدون شوشرة النبرة)
+        const s = new Float32Array(L * useK);
         for (let i = 0; i < L; i++) {
-          const cur = idx[i] * K;
           const prev = idx[Math.max(0, i - 1)] * K;
+          const cur  = idx[i] * K;
           const next = idx[Math.min(L - 1, i + 1)] * K;
-          let ns = 0, nd = 0;
-          for (let c = 0; c < K; c++) {
-            const vs = mfcc[cur + c];
-            const vd = mfcc[next + c] - mfcc[prev + c];
-            s[i * K + c] = vs; ns += vs * vs;
-            d[i * K + c] = vd; nd += vd * vd;
+          let ns = 0;
+          for (let c = 0; c < useK; c++) {
+            const vs = 0.25 * mfcc[prev + c] + 0.5 * mfcc[cur + c] + 0.25 * mfcc[next + c];
+            s[i * useK + c] = vs;
+            ns += vs * vs;
           }
           ns = Math.sqrt(ns) || 1;
-          nd = Math.sqrt(nd) || 1;
-          for (let c = 0; c < K; c++) {
-            s[i * K + c] /= ns;
-            d[i * K + c] /= nd;
-          }
+          for (let c = 0; c < useK; c++) s[i * useK + c] /= ns;
         }
-        return { s, d };
+        return { s, useK };
       };
 
       const kF = buildFeat(kid.mfcc, kA);
       const rF = buildFeat(ref.mfcc, rA);
 
       const wc = (i, j) => {
-        const o1 = i * K, o2 = j * K;
-        let cs = 0, cd = 0;
-        for (let c = 0; c < K; c++) {
-          cs += kF.s[o1 + c] * rF.s[o2 + c];
-          cd += kF.d[o1 + c] * rF.d[o2 + c];
-        }
-        return 0.7 * (1 - cs) + 0.3 * (1 - cd);
+        const useK = kF.useK, o1 = i * useK, o2 = j * useK;
+        let cs = 0;
+        for (let c = 0; c < useK; c++) cs += kF.s[o1 + c] * rF.s[o2 + c];
+        return 1 - cs;
       };
 
       const w = await dtw(kA.length, rA.length, wc, CFG.BAND, CFG.PEN_WRD);
