@@ -16,7 +16,7 @@
     BAND: 0.25,          // مرونة كافية للهزات وفرق السرعة الطبيعي
     PEN_MEL: 0.35,
     WORDS_BEST: 0.35,    // مسافة النطق اللي تدي 100%
-    WORDS_WORST: 0.68,   // مسافة النطق اللي تدي 0%
+    WORDS_WORST: 0.80,   // مسافة النطق اللي تدي 0%
     PEN_WRD: 0.08,    // مسافة النطق اللي تدي 0%
     W_MELODY: 0.75,
     W_WORDS: 0.25,
@@ -432,7 +432,7 @@
     if (kA.length >= 20 && rA.length >= 20) {
       const buildFeat = (mfcc, idx) => {
         const L = idx.length;
-        const useK = Math.min(8, K); // أول 8 معاملات بس (الحروف بدون شوشرة النبرة)
+        const startC = 1, useK = Math.min(8, K - startC); // نتجاهل c=0 بتاع تخن/رفع الصوت
         const s = new Float32Array(L * useK);
         for (let i = 0; i < L; i++) {
           const prev = idx[Math.max(0, i - 1)] * K;
@@ -440,7 +440,8 @@
           const next = idx[Math.min(L - 1, i + 1)] * K;
           let ns = 0;
           for (let c = 0; c < useK; c++) {
-            const vs = 0.25 * mfcc[prev + c] + 0.5 * mfcc[cur + c] + 0.25 * mfcc[next + c];
+            const k = c + startC;
+            const vs = 0.25 * mfcc[prev + k] + 0.5 * mfcc[cur + k] + 0.25 * mfcc[next + k];
             s[i * useK + c] = vs;
             ns += vs * vs;
           }
