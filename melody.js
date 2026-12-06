@@ -539,7 +539,7 @@
     for (let i = 1; i < P.rt.length; i++) {
       if (P.rt[i] - P.rt[i - 1] > 4 || P.kid[i] === null || P.kid[i - 1] === null) continue;
       const d = Math.abs(P.kid[i] - P.ref[i]);
-      g.strokeStyle = d > CFG.WEAK_DEV ? '#ef4444' : '#f59e0b';
+      g.strokeStyle = (res.melody < 50 || d > CFG.WEAK_DEV) ? '#ef4444' : '#f59e0b';
       g.beginPath();
       g.moveTo(X(P.rt[i - 1]), Y(P.kid[i - 1]));
       g.lineTo(X(P.rt[i]), Y(P.kid[i]));
