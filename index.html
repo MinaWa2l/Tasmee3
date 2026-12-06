@@ -166,16 +166,36 @@
             <button type="button" class="switch-user-btn btn-admin-exit-all">خروج</button>
           </div>
         </div>
-        <div class="admin-sort-row">
-          <button type="button" class="admin-sort-btn admin-audit-sort-btn active" data-asort="time">الوقت</button>
-          <button type="button" class="admin-sort-btn admin-audit-sort-btn" data-asort="priority">الأساسي أولاً</button>
-          <button type="button" class="admin-sort-btn admin-audit-sort-btn" data-asort="piece">المحفوظ</button>
-          <button type="button" class="admin-sort-btn admin-audit-sort-btn" data-asort="student">الشماس</button>
+        <div class="cat-switch" id="admin-audit-mode-switch" style="margin-bottom:10px;">
+          <button type="button" class="cat-btn active" data-amode="pending">المنتظرة</button>
+          <button type="button" class="cat-btn" data-amode="recents">الأخيرة</button>
         </div>
-        <div id="admin-audit-list"></div>
-        <div id="admin-audit-empty" style="text-align:center; opacity:0.7; font-weight:700; padding:24px 0;" hidden>
-          <svg class="ic ic-md" style="color:#10b981;" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
-          لا توجد تسجيلات منتظرة حالياً
+
+        <div id="admin-audit-pending-wrap">
+          <div class="admin-sort-row">
+            <button type="button" class="admin-sort-btn admin-audit-sort-btn active" data-asort="time">الوقت</button>
+            <button type="button" class="admin-sort-btn admin-audit-sort-btn" data-asort="priority">الأساسي أولاً</button>
+            <button type="button" class="admin-sort-btn admin-audit-sort-btn" data-asort="piece">المحفوظ</button>
+            <button type="button" class="admin-sort-btn admin-audit-sort-btn" data-asort="student">الشماس</button>
+          </div>
+          <div id="admin-audit-list"></div>
+          <div id="admin-audit-empty" style="text-align:center; opacity:0.7; font-weight:700; padding:24px 0;" hidden>
+            <svg class="ic ic-md" style="color:#10b981;" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+            لا توجد تسجيلات منتظرة حالياً
+          </div>
+        </div>
+
+        <div id="admin-audit-recents-wrap" hidden>
+          <div class="admin-sort-row">
+            <button type="button" class="admin-sort-btn admin-recents-limit-btn" data-limit="10">آخر 10</button>
+            <button type="button" class="admin-sort-btn admin-recents-limit-btn active" data-limit="20">آخر 20</button>
+            <button type="button" class="admin-sort-btn admin-recents-limit-btn" data-limit="30">آخر 30</button>
+            <button type="button" class="admin-sort-btn admin-recents-limit-btn" data-limit="50">آخر 50</button>
+          </div>
+          <div id="admin-recents-list"></div>
+          <div id="admin-recents-empty" style="text-align:center; opacity:0.7; font-weight:700; padding:24px 0;" hidden>
+            لا توجد تسجيلات حديثة
+          </div>
         </div>
       </div>
 

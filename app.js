@@ -2639,7 +2639,10 @@ function loadAdminAudit() {
     })
     .catch(() => { $('admin-audit-list').textContent = 'تعذر تحميل التسجيلات'; });
 }
-$('btn-audit-refresh').onclick = loadAdminAudit;
+$('btn-audit-refresh').onclick = () => {
+  if (adminAuditMode === 'recents') loadAdminRecents();
+  else loadAdminAudit();
+};
 
 function renderAdminDone(names) {
   const box = $('admin-done-list');
@@ -2764,6 +2767,90 @@ function actAdminAudit(action, row, card, comment) {
       $('admin-audit-empty').hidden = true;
       saveAdminCache();
     });
+}
+/* --- Admin Recent Submissions --- */
+let adminAuditMode = 'pending';
+let adminRecentsLimit = 20;
+
+document.querySelectorAll('#admin-audit-mode-switch .cat-btn').forEach(btn => {
+  btn.onclick = () => {
+    adminAuditMode = btn.dataset.amode;
+    document.querySelectorAll('#admin-audit-mode-switch .cat-btn').forEach(b => b.classList.toggle('active', b === btn));
+    $('admin-audit-pending-wrap').hidden = (adminAuditMode !== 'pending');
+    $('admin-audit-recents-wrap').hidden = (adminAuditMode !== 'recents');
+    if (adminAuditMode === 'recents') loadAdminRecents();
+  };
+});
+
+document.querySelectorAll('.admin-recents-limit-btn').forEach(btn => {
+  btn.onclick = () => {
+    adminRecentsLimit = Number(btn.dataset.limit) || 20;
+    document.querySelectorAll('.admin-recents-limit-btn').forEach(b => b.classList.toggle('active', b === btn));
+    loadAdminRecents();
+  };
+});
+
+function loadAdminRecents() {
+  if (!adminPinCache) return;
+  const list = $('admin-recents-list');
+  list.innerHTML = '<div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div>';
+  $('admin-recents-empty').hidden = true;
+
+  fetch(API, {
+    method: 'POST',
+    body: JSON.stringify({ action: 'adminRecents', pin: adminPinCache, limit: adminRecentsLimit })
+  })
+    .then(r => r.json())
+    .then(d => {
+      if (!d.ok) { list.textContent = d.error || 'تعذر التحميل'; return; }
+      renderAdminRecents(d.items || []);
+    })
+    .catch(() => { list.textContent = 'خطأ في الاتصال بالانترنت'; });
+}
+
+function renderAdminRecents(items) {
+  const list = $('admin-recents-list');
+  list.replaceChildren();
+  $('admin-recents-empty').hidden = items.length > 0;
+
+  items.forEach(it => {
+    const c = document.createElement('div');
+    c.className = 'audit-card';
+
+    let stText = 'قيد المراجعة', stCls = 's-pending';
+    if (it.status === 'Approved') { stText = 'مقبول'; stCls = 's-approved'; }
+    else if (it.status === 'Rejected') { stText = 'مرفوض'; stCls = 's-rejected'; }
+
+    c.innerHTML = `
+      <div class="admin-st-top" style="margin-bottom:4px;">
+        <div class="audit-who"></div>
+        <span class="${stCls}">${stText}</span>
+      </div>
+      <div class="audit-meta"></div>
+      <div class="audit-score"></div>
+      <div class="audit-slot"></div>
+      <div class="audit-cmp"></div>
+      <div class="audit-actions">
+        <button type="button" class="btn-play-aud">${SVG_ICONS.play} تشغيل</button>
+      </div>
+    `;
+
+    c.querySelector('.audit-who').textContent = it.name;
+    const revTxt = it.admin ? ` • راجعه: ${it.admin}` : '';
+    c.querySelector('.audit-meta').textContent = `${it.category} — ${it.piece} — ${it.time}${revTxt}`;
+    renderScoreBadges(c.querySelector('.audit-score'), it.scores);
+
+    if (it.comment) {
+      const com = document.createElement('div');
+      com.className = 'h-comment';
+      com.style.marginBottom = '8px';
+      com.textContent = 'تعليق: ' + it.comment;
+      c.insertBefore(com, c.querySelector('.audit-slot'));
+    }
+
+    c.querySelector('.btn-play-aud').onclick = e => playAdminAudio(it, c, e.currentTarget);
+    list.appendChild(c);
+  });
 }
 
 /* --- Curriculum (Synced across all admins) --- */
@@ -3380,20 +3467,31 @@ function renderScoreBadges(el, s) {
   mk('الإجمالي', s.overall);
 }
 
-function makeCmpView(res) {
+function makeCmpView(res, isAdmin = false) {
   const wrap = document.createElement('div');
-  wrap.className = 'cmp-view';
+  wrap.className = 'cmp-view' + (isAdmin ? ' cmp-compact' : '');
   if (!res || !res.ok) {
     wrap.classList.add('cmp-fail');
-    wrap.textContent = (res && res.msg) || 'تعذّرت المقارنة';
+    wrap.textContent = Melody.feedback(res, isAdmin) || 'تعذّرت المقارنة';
     return wrap;
   }
+  const weakLabel = isAdmin ? 'مواضع الاختلاف:' : 'أكتر مواضع الاختلاف في التسجيل:';
+  const weakHtml = (res.weak && res.weak.length)
+    ? `<div class="cmp-weak">${weakLabel} ${res.weak.map(w => fmt(Math.floor(w.from)) + ' – ' + fmt(Math.ceil(w.to))).join(' ، ')}</div>`
+    : '';
+
+  if (isAdmin) {
+    wrap.innerHTML = `
+      <canvas class="cmp-canvas"></canvas>
+      <div class="cmp-legend"><span class="lg-ref">المرجع</span><span class="lg-kid">التسجيل</span><span class="lg-bad">اختلاف</span></div>
+      <div class="cmp-msg">${Melody.feedback(res, true)}</div>
+      ${weakHtml}`;
+    return wrap;
+  }
+
   const color = progColor(res.overall);
   const bar = (label, val) => (val === null || val === undefined) ? '' :
     `<div class="cmp-bar-row"><span>${label}</span><div class="cmp-bar"><i style="width:${val}%;background:${progColor(val)}"></i></div><b>${val}%</b></div>`;
-  const weakHtml = (res.weak && res.weak.length)
-    ? `<div class="cmp-weak">أكتر مواضع الاختلاف في التسجيل: ${res.weak.map(w => fmt(Math.floor(w.from)) + ' – ' + fmt(Math.ceil(w.to))).join(' ، ')}</div>`
-    : '';
   wrap.innerHTML = `
     <div class="cmp-head">
       <div class="cmp-ring" style="background:conic-gradient(${color} ${res.overall * 3.6}deg, var(--line) 0)">
@@ -3403,14 +3501,14 @@ function makeCmpView(res) {
     </div>
     <canvas class="cmp-canvas"></canvas>
     <div class="cmp-legend"><span class="lg-ref">المرجع</span><span class="lg-kid">التسجيل</span><span class="lg-bad">اختلاف</span></div>
-    <div class="cmp-msg">${Melody.feedback(res)}</div>
+    <div class="cmp-msg">${Melody.feedback(res, false)}</div>
     ${weakHtml}
     <div class="cmp-note">مقارنة تقريبية بالكمبيوتر، والخادم هو اللي يقرر في الآخر.</div>`;
   return wrap;
 }
 
-function showCmp(container, res) {
-  container.replaceChildren(makeCmpView(res));
+function showCmp(container, res, isAdmin = false) {
+  container.replaceChildren(makeCmpView(res, isAdmin));
   const cv = container.querySelector('.cmp-canvas');
   if (cv && res && res.ok) requestAnimationFrame(() => Melody.draw(cv, res));
 }
@@ -3453,7 +3551,7 @@ async function runAdminComparison(it, card, b64) {
     if (!refFeat) { note('لا يوجد تسجيل مرجعي لهذا المحفوظ.'); return; }
     const kidFeat = await Melody.analyze(Melody.b64ToArrayBuffer(b64));
     const res = await Melody.compare(kidFeat, refFeat);
-    showCmp(box, res);
+    showCmp(box, res, true);
     if (res.ok) {
       it.scores = { melody: res.melody, words: res.words, overall: res.overall };
       renderScoreBadges(card.querySelector('.audit-score'), it.scores);

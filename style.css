@@ -1228,3 +1228,16 @@ audio { width: 100%; margin-top: 16px; height: 44px; border-radius: 12px; }
 .cmp-note { font-size: 11px; opacity: 0.65; text-align: center; font-weight: 600; }
 .audit-cmp { margin: 8px 0; }
 .audit-score { margin: 4px 0 8px; display: flex; gap: 6px; flex-wrap: wrap; font-size: 11.5px; font-weight: 800; }
+
+/* --- Compact admin comparison --- */
+.cmp-compact {
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--card-solid);
+  border: 1px solid var(--line);
+}
+.cmp-compact .cmp-canvas { height: 82px; border-radius: 8px; }
+.cmp-compact .cmp-legend { font-size: 10.5px; gap: 10px; opacity: 0.85; }
+.cmp-compact .cmp-msg { font-size: 12.5px; line-height: 1.45; }
+.cmp-compact .cmp-weak { font-size: 11.5px; }

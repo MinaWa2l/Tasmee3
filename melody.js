@@ -481,10 +481,24 @@
 
     return { ok: true, melody: finalMelody, words: finalWords, overall, weak, lengthRatio, plot };
   }
-  function feedback(res) {
-    if (!res || !res.ok) return (res && res.msg) || '';
+  function feedback(res, forAdmin) {
+    if (!res || !res.ok) {
+      if (forAdmin && res && res.msg && res.msg.includes('قرّب')) {
+        return 'لا يوجد صوت أو لحن واضح كفاية في التسجيل للمقارنة.';
+      }
+      return (res && res.msg) || '';
+    }
     const o = res.overall;
     let t;
+    if (forAdmin) {
+      if (o >= 85) t = 'التسجيل مطابق جداً للمرجع';
+      else if (o >= 70) t = 'أداء جيد جداً مع اختلافات بسيطة';
+      else if (o >= 50) t = 'أداء متوسط، يوجد اختلافات في اللحن';
+      else t = 'اللحن مختلف عن المرجع';
+      if (res.lengthRatio < 0.6) t += ' — التسجيل أقصر بكتير من المرجع (محتمل نقص جزء)';
+      else if (res.lengthRatio > 1.7) t += ' — التسجيل أطول بكتير من المرجع';
+      return t;
+    }
     if (o >= 85) t = 'ممتاز! لحنك قريب جداً من المرجع';
     else if (o >= 70) t = 'كويس جداً، فيه اختلافات بسيطة';
     else if (o >= 50) t = 'كويس، بس راجع اللحن مع المرجع الأول';
