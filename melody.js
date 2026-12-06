@@ -16,7 +16,7 @@
     BAND: 0.25,          // مرونة كافية للهزات وفرق السرعة الطبيعي
     PEN_MEL: 0.35,
     WORDS_BEST: 0.35,    // مسافة النطق اللي تدي 100%
-    WORDS_WORST: 0.85,   // مسافة النطق اللي تدي 0%
+    WORDS_WORST: 0.68,   // مسافة النطق اللي تدي 0%
     PEN_WRD: 0.08,    // مسافة النطق اللي تدي 0%
     W_MELODY: 0.75,
     W_WORDS: 0.25,
@@ -469,15 +469,16 @@
     if (lengthRatio < 0.75) lenPenalty = lengthRatio / 0.75;
     else if (lengthRatio > 1.35) lenPenalty = 1.35 / lengthRatio;
 
-    const rawOverall = words === null
-      ? melody
-      : (CFG.W_MELODY * melody + CFG.W_WORDS * words);
-    const overall = Math.round(rawOverall * lenPenalty);
+    const finalMelody = Math.round(melody * lenPenalty);
+    const finalWords = words === null ? null : Math.round(words * lenPenalty);
+    const overall = finalWords === null
+      ? finalMelody
+      : Math.round(CFG.W_MELODY * finalMelody + CFG.W_WORDS * finalWords);
 
     const plot = { rt, ref: Array.from(ra), kid: [], total: ref.n };
     for (let j = 0; j < ra.length; j++) plot.kid.push(rC[j] ? rK[j] / rC[j] : null);
 
-    return { ok: true, melody, words, overall, weak, lengthRatio, plot };
+    return { ok: true, melody: finalMelody, words: finalWords, overall, weak, lengthRatio, plot };
   }
   function feedback(res) {
     if (!res || !res.ok) return (res && res.msg) || '';
