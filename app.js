@@ -1440,9 +1440,10 @@ function renderHistoryData(data) {
     let statusText = 'قيد المراجعة', statusClass = 's-pending';
     if (item.status === 'Approved') { statusText = 'مقبول'; statusClass = 's-approved'; }
     if (item.status === 'Rejected') {
-      if (item.category === 'تحدي المردات') { statusText = 'محاولة خاسرة'; statusClass = 's-rejected'; }
-      else if (item.category === 'مواجهة 1 ضد 1') { statusText = 'لم يحالفك الفوز'; statusClass = 's-rejected'; }
-      else { statusText = 'يحتاج إعادة'; statusClass = 's-rejected'; }
+      if (item.category === 'تحدي المردات') statusText = 'محاولة خاسرة';
+      else if (item.category === 'مواجهة 1 ضد 1') statusText = 'لم يحالفك الفوز';
+      else statusText = 'يحتاج إعادة';
+      statusClass = 's-rejected';
     }
     const playBtn = item.url ? `<button class="mini-play" data-url="${item.url}">${iconPlay}</button>` : '';
     let html = `<div class="h-title"><div style="display: flex; align-items: center; gap: 6px;">${playBtn}<span>${item.category} - ${item.piece}</span></div><span class="${statusClass}">${statusText}</span></div>`;
@@ -3271,8 +3272,11 @@ function announceStatusChanges(name, changes) {
     const it = changes[0];
     const approved = it.status === 'Approved';
     const isChal = it.category === 'تحدي المردات';
+    const isDuel = it.category === 'مواجهة 1 ضد 1';
     ok = approved;
-    title = approved ? 'تم قبول تسميعك' : (isChal ? 'محاولة التحدي لم تنجح' : 'تسميعك يحتاج إعادة');
+    title = approved
+      ? (isDuel ? 'مبروك! فزت في المواجهة' : 'تم قبول تسميعك')
+      : (isChal ? 'محاولة التحدي لم تنجح' : (isDuel ? 'لم يحالفك الفوز في المواجهة' : 'تسميعك يحتاج إعادة'));
     body = it.piece + (it.comment ? ' — ' + it.comment : '');
   } else {
     const a = changes.filter(c => c.status === 'Approved').length;
@@ -3328,12 +3332,16 @@ function renderStatusUpdates(name) {
   items.slice().reverse().forEach(it => {
     const approved = it.status === 'Approved';
     const isChal = it.category === 'تحدي المردات';
+    const isDuel = it.category === 'مواجهة 1 ضد 1';
     const row = document.createElement('div');
     row.className = 'su-row ' + (approved ? 'ok' : 'no') + (it.seen ? '' : ' fresh');
 
     const t = document.createElement('div');
     t.className = 'su-title';
-    t.textContent = (approved ? 'تم قبول: ' : (isChal ? 'محاولة التحدي لم تنجح: ' : 'يحتاج إعادة: ')) + it.piece;
+    const prefix = approved
+      ? (isDuel ? 'فوز في مواجهة: ' : 'تم قبول: ')
+      : (isChal ? 'محاولة التحدي لم تنجح: ' : (isDuel ? 'لم يحالفك الفوز في: ' : 'يحتاج إعادة: '));
+    t.textContent = prefix + it.piece;
     row.appendChild(t);
 
     if (it.comment) {
