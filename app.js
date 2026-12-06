@@ -552,6 +552,7 @@ function completeLogin(n, pin) {
     $('btn-load-game').disabled = false;
     $('btn-quiz-game').disabled = false;
     $('btn-catch-game').disabled = false;
+    if ($('btn-duel-game')) $('btn-duel-game').disabled = false;
     $('g-setup-msg').textContent = `أهلاً بك يا ${n}! اختار اللعبة اللي تعجبك:`;
   }
 }
@@ -573,6 +574,7 @@ function logoutUser() {
   $('recite-tab').hidden = true;
   $('profile-tab').hidden = true;
   $('games-tab').hidden = true;
+  if ($('btn-duel-game')) $('btn-duel-game').disabled = true;
   $('bottom-bar').hidden = true;
   $('login-step-pin').hidden = true;
   $('login-step-name').hidden = false;
@@ -685,6 +687,7 @@ function switchTab(tabId) {
       $('btn-load-game').disabled = false;
       $('btn-quiz-game').disabled = false;
       $('btn-catch-game').disabled = false;
+      if ($('btn-duel-game')) $('btn-duel-game').disabled = false;
       $('g-setup-msg').textContent = `أهلاً بك يا ${n}! اختار اللعبة اللي تعجبك:`;
     }
   }
@@ -694,6 +697,8 @@ function backToGameSelector() {
   $('game-board-wrap').hidden = true;
   $('quiz-board-wrap').hidden = true;
   $('catch-board-wrap').hidden = true;
+  $('duel-board-wrap').hidden = true;
+  if (duelPollTimer) { clearInterval(duelPollTimer); duelPollTimer = null; }
   $('game-selector').hidden = false;
   $('game-loader').hidden = true;
 
@@ -1853,6 +1858,7 @@ function loginAsAdmin(pin, isAuto = false) {
       try { localStorage.setItem('saved_admin_pin', pin); } catch (e) {}
       adminPinCache = pin;
       applyAdminBundle(d, !shownFromCache);
+      loadAdminDuels();
       saveAdminCache(d.adminName);
     })
     .catch(() => {
@@ -2635,6 +2641,7 @@ function loadAdminAudit() {
     .then(d => {
       if (!d.ok) return;
       applyAdminBundle(d, false);
+      loadAdminDuels();
       saveAdminCache(d.adminName);
     })
     .catch(() => { $('admin-audit-list').textContent = 'تعذر تحميل التسجيلات'; });
@@ -3577,3 +3584,387 @@ $('btn-pf-ref-del').onclick = async () => {
   }
   $('btn-pf-ref-del').disabled = false;
 };
+
+/* ==================================================
+   Game 4: Direct Duel (1v1) + Admin Judging
+================================================== */
+let duelPollTimer = null;
+let duelSentInviteId = null;
+let activeDuelId = null;
+let activeDuelCat = '';
+let activeDuelPiece = '';
+let duelRecorder = null;
+let duelChunks = [];
+let duelBlob = null;
+let duelMime = '';
+let duelTimer = null;
+let duelSecs = 0;
+let duelCmpResult = null;
+let duelCmpToken = 0;
+
+if ($('btn-duel-game')) {
+  $('btn-duel-game').onclick = () => {
+    const n = $('name').value;
+    if (!n || !allNames.includes(n)) return;
+    $('bottom-bar').hidden = true;
+    $('games-tab').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('game-selector').hidden = true;
+    $('game-board-wrap').hidden = true;
+    $('catch-board-wrap').hidden = true;
+    $('quiz-board-wrap').hidden = true;
+    $('duel-board-wrap').hidden = false;
+
+    activeDuelId = null;
+    duelSentInviteId = null;
+    $('duel-lobby-view').hidden = false;
+    $('duel-arena-view').hidden = true;
+    $('duel-sent-box').hidden = true;
+    $('duel-incoming-card').hidden = true;
+    $('duel-online-list').innerHTML = '<div class="skel-row"></div><div class="skel-row"></div>';
+
+    duelPresenceTick(n);
+    clearInterval(duelPollTimer);
+    duelPollTimer = setInterval(() => {
+      if ($('duel-board-wrap').hidden) { clearInterval(duelPollTimer); return; }
+      if (activeDuelId) pollDuelArena(n);
+      else duelPresenceTick(n);
+    }, 4000);
+  };
+}
+
+function duelPresenceTick(name, extra = {}) {
+  fetch(API, {
+    method: 'POST',
+    body: JSON.stringify(Object.assign({ action: 'duelPresence', name, inviteId: duelSentInviteId }, extra))
+  })
+    .then(r => r.json())
+    .then(d => {
+      if (!d.ok) {
+        if (extra.inviteTo) alert(d.error || 'تعذر إرسال الدعوة');
+        return;
+      }
+      if (d.weeklyLimit) {
+        $('duel-quota-bar').textContent = `مواجهاتك هذا الأسبوع: ${d.weeklyUsed || 0} / ${d.weeklyLimit} • جائزة الفوز: 5 كوبون`;
+      }
+      if (d.started && d.duelId) {
+        duelSentInviteId = null;
+        openDuelArena(d.duelId, name);
+        return;
+      }
+      if (d.invited && d.inviteId) {
+        duelSentInviteId = d.inviteId;
+        $('duel-sent-box').hidden = false;
+        $('duel-sent-box').textContent = 'تم إرسال الدعوة... بانتظار رد زميلك';
+      }
+      if (d.sentStatus) {
+        duelSentInviteId = null;
+        if (d.sentStatus.status === 'accepted' && d.sentStatus.duelId) {
+          $('duel-sent-box').hidden = true;
+          openDuelArena(d.sentStatus.duelId, name);
+          return;
+        } else if (d.sentStatus.status === 'rejected') {
+          $('duel-sent-box').hidden = false;
+          $('duel-sent-box').textContent = d.sentStatus.reason || 'تم رفض الدعوة';
+        }
+      }
+
+      if (d.incoming) {
+        $('duel-incoming-card').hidden = false;
+        $('duel-incoming-msg').textContent = `⚔️ ${d.incoming.from} يريد تحديك الآن!`;
+        $('btn-duel-accept').onclick = () => {
+          $('duel-incoming-card').hidden = true;
+          duelPresenceTick(name, { inviteId: d.incoming.id, decision: 'accept' });
+        };
+        $('btn-duel-reject').onclick = () => {
+          $('duel-incoming-card').hidden = true;
+          duelPresenceTick(name, { inviteId: d.incoming.id, decision: 'reject' });
+        };
+      } else {
+        $('duel-incoming-card').hidden = true;
+      }
+
+      const list = $('duel-online-list');
+      list.replaceChildren();
+      const online = d.online || [];
+      if (!online.length) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'text-align:center; opacity:0.65; font-size:13px; font-weight:700; padding:18px 0;';
+        empty.textContent = 'لا يوجد شماس آخر في الساحة الآن — انتظر دخول زميلك';
+        list.appendChild(empty);
+      } else {
+        online.forEach(peer => {
+          const row = document.createElement('div');
+          row.className = 'duel-peer-row';
+          const nm = document.createElement('span');
+          nm.textContent = peer;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'switch-user-btn';
+          btn.textContent = '⚔️ تحدي';
+          btn.onclick = () => duelPresenceTick(name, { inviteTo: peer });
+          row.append(nm, btn);
+          list.appendChild(row);
+        });
+      }
+    })
+    .catch(() => {});
+}
+
+function openDuelArena(duelId, name) {
+  activeDuelId = duelId;
+  duelBlob = null;
+  duelCmpResult = null;
+  $('duel-lobby-view').hidden = true;
+  $('duel-arena-view').hidden = false;
+  $('duel-preview').hidden = true;
+  $('duel-after').hidden = true;
+  $('duel-cmp-card').hidden = true;
+  $('duel-recwrap').hidden = false;
+  $('duel-wait-box').hidden = true;
+  $('duel-done-box').hidden = true;
+  pollDuelArena(name);
+}
+
+function pollDuelArena(name) {
+  if (!activeDuelId) return;
+  fetch(API, { method: 'POST', body: JSON.stringify({ action: 'duelState', duelId: activeDuelId, name }) })
+    .then(r => r.json())
+    .then(d => {
+      if (!d.ok) return;
+      $('duel-p1-lbl').textContent = d.p1;
+      $('duel-p2-lbl').textContent = d.p2;
+      $('duel-cat-lbl').textContent = d.category;
+      $('duel-piece-lbl').textContent = d.piece;
+      activeDuelCat = d.category;
+      activeDuelPiece = d.piece;
+
+      const u = linksMap[d.category] && linksMap[d.category][d.piece];
+      $('duel-plink').hidden = !u;
+      if (u) $('duel-plink').href = u;
+
+      const iAmDone = (d.role === 'P1' && d.p1Done) || (d.role === 'P2' && d.p2Done);
+      if (d.status === 'PendingReview' || d.status === 'Done') {
+        $('duel-rec-section').hidden = true;
+        $('duel-wait-box').hidden = true;
+        $('duel-done-box').hidden = false;
+      } else if (iAmDone) {
+        $('duel-rec-section').hidden = true;
+        $('duel-wait-box').hidden = false;
+        $('duel-done-box').hidden = true;
+      } else {
+        $('duel-rec-section').hidden = false;
+        $('duel-wait-box').hidden = true;
+        $('duel-done-box').hidden = true;
+      }
+    })
+    .catch(() => {});
+}
+
+function setDuelRec(on, text) {
+  $('duel-rec').classList.toggle('on', on);
+  $('duel-lbl').classList.toggle('on', on);
+  $('duel-lbl').textContent = text;
+}
+
+$('duel-rec').onclick = async () => {
+  if (duelRecorder && duelRecorder.state === 'recording') return duelRecorder.stop();
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { alert('لم يتم السماح بالميكروفون'); return; }
+
+  duelMime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+  const rec = new MediaRecorder(stream, duelMime ? { mimeType: duelMime } : {});
+  duelRecorder = rec;
+  duelChunks = [];
+  rec.ondataavailable = e => duelChunks.push(e.data);
+  rec.onstop = async () => {
+    clearInterval(duelTimer);
+    stream.getTracks().forEach(t => t.stop());
+    duelBlob = new Blob(duelChunks, { type: rec.mimeType });
+    duelMime = rec.mimeType;
+    $('duel-preview').src = URL.createObjectURL(duelBlob);
+    $('duel-preview').hidden = false;
+    $('duel-after').hidden = false;
+    $('duel-recwrap').hidden = true;
+    setDuelRec(false, 'اضغط للتسجيل');
+
+    const token = ++duelCmpToken;
+    duelCmpResult = null;
+    if (window.Melody && activeDuelPiece) {
+      $('duel-cmp-view').replaceChildren();
+      $('duel-cmp-loading').hidden = false;
+      $('duel-cmp-card').hidden = false;
+      try {
+        const refFeat = await loadRefFeatures(activeDuelCat, activeDuelPiece);
+        if (token !== duelCmpToken) return;
+        if (!refFeat) { $('duel-cmp-card').hidden = true; return; }
+        const kidFeat = await Melody.analyze(await blobToArrayBuffer(duelBlob));
+        if (token !== duelCmpToken) return;
+        const res = await Melody.compare(kidFeat, refFeat);
+        if (token !== duelCmpToken) return;
+        duelCmpResult = res;
+        $('duel-cmp-loading').hidden = true;
+        showCmp($('duel-cmp-view'), res);
+      } catch (e) {
+        if (token === duelCmpToken) $('duel-cmp-card').hidden = true;
+      }
+    }
+  };
+
+  rec.start();
+  loadRefFeatures(activeDuelCat, activeDuelPiece);
+  clearInterval(duelTimer);
+  duelSecs = 0;
+  setDuelRec(true, 'جارٍ التسجيل 0:00 — اضغط للإيقاف');
+  duelTimer = setInterval(() => {
+    if (rec.state !== 'recording') return clearInterval(duelTimer);
+    duelSecs++;
+    $('duel-lbl').textContent = 'جارٍ التسجيل ' + fmt(duelSecs) + ' — اضغط للإيقاف';
+    if (duelSecs >= MAX_SECONDS) rec.stop();
+  }, 1000);
+};
+
+$('duel-redo').onclick = () => {
+  duelCmpToken++;
+  duelCmpResult = null;
+  $('duel-cmp-card').hidden = true;
+  $('duel-preview').hidden = true;
+  $('duel-after').hidden = true;
+  $('duel-recwrap').hidden = false;
+  setDuelRec(false, 'اضغط للتسجيل');
+};
+
+$('duel-send').onclick = () => {
+  if (!duelBlob || !activeDuelId) return;
+  const n = $('name').value;
+  $('duel-send').disabled = true;
+  $('duel-redo').disabled = true;
+  $('duel-send').textContent = 'جارٍ الإرسال...';
+
+  const fr = new FileReader();
+  fr.onload = () => {
+    const sc = (duelCmpResult && duelCmpResult.ok)
+      ? { melody: duelCmpResult.melody, words: duelCmpResult.words, overall: duelCmpResult.overall }
+      : null;
+    fetch(API, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'duelSubmit',
+        duelId: activeDuelId,
+        name: n,
+        mime: duelMime,
+        audio: String(fr.result || '').split(',')[1],
+        scores: sc
+      })
+    })
+      .then(r => r.json())
+      .then(d => {
+        $('duel-send').disabled = false;
+        $('duel-redo').disabled = false;
+        $('duel-send').textContent = 'إرسال تسجيلي';
+        if (!d.ok) { alert(d.error || 'فشل الإرسال'); return; }
+        pollDuelArena(n);
+      })
+      .catch(() => {
+        $('duel-send').disabled = false;
+        $('duel-redo').disabled = false;
+        $('duel-send').textContent = 'إرسال تسجيلي';
+        alert('خطأ في الاتصال بالانترنت');
+      });
+  };
+  fr.readAsDataURL(duelBlob);
+};
+
+/* --- Admin Duels Judging --- */
+function loadAdminDuels() {
+  if (!adminPinCache || !$('admin-duels-section')) return;
+  fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminDuels', pin: adminPinCache }) })
+    .then(r => r.json())
+    .then(d => {
+      if (!d.ok) return;
+      const items = d.items || [];
+      $('admin-duels-section').hidden = items.length === 0;
+      const box = $('admin-duels-list');
+      box.replaceChildren();
+
+      items.forEach(m => {
+        const card = document.createElement('div');
+        card.className = 'audit-card';
+        card.style.borderColor = 'rgba(245, 158, 11, 0.45)';
+        card.innerHTML = `
+          <div class="audit-who">${m.p1} ⚔️ ${m.p2}</div>
+          <div class="audit-meta">${m.category} — ${m.piece} — ${m.time}</div>
+          <div class="duel-admin-box">
+            <div class="duel-admin-p">
+              <div class="admin-st-top"><strong style="font-size:13.5px;">${m.p1}</strong><div class="d-sc1 audit-score" style="margin:0;"></div></div>
+              <div class="d-slot1"><button type="button" class="btn-play-aud" style="width:auto;padding:6px 14px;font-size:12px;">${SVG_ICONS.play} تشغيل صوت ${m.p1}</button></div>
+            </div>
+            <div class="duel-admin-p" style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--line);">
+              <div class="admin-st-top"><strong style="font-size:13.5px;">${m.p2}</strong><div class="d-sc2 audit-score" style="margin:0;"></div></div>
+              <div class="d-slot2"><button type="button" class="btn-play-aud" style="width:auto;padding:6px 14px;font-size:12px;">${SVG_ICONS.play} تشغيل صوت ${m.p2}</button></div>
+            </div>
+          </div>
+          <div class="audit-actions" style="flex-wrap:wrap;">
+            <button type="button" class="btn-ok-aud" data-out="P1">${SVG_ICONS.check} فوز ${m.p1} (+5)</button>
+            <button type="button" class="btn-ok-aud" data-out="P2">${SVG_ICONS.check} فوز ${m.p2} (+5)</button>
+            <button type="button" class="switch-user-btn" style="flex:1;justify-content:center;padding:10px;" data-out="DRAW">تعادل</button>
+            <button type="button" class="btn-no-aud" data-out="CANCEL">${SVG_ICONS.close} إلغاء</button>
+          </div>
+        `;
+        renderScoreBadges(card.querySelector('.d-sc1'), m.p1Scores);
+        renderScoreBadges(card.querySelector('.d-sc2'), m.p2Scores);
+
+        const bindPlay = (slotSel, playerKey, playerName) => {
+          const slot = card.querySelector(slotSel);
+          const btn = slot.querySelector('button');
+          btn.onclick = () => {
+            btn.disabled = true;
+            btn.innerHTML = `${SVG_ICONS.load} جارٍ...`;
+            fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminDuelAudio', pin: adminPinCache, duelId: m.duelId, player: playerKey }) })
+              .then(r => r.json())
+              .then(a => {
+                if (!a.ok) throw new Error(a.error || 'خطأ');
+                slot.replaceChildren();
+                const au = document.createElement('audio');
+                au.controls = true; au.autoplay = true;
+                au.src = 'data:' + a.mime + ';base64,' + a.data;
+                const spWrap = document.createElement('div');
+                spWrap.className = 'speed-controls';
+                [1, 1.5, 2].forEach(sp => {
+                  const spBtn = document.createElement('button');
+                  spBtn.type = 'button';
+                  spBtn.className = 'speed-btn' + (sp === 1 ? ' active' : '');
+                  spBtn.textContent = sp + 'x';
+                  spBtn.onclick = () => {
+                    au.playbackRate = sp;
+                    spWrap.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+                    spBtn.classList.add('active');
+                  };
+                  spWrap.appendChild(spBtn);
+                });
+                slot.append(au, spWrap);
+              })
+              .catch(e => { alert(e.message); btn.disabled = false; btn.innerHTML = `${SVG_ICONS.play} تشغيل صوت ${playerName}`; });
+          };
+        };
+        bindPlay('.d-slot1', 'P1', m.p1);
+        bindPlay('.d-slot2', 'P2', m.p2);
+
+        card.querySelectorAll('button[data-out]').forEach(b => {
+          b.onclick = () => {
+            card.querySelectorAll('button[data-out]').forEach(x => x.disabled = true);
+            fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminDuelJudge', pin: adminPinCache, duelId: m.duelId, outcome: b.dataset.out }) })
+              .then(r => r.json())
+              .then(res => {
+                if (!res.ok) { alert(res.error || 'تعذر الحفظ'); card.querySelectorAll('button[data-out]').forEach(x => x.disabled = false); return; }
+                loadAdminDuels();
+              })
+              .catch(() => { alert('خطأ في الاتصال'); card.querySelectorAll('button[data-out]').forEach(x => x.disabled = false); });
+          };
+        });
+
+        box.appendChild(card);
+      });
+    })
+    .catch(() => {});
+}

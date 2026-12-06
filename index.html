@@ -170,7 +170,12 @@
           <button type="button" class="cat-btn active" data-amode="pending">المنتظرة</button>
           <button type="button" class="cat-btn" data-amode="recents">الأخيرة</button>
         </div>
-
+        <div id="admin-duels-section" style="margin-bottom:14px;" hidden>
+          <div style="font-size:13.5px; font-weight:900; color:var(--accent); margin-bottom:8px; display:flex; align-items:center; gap:6px;">
+            ⚔️ مواجهات ثنائية بانتظار التحكيم
+          </div>
+          <div id="admin-duels-list"></div>
+        </div>
         <div id="admin-audit-pending-wrap">
           <div class="admin-sort-row">
             <button type="button" class="admin-sort-btn admin-audit-sort-btn active" data-asort="time">الوقت</button>
@@ -647,6 +652,17 @@
       <div id="game-selector" style="padding: 10px 0;">
         <p id="g-setup-msg" style="font-weight: bold; margin-bottom: 20px; text-align: center;">اختر اسمك أولاً لتتمكن من اللعب.</p>
         <div id="game-cards-container" style="display: flex; flex-direction: column;">
+          <button id="btn-duel-game" class="game-mode-card card-duel" disabled>
+            <div class="game-badge">+5 كوبون</div>
+            <div class="game-mode-icon">
+              <svg viewBox="0 0 24 24"><path d="M6.92 5H5l9 9 1-.94m4.96 6.06-.84.84a.996.996 0 0 1-1.41 0l-3.12-3.12-2.68 2.66-1.41-1.41 1.42-1.42L3 7.75V3h4.75l8.92 8.92 1.42-1.42 1.41 1.41-2.67 2.67 3.12 3.12c.4.4.4 1.03.01 1.42M19 3h-4.75l-3.09 3.09 1.41 1.41L15.08 5H17v1.92l-2.5 2.5 1.41 1.41L19 7.75V3m-9.91 9.09-3.09 3.09-1.42-1.42-1.41 1.41 2.67 2.67-3.12 3.12a.996.996 0 0 0 0 1.41l.84.84c.39.39 1.02.39 1.41 0l3.12-3.12 2.67 2.67 1.41-1.41-1.42-1.42 3.09-3.09-1.41-1.41z"/></svg>
+            </div>
+            <div class="game-mode-details">
+              <h4 class="game-mode-title">مواجهة مباشرة (1 ضد 1)</h4>
+              <p class="game-mode-desc">اتحدى زميلك أونلاين في لحن عشوائي والخادم يحدد الفائز.</p>
+            </div>
+          </button>
+
           <button id="btn-load-game" class="game-mode-card card-sort" disabled>
             <div class="game-badge">مكافأة كوبونات</div>
             <div class="game-mode-icon">
