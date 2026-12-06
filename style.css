@@ -1369,3 +1369,81 @@ audio { width: 100%; margin-top: 16px; height: 44px; border-radius: 12px; }
   padding: 10px 12px;
   margin: 8px 0;
 }
+
+.duel-judge-card {
+  border-color: rgba(245, 158, 11, 0.45);
+}
+.duel-j-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-weight: 900;
+  font-size: 15.5px;
+  color: var(--accent-bright);
+  line-height: 1.45;
+  text-align: center;
+}
+.duel-p-head {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.duel-p-name {
+  font-size: 14.5px;
+  font-weight: 900;
+  color: var(--fg);
+  line-height: 1.35;
+}
+.duel-p-sep {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--line);
+}
+.duel-play-btn {
+  width: 100%;
+  padding: 8px 12px;
+  font-size: 12.5px;
+  font-weight: 800;
+  border: none;
+  border-radius: 12px;
+  color: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.duel-judge-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.duel-j-btn {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  font-weight: 800;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  line-height: 1.35;
+  text-align: center;
+}
+.duel-j-btn span {
+  display: inline;
+}
+.duel-draw-btn {
+  background: var(--card-solid);
+  color: var(--fg);
+  border: 1.5px solid var(--line);
+}

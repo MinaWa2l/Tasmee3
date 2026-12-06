@@ -3889,26 +3889,35 @@ function loadAdminDuels() {
 
       items.forEach(m => {
         const card = document.createElement('div');
-        card.className = 'audit-card';
-        card.style.borderColor = 'rgba(245, 158, 11, 0.45)';
+        card.className = 'audit-card duel-judge-card';
         card.innerHTML = `
-          <div class="audit-who">${m.p1} ⚔️ ${m.p2}</div>
+          <div class="duel-j-title">${m.p1} <span class="duel-vs-badge">VS</span> ${m.p2}</div>
           <div class="audit-meta">${m.category} — ${m.piece} — ${m.time}</div>
           <div class="duel-admin-box">
             <div class="duel-admin-p">
-              <div class="admin-st-top"><strong style="font-size:13.5px;">${m.p1}</strong><div class="d-sc1 audit-score" style="margin:0;"></div></div>
-              <div class="d-slot1"><button type="button" class="btn-play-aud" style="width:auto;padding:6px 14px;font-size:12px;">${SVG_ICONS.play} تشغيل صوت ${m.p1}</button></div>
+              <div class="duel-p-head">
+                <strong class="duel-p-name">${m.p1}</strong>
+                <div class="d-sc1 audit-score" style="margin:0;"></div>
+              </div>
+              <div class="d-slot1" style="margin-top:8px;">
+                <button type="button" class="btn-play-aud duel-play-btn">${SVG_ICONS.play} تشغيل صوت ${m.p1}</button>
+              </div>
             </div>
-            <div class="duel-admin-p" style="margin-top:8px; padding-top:8px; border-top:1px dashed var(--line);">
-              <div class="admin-st-top"><strong style="font-size:13.5px;">${m.p2}</strong><div class="d-sc2 audit-score" style="margin:0;"></div></div>
-              <div class="d-slot2"><button type="button" class="btn-play-aud" style="width:auto;padding:6px 14px;font-size:12px;">${SVG_ICONS.play} تشغيل صوت ${m.p2}</button></div>
+            <div class="duel-admin-p duel-p-sep">
+              <div class="duel-p-head">
+                <strong class="duel-p-name">${m.p2}</strong>
+                <div class="d-sc2 audit-score" style="margin:0;"></div>
+              </div>
+              <div class="d-slot2" style="margin-top:8px;">
+                <button type="button" class="btn-play-aud duel-play-btn">${SVG_ICONS.play} تشغيل صوت ${m.p2}</button>
+              </div>
             </div>
           </div>
-          <div class="audit-actions" style="flex-wrap:wrap;">
-            <button type="button" class="btn-ok-aud" data-out="P1">${SVG_ICONS.check} فوز ${m.p1} (+5)</button>
-            <button type="button" class="btn-ok-aud" data-out="P2">${SVG_ICONS.check} فوز ${m.p2} (+5)</button>
-            <button type="button" class="switch-user-btn" style="flex:1;justify-content:center;padding:10px;" data-out="DRAW">تعادل</button>
-            <button type="button" class="btn-no-aud" data-out="CANCEL">${SVG_ICONS.close} إلغاء</button>
+          <div class="duel-judge-grid">
+            <button type="button" class="btn-ok-aud duel-j-btn" data-out="P1">${SVG_ICONS.check} <span>فوز ${m.p1} <b dir="ltr">(+5)</b></span></button>
+            <button type="button" class="btn-ok-aud duel-j-btn" data-out="P2">${SVG_ICONS.check} <span>فوز ${m.p2} <b dir="ltr">(+5)</b></span></button>
+            <button type="button" class="duel-draw-btn duel-j-btn" data-out="DRAW">تعادل</button>
+            <button type="button" class="btn-no-aud duel-j-btn" data-out="CANCEL">${SVG_ICONS.close} <span>إلغاء</span></button>
           </div>
         `;
         renderScoreBadges(card.querySelector('.d-sc1'), m.p1Scores);
