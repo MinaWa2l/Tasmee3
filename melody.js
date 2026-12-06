@@ -225,10 +225,10 @@
     return _bank;
   }
 
-  async function mfccTrack(x, n, rms, gate) {
-    const B = melBank(), K = CFG.N_MFCC, N = B.N, nMel = CFG.N_MEL;
-    const mfcc = new Float32Array(n * K), active = new Uint8Array(n);
-    const re = new Float32Array(N), im = new Float32Array(N), e = new Float32Array(nMel);
+ async function mfccTrack(x, n, rms, gate) {
+    const B = melBank(), N = B.N, nMel = CFG.N_MEL;
+    const logMel = new Float32Array(n * nMel), active = new Uint8Array(n);
+    const re = new Float32Array(N), im = new Float32Array(N);
     let cnt = 0;
     for (let i = 0; i < n; i++) {
       if (i % 80 === 79) await tick();
@@ -247,27 +247,10 @@
         const f = B.filt[m];
         let sum = 0;
         for (let k = 0; k <= N / 2; k++) if (f[k]) sum += f[k] * (re[k] * re[k] + im[k] * im[k]);
-        e[m] = Math.log(sum + 1e-8);
-      }
-      for (let c = 0; c < K; c++) {
-        const row = B.dct[c];
-        let v = 0;
-        for (let m = 0; m < nMel; m++) v += row[m] * e[m];
-        mfcc[i * K + c] = v;
+        logMel[i * nMel + m] = Math.log(sum + 1e-8);
       }
     }
-    if (cnt > 1) {
-      for (let c = 0; c < K; c++) {
-        let mean = 0;
-        for (let i = 0; i < n; i++) if (active[i]) mean += mfcc[i * K + c];
-        mean /= cnt;
-        let v = 0;
-        for (let i = 0; i < n; i++) if (active[i]) { const d = mfcc[i * K + c] - mean; v += d * d; }
-        const sd = Math.sqrt(v / cnt) || 1;
-        for (let i = 0; i < n; i++) if (active[i]) mfcc[i * K + c] = (mfcc[i * K + c] - mean) / sd;
-      }
-    }
-    return { mfcc, active, activeCount: cnt };
+    return { logMel, active, activeCount: cnt };
   }
 
   async function analyze(arrayBuffer) {
@@ -283,7 +266,7 @@
     const m = await mfccTrack(x, n, rms, gate);
     let voiced = 0;
     for (let i = 0; i < n; i++) if (!isNaN(pitch[i])) voiced++;
-    return { n, dur: x.length / CFG.SR, pitch, mfcc: m.mfcc, active: m.active, voicedCount: voiced, activeCount: m.activeCount };
+    return { n, dur: x.length / CFG.SR, pitch, logMel: m.logMel, active: m.active, voicedCount: voiced, activeCount: m.activeCount };
   }
 
   // ---- DTW بمرونة في السرعة ----
@@ -423,46 +406,82 @@
     weak.sort((a, b) => a.from - b.from);
 
    // النطق (تشابه حركة الحروف — مقاوم لاختلاف النبرات)
+    // النطق مع VTLN (تعويض فرق حجم الصوت بين الطفل والكبير)
     let words = null;
-    const K = CFG.N_MFCC;
     const kA = [], rA = [];
     for (let i = 0; i < kid.n; i++) if (kid.active[i]) kA.push(i);
     for (let j = 0; j < ref.n; j++) if (ref.active[j]) rA.push(j);
 
     if (kA.length >= 20 && rA.length >= 20) {
-      const buildFeat = (mfcc, idx) => {
+      const B = melBank(), nMel = CFG.N_MEL, useK = 6;
+
+      const buildFeat = (logMel, idx, scale) => {
         const L = idx.length;
-        const startC = 1, useK = Math.min(5, K - startC); // 5 بس عشان نتجاهل فرق خامة الصوت
+        const raw = new Float32Array(L * useK);
+        const warped = new Float32Array(nMel);
+
+        for (let i = 0; i < L; i++) {
+          const base = idx[i] * nMel;
+          for (let m = 0; m < nMel; m++) {
+            const src = m * scale;
+            const m0 = Math.min(nMel - 1, Math.floor(src));
+            const m1 = Math.min(nMel - 1, m0 + 1);
+            const frac = src - m0;
+            warped[m] = logMel[base + m0] * (1 - frac) + logMel[base + m1] * frac;
+          }
+          for (let c = 0; c < useK; c++) {
+            const row = B.dct[c];
+            let v = 0;
+            for (let m = 0; m < nMel; m++) v += row[m] * warped[m];
+            raw[i * useK + c] = v;
+          }
+        }
+
+        for (let c = 0; c < useK; c++) {
+          let mean = 0;
+          for (let i = 0; i < L; i++) mean += raw[i * useK + c];
+          mean /= L;
+          let vSum = 0;
+          for (let i = 0; i < L; i++) { const d = raw[i * useK + c] - mean; vSum += d * d; }
+          const sd = Math.sqrt(vSum / L) || 1;
+          for (let i = 0; i < L; i++) raw[i * useK + c] = (raw[i * useK + c] - mean) / sd;
+        }
+
         const s = new Float32Array(L * useK);
         for (let i = 0; i < L; i++) {
-          const prev = idx[Math.max(0, i - 1)] * K;
-          const cur  = idx[i] * K;
-          const next = idx[Math.min(L - 1, i + 1)] * K;
+          const prev = Math.max(0, i - 1) * useK;
+          const cur  = i * useK;
+          const next = Math.min(L - 1, i + 1) * useK;
           let ns = 0;
           for (let c = 0; c < useK; c++) {
-            const k = c + startC;
-            const vs = 0.25 * mfcc[prev + k] + 0.5 * mfcc[cur + k] + 0.25 * mfcc[next + k];
-            s[i * useK + c] = vs;
+            const vs = 0.25 * raw[prev + c] + 0.5 * raw[cur + c] + 0.25 * raw[next + c];
+            s[cur + c] = vs;
             ns += vs * vs;
           }
           ns = Math.sqrt(ns) || 1;
-          for (let c = 0; c < useK; c++) s[i * useK + c] /= ns;
+          for (let c = 0; c < useK; c++) s[cur + c] /= ns;
         }
-        return { s, useK };
+        return s;
       };
 
-      const kF = buildFeat(kid.mfcc, kA);
-      const rF = buildFeat(ref.mfcc, rA);
+      const rS = buildFeat(ref.logMel, rA, 1.0);
+      const scales = kMed > rMed + 1 ? [1.0, 1.10, 1.18] : [0.92, 1.0, 1.10];
+      let bestMean = Infinity;
 
-      const wc = (i, j) => {
-        const useK = kF.useK, o1 = i * useK, o2 = j * useK;
-        let cs = 0;
-        for (let c = 0; c < useK; c++) cs += kF.s[o1 + c] * rF.s[o2 + c];
-        return 1 - cs;
-      };
+      for (const sc of scales) {
+        const kS = buildFeat(kid.logMel, kA, sc);
+        const wc = (i, j) => {
+          const o1 = i * useK, o2 = j * useK;
+          let cs = 0;
+          for (let c = 0; c < useK; c++) cs += kS[o1 + c] * rS[o2 + c];
+          return 1 - cs;
+        };
+        const w = await dtw(kA.length, rA.length, wc, CFG.BAND, CFG.PEN_WRD);
+        if (w.mean < bestMean) bestMean = w.mean;
+      }
 
-      const w = await dtw(kA.length, rA.length, wc, CFG.BAND, CFG.PEN_WRD);
-      words = Math.round(100 * clamp((CFG.WORDS_WORST - w.mean) / (CFG.WORDS_WORST - CFG.WORDS_BEST), 0, 1));
+      console.log('VTLN bestMean:', bestMean.toFixed(3));
+      words = Math.round(100 * clamp((CFG.WORDS_WORST - bestMean) / (CFG.WORDS_WORST - CFG.WORDS_BEST), 0, 1));
     }
 
     const lengthRatio = kv.length / rv.length;
