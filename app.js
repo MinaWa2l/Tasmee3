@@ -1,6 +1,6 @@
 const API = 'https://script.google.com/macros/s/AKfycbyf_FOOcosWYvfypZZbVEcYVgCzWI_MGqLDU6QKMujwJegxCBrXC2yuOPyFIw9UyU3H/exec';
 const MAX_SECONDS = 180;
-const VERSION = 'v4.1';
+const VERSION = 'v4.2';
 
 const $ = id => document.getElementById(id);
 $('ver').textContent = VERSION;
@@ -3450,15 +3450,23 @@ function renderStatusUpdates(name) {
     const row = document.createElement('div');
     row.className = 'su-row duel-inv fresh';
     const mTxt = inv.mode === 'sort' ? 'سباق ترتيب الكلمات' : 'مواجهة تسميع (1 ضد 1)';
+    const mTxt = inv.mode === 'sort'
+      ? 'سباق ترتيب الكلمات'
+      : (inv.piece ? `تسميع (${inv.piece})` : 'مواجهة تسميع (1 ضد 1)');
     row.innerHTML = `
       <div class="su-title">⚔️ ${inv.from} يتحداك في ${mTxt}</div>
       <div class="su-inv-actions">
-        <button type="button" class="action-btn btn-n-acc">قبول التحدي</button>
+        <button type="button" class="action-btn btn-n-acc">${inv.isAudioDuel ? 'دخول وتسجيل' : 'قبول التحدي'}</button>
         <button type="button" class="alt btn-n-rej">رفض</button>
       </div>
     `;
     row.querySelector('.btn-n-acc').onclick = () => {
       closeNotifPanel();
+      if (inv.isAudioDuel) {
+        switchTab('games');
+        enterDuelDirect(inv.duelId, name);
+        return;
+      }
       fetch(API, { method: 'POST', body: JSON.stringify({ action: 'duelPresence', name, inviteId: inv.id, decision: 'accept' }) })
         .then(r => r.json())
         .then(res => {
@@ -3472,7 +3480,10 @@ function renderStatusUpdates(name) {
         }).catch(() => alert('خطأ في الاتصال'));
     };
     row.querySelector('.btn-n-rej').onclick = () => {
-      fetch(API, { method: 'POST', body: JSON.stringify({ action: 'duelPresence', name, inviteId: inv.id, decision: 'reject' }) })
+      const payload = inv.isAudioDuel
+        ? { action: 'duelPresence', name, cancelDuelId: inv.duelId }
+        : { action: 'duelPresence', name, inviteId: inv.id, decision: 'reject' };
+      fetch(API, { method: 'POST', body: JSON.stringify(payload) })
         .then(() => {
           pendingDuelInvites = pendingDuelInvites.filter(x => x.id !== inv.id);
           renderStatusUpdates(name);
@@ -3933,16 +3944,21 @@ function duelPresenceTick(name, extra = {}) {
       }
 
       if (d.incoming) {
-        const mTxt = d.incoming.mode === 'sort' ? 'سباق ترتيب الكلمات' : 'تحدي تسميع';
+        const mTxt = d.incoming.mode === 'sort'
+          ? 'سباق ترتيب الكلمات'
+          : (d.incoming.piece ? `تسميع (${d.incoming.piece})` : 'تحدي تسميع');
         $('duel-incoming-card').hidden = false;
         $('duel-incoming-msg').textContent = `⚔️ ${d.incoming.from} يتحداك في ${mTxt}!`;
+        $('btn-duel-accept').textContent = d.incoming.isAudioDuel ? 'دخول وتسجيل' : 'قبول التحدي';
         $('btn-duel-accept').onclick = () => {
           $('duel-incoming-card').hidden = true;
-          duelPresenceTick(name, { inviteId: d.incoming.id, decision: 'accept' });
+          if (d.incoming.isAudioDuel) openDuelArena(d.incoming.duelId, name);
+          else duelPresenceTick(name, { inviteId: d.incoming.id, decision: 'accept' });
         };
         $('btn-duel-reject').onclick = () => {
           $('duel-incoming-card').hidden = true;
-          duelPresenceTick(name, { inviteId: d.incoming.id, decision: 'reject' });
+          if (d.incoming.isAudioDuel) duelPresenceTick(name, { cancelDuelId: d.incoming.duelId });
+          else duelPresenceTick(name, { inviteId: d.incoming.id, decision: 'reject' });
         };
       } else {
         $('duel-incoming-card').hidden = true;
