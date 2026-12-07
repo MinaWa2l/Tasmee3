@@ -3829,6 +3829,7 @@ function enterDuelDirect(duelId, name) {
 
 if ($('btn-duel-game')) {
   $('btn-duel-game').onclick = () => {
+    $('duel-quota-bar').hidden = false;
     const n = $('name').value;
     if (!n || !allNames.includes(n)) return;
     $('bottom-bar').hidden = true;
@@ -3975,6 +3976,7 @@ function duelPresenceTick(name, extra = {}) {
 }
 
 function openDuelArena(duelId, name) {
+  $('duel-quota-bar').hidden = true;
   activeDuelId = duelId;
   duelBlob = null;
   duelCmpResult = null;
@@ -4102,6 +4104,7 @@ function pollDuelArena(name) {
         if (d.status === 'Done') {
           duelSortFinished = true;
           $('duel-sort-check').hidden = true;
+          $('duel-sort-msg').textContent = '';
           $('duel-done-box').hidden = false;
           $('duel-done-box').textContent = d.winner === name
             ? '🏆 مبروك! فزت بالسباق وحصلت على 5 كوبونات!'
