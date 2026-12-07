@@ -874,7 +874,7 @@ function attachFloatingDrag(item, word, container, canDragFn) {
     if (navigator.vibrate) navigator.vibrate(14);
 
     const rect = item.getBoundingClientRect();
-    const offsetY = e.clientY - rect.top;
+    const startY = e.clientY;
     const activePointerId = e.pointerId;
 
     const placeholder = document.createElement('div');
@@ -886,12 +886,15 @@ function attachFloatingDrag(item, word, container, canDragFn) {
     item.style.width = rect.width + 'px';
     item.style.left = rect.left + 'px';
     item.style.top = rect.top + 'px';
+    item.style.transform = 'translate3d(0, 0, 0)';
+    document.body.appendChild(item);
 
     const onMove = (ev) => {
       if (ev.pointerId !== activePointerId) return;
-      item.style.top = (ev.clientY - offsetY) + 'px';
+      const dy = ev.clientY - startY;
+      item.style.transform = `translate3d(0, ${dy}px, 0)`;
 
-      const siblings = [...container.children].filter(el => el !== item && el !== placeholder);
+      const siblings = [...container.children].filter(el => el !== placeholder);
       const nextSibling = siblings.find(sib => {
         const box = sib.getBoundingClientRect();
         return ev.clientY < box.top + box.height / 2;
@@ -908,6 +911,7 @@ function attachFloatingDrag(item, word, container, canDragFn) {
       item.style.width = '';
       item.style.left = '';
       item.style.top = '';
+      item.style.transform = '';
       container.insertBefore(item, placeholder);
       placeholder.remove();
       item.classList.add('just-dropped');
