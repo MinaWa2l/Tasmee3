@@ -1572,6 +1572,21 @@ function renderAttendanceData(data) {
   $('coupons-box').classList.add('show');
   animateValue($('c-val'), lastDisplayedCoupons, coupons, lastDisplayedCoupons === 0 ? 1000 : 400);
   lastDisplayedCoupons = coupons;
+  const tgBtn = $('btn-link-tg');
+  if (tgBtn) {
+    if (data && data.tgEnabled) {
+      tgBtn.hidden = false;
+      if (data.tgLinked) {
+        tgBtn.textContent = '✅ إشعارات تليجرام مفعّلة (إعادة ربط)';
+        tgBtn.style.background = 'linear-gradient(135deg, #10b981, #059669)';
+      } else {
+        tgBtn.textContent = '✈️ ربط إشعارات تليجرام';
+        tgBtn.style.background = 'linear-gradient(135deg, #0088cc, #229ED9)';
+      }
+    } else {
+      tgBtn.hidden = true;
+    }
+  }
   if (!records.length) { $('graph-section').hidden = true; return; }
   $('graph-section').hidden = false;
   updateChart(records);
@@ -4478,5 +4493,31 @@ if ($('admin-cohort-select')) {
     loadAdminAudit();
     if (!$('admin-tab-pieces').hidden) loadAdminPieces();
     if (!$('admin-tab-curr').hidden) loadAdminCurriculum();
+  };
+}
+
+if ($('btn-link-tg')) {
+  $('btn-link-tg').onclick = () => {
+    const n = $('name').value;
+    if (!n) return;
+    const btn = $('btn-link-tg');
+    const oldTxt = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'جارٍ تجهيز رابط تليجرام...';
+
+    fetch(API, { method: 'POST', body: JSON.stringify({ action: 'getTgLink', name: n }) })
+      .then(r => r.json())
+      .then(d => {
+        btn.disabled = false;
+        btn.textContent = oldTxt;
+        if (!d.ok || !d.url) { alert(d.error || 'تعذر إنشاء الرابط'); return; }
+        const w = window.open(d.url, '_blank');
+        if (!w) window.location.href = d.url;
+      })
+      .catch(() => {
+        btn.disabled = false;
+        btn.textContent = oldTxt;
+        alert('خطأ في الاتصال بالانترنت');
+      });
   };
 }
