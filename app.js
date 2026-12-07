@@ -3464,7 +3464,7 @@ function renderStatusUpdates(name) {
   pendingDuelInvites.forEach(inv => {
     const row = document.createElement('div');
     row.className = 'su-row duel-inv fresh';
-    const mTxt = inv.mode === 'sort' ? 'سباق ترتيب الكلمات' : 'مواجهة تسميع (1 ضد 1)';
+    
     const mTxt = inv.mode === 'sort'
       ? 'سباق ترتيب الكلمات'
       : (inv.piece ? `تسميع (${inv.piece})` : 'مواجهة تسميع (1 ضد 1)');
