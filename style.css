@@ -1526,3 +1526,91 @@ audio { width: 100%; margin-top: 16px; height: 44px; border-radius: 12px; }
   }
 }
 .side-drawer-body #pf-heading { display: none; }
+
+/* --- Piece Coupon Badge in Dropdown & Trigger --- */
+.opt-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.opt-coupon-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+:root[data-theme="dark"] .opt-coupon-badge { color: #fbbf24; }
+
+/* --- Modern Floating Drag for Word Sort --- */
+#duel-sort-area {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 8px;
+  direction: ltr;
+}
+.game-part-placeholder {
+  width: 100%;
+  border-radius: 13px;
+  border: 2px dashed var(--accent-bright);
+  background: var(--accent-light);
+  box-sizing: border-box;
+  transition: height 0.15s ease;
+}
+.game-part.floating-drag {
+  position: fixed !important;
+  margin: 0 !important;
+  z-index: 9999 !important;
+  pointer-events: none !important;
+  transition: none !important;
+}
+.game-part.floating-drag .word-btn {
+  transform: scale(1.045) rotate(-0.8deg);
+  box-shadow: 0 20px 40px rgba(15, 45, 89, 0.38), 0 0 0 2.5px rgba(147, 197, 253, 0.95);
+  filter: brightness(1.08);
+  cursor: grabbing;
+}
+.game-part.just-dropped .word-btn {
+  animation: cardDropSettle 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes cardDropSettle {
+  0% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+/* --- Duel Online Dot & Notification Invite Row --- */
+.online-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.25);
+  margin-left: 6px;
+}
+.su-row.duel-inv {
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+  border-color: rgba(245, 158, 11, 0.45);
+}
+:root[data-theme="dark"] .su-row.duel-inv { color: #fbbf24; }
+.su-inv-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.su-inv-actions button {
+  padding: 7px 10px;
+  font-size: 12.5px;
+  margin: 0;
+}

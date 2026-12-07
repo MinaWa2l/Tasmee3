@@ -1,6 +1,6 @@
 const API = 'https://script.google.com/macros/s/AKfycbyf_FOOcosWYvfypZZbVEcYVgCzWI_MGqLDU6QKMujwJegxCBrXC2yuOPyFIw9UyU3H/exec';
 const MAX_SECONDS = 180;
-const VERSION = 'v4.0';
+const VERSION = 'v4.1';
 
 const $ = id => document.getElementById(id);
 $('ver').textContent = VERSION;
@@ -62,6 +62,8 @@ let linksMap = {};
 let progressMap = {};
 let closedMap = {};
 let expiryMap = {};
+let pieceCouponsMap = {};
+let pendingDuelInvites = [];
 let expiryTicker = null;
 let isChallengeRec = false;
 let chalPiece = null;
@@ -100,21 +102,43 @@ function syncCustomSelect(id) {
   trig.disabled = sel.disabled;
   trig.classList.toggle('needs-attention', sel.classList.contains('needs-attention'));
 
+  const cat = $('category') ? $('category').value : '';
+  if (id === 'piece' && $('piece-sel-coupon')) {
+    const selVal = (selectedOpt && !selectedOpt.disabled) ? selectedOpt.value : '';
+    const selCoup = (cat && selVal && pieceCouponsMap[cat]) ? (pieceCouponsMap[cat][selVal] || 0) : 0;
+    $('piece-sel-coupon').hidden = !(selCoup > 0);
+    if (selCoup > 0) $('piece-sel-coupon').innerHTML = `${SVG_ICONS.ticket} ${selCoup}`;
+  }
+
   menu.replaceChildren();
   [...sel.options].forEach((opt, idx) => {
     const div = document.createElement('div');
     div.className = 'c-select-option' + (idx === sel.selectedIndex ? ' selected' : '') + (opt.disabled ? ' disabled' : '');
-    const isAlhanPiece = (id === 'piece' && $('category') && $('category').value === 'ألحان');
-    const expMs = (isAlhanPiece && !opt.disabled && opt.value) ? expiryMap[opt.value] : null;
-    if (expMs && expMs > Date.now()) {
+    const isPieceMenu = (id === 'piece' && !opt.disabled && opt.value);
+    const expMs = (isPieceMenu && cat === 'ألحان') ? expiryMap[opt.value] : null;
+    const hasExp = !!(expMs && expMs > Date.now());
+    const cVal = (isPieceMenu && cat && pieceCouponsMap[cat]) ? (pieceCouponsMap[cat][opt.value] || 0) : 0;
+
+    if (hasExp || cVal > 0) {
       div.classList.add('has-exp');
-      const rem = expMs - Date.now();
       const nameSpan = document.createElement('span');
       nameSpan.textContent = opt.textContent;
-      const badge = document.createElement('span');
-      badge.className = 'opt-exp-badge' + (rem < 24 * 3600 * 1000 ? ' urgent' : '');
-      badge.textContent = fmtShortRemaining(rem);
-      div.append(nameSpan, badge);
+      const badges = document.createElement('span');
+      badges.className = 'opt-badges';
+      if (cVal > 0) {
+        const cb = document.createElement('span');
+        cb.className = 'opt-coupon-badge';
+        cb.innerHTML = `${SVG_ICONS.ticket} ${cVal}`;
+        badges.appendChild(cb);
+      }
+      if (hasExp) {
+        const rem = expMs - Date.now();
+        const badge = document.createElement('span');
+        badge.className = 'opt-exp-badge' + (rem < 24 * 3600 * 1000 ? ' urgent' : '');
+        badge.textContent = fmtShortRemaining(rem);
+        badges.appendChild(badge);
+      }
+      div.append(nameSpan, badges);
     } else {
       div.textContent = opt.textContent;
     }
@@ -386,7 +410,7 @@ const cleanPin = v => String(v || '')
 });
 
 function applyLists(d) {
-  userPiecesMap = d.userPieces; allNames = d.names; progressMap = d.progress || {}; closedMap = d.closedPieces || {}; expiryMap = d.expiryMap || {};
+  userPiecesMap = d.userPieces; allNames = d.names; progressMap = d.progress || {}; closedMap = d.closedPieces || {}; expiryMap = d.expiryMap || {}; pieceCouponsMap = d.couponsMap || {};
   if (!listsLoaded) {
     listsLoaded = true; $('piece').replaceChildren(new Option('اختر الاسم أولاً', ''));
     $('name').disabled = false; $('name').placeholder = 'اكتب للبحث عن اسمك...';
@@ -842,7 +866,64 @@ function setupGameBoard(game) {
   updateGameCheckButton();
 }
 
-function createGamePart(text, index) {
+function attachFloatingDrag(item, word, container, canDragFn) {
+  word.addEventListener('pointerdown', (e) => {
+    if (!canDragFn()) return;
+    e.preventDefault();
+    initAudio();
+    if (navigator.vibrate) navigator.vibrate(14);
+
+    const rect = item.getBoundingClientRect();
+    const offsetY = e.clientY - rect.top;
+    const activePointerId = e.pointerId;
+
+    const placeholder = document.createElement('div');
+    placeholder.className = 'game-part-placeholder';
+    placeholder.style.height = rect.height + 'px';
+    container.insertBefore(placeholder, item);
+
+    item.classList.add('floating-drag');
+    item.style.width = rect.width + 'px';
+    item.style.left = rect.left + 'px';
+    item.style.top = rect.top + 'px';
+
+    const onMove = (ev) => {
+      if (ev.pointerId !== activePointerId) return;
+      item.style.top = (ev.clientY - offsetY) + 'px';
+
+      const siblings = [...container.children].filter(el => el !== item && el !== placeholder);
+      const nextSibling = siblings.find(sib => {
+        const box = sib.getBoundingClientRect();
+        return ev.clientY < box.top + box.height / 2;
+      }) || null;
+
+      if (placeholder.nextElementSibling !== nextSibling) {
+        container.insertBefore(placeholder, nextSibling);
+      }
+    };
+
+    const onUp = (ev) => {
+      if (ev.pointerId !== activePointerId) return;
+      item.classList.remove('floating-drag');
+      item.style.width = '';
+      item.style.left = '';
+      item.style.top = '';
+      container.insertBefore(item, placeholder);
+      placeholder.remove();
+      item.classList.add('just-dropped');
+      setTimeout(() => item.classList.remove('just-dropped'), 260);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  });
+}
+
+function createGamePart(text, index, container = $('g-answer-area'), canDragFn = () => !gameSubmitting && !gameFinished && remainingGameTries > 0) {
   const item = document.createElement('div');
   item.className = 'game-part';
   item.dataset.text = text;
@@ -865,41 +946,7 @@ function createGamePart(text, index) {
 
   word.append(label, handle);
   item.append(word);
-
-  word.addEventListener('pointerdown', (e) => {
-    if (gameSubmitting || gameFinished || remainingGameTries <= 0) return;
-    e.preventDefault();
-    initAudio();
-    item.classList.add('dragging');
-    if (navigator.vibrate) navigator.vibrate(12);
-
-    const activePointerId = e.pointerId;
-
-    const onMove = (ev) => {
-      if (ev.pointerId !== activePointerId) return;
-      const ans = $('g-answer-area');
-      const siblings = [...ans.children].filter(el => el !== item);
-      const nextSibling = siblings.find(sib => {
-        const box = sib.getBoundingClientRect();
-        return ev.clientY < box.top + box.height / 2;
-      }) || null;
-
-      if (item.nextElementSibling !== nextSibling) ans.insertBefore(item, nextSibling);
-    };
-
-    const onUp = (ev) => {
-      if (ev.pointerId !== activePointerId) return;
-      item.classList.remove('dragging');
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
-    };
-
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
-  });
-
+  attachFloatingDrag(item, word, container, canDragFn);
   return item;
 }
 
@@ -1576,6 +1623,7 @@ function fetchStudentBundle(name) {
       renderAttendanceData(b.attendance || { records: [], coupons: 0 });
       if (b.challenge) renderChallengeData(b.challenge);
       checkStatusChanges(name, b.history || []);
+      if (b.duelInbox) syncDuelInboxNotifs(name, b.duelInbox.incoming || []);
     })
     .catch(() => {});
 }
@@ -3362,20 +3410,72 @@ function checkStatusChanges(name, history) {
   return changes.length;
 }
 
+function syncDuelInboxNotifs(name, incoming) {
+  const prevIds = new Set(pendingDuelInvites.map(x => x.id));
+  pendingDuelInvites = Array.isArray(incoming) ? incoming : [];
+  pendingDuelInvites.forEach(inv => {
+    if (!prevIds.has(inv.id)) {
+      const mTxt = inv.mode === 'sort' ? 'سباق ترتيب الكلمات' : 'تحدي تسميع (1 ضد 1)';
+      if (document.visibilityState === 'visible') {
+        showStatusToast('⚔️ دعوة تحدي جديدة', `${inv.from} يتحداك في ${mTxt}`, true);
+      } else {
+        showSystemNotification('⚔️ دعوة تحدي جديدة', `${inv.from} يتحداك في ${mTxt}`, 'duel-inv-' + inv.id);
+      }
+    }
+  });
+  renderStatusUpdates(name);
+}
+
 function renderStatusUpdates(name) {
   const bell = $('notif-bell'), list = $('notif-list');
   if (!bell || !list) return;
   const items = name ? getUnread(name) : [];
-  const unseen = items.filter(it => !it.seen).length;
+  const unseen = items.filter(it => !it.seen).length + pendingDuelInvites.length;
 
   bell.classList.toggle('has-unread', unseen > 0);
   const badge = $('notif-bell-count');
   badge.hidden = unseen === 0;
   badge.textContent = unseen > 9 ? '9+' : String(unseen);
 
-  $('notif-empty').hidden = items.length > 0;
+  const totalCount = items.length + pendingDuelInvites.length;
+  $('notif-empty').hidden = totalCount > 0;
   $('notif-clear').hidden = items.length === 0;
   list.replaceChildren();
+
+  pendingDuelInvites.forEach(inv => {
+    const row = document.createElement('div');
+    row.className = 'su-row duel-inv fresh';
+    const mTxt = inv.mode === 'sort' ? 'سباق ترتيب الكلمات' : 'مواجهة تسميع (1 ضد 1)';
+    row.innerHTML = `
+      <div class="su-title">⚔️ ${inv.from} يتحداك في ${mTxt}</div>
+      <div class="su-inv-actions">
+        <button type="button" class="action-btn btn-n-acc">قبول التحدي</button>
+        <button type="button" class="alt btn-n-rej">رفض</button>
+      </div>
+    `;
+    row.querySelector('.btn-n-acc').onclick = () => {
+      closeNotifPanel();
+      fetch(API, { method: 'POST', body: JSON.stringify({ action: 'duelPresence', name, inviteId: inv.id, decision: 'accept' }) })
+        .then(r => r.json())
+        .then(res => {
+          pendingDuelInvites = pendingDuelInvites.filter(x => x.id !== inv.id);
+          renderStatusUpdates(name);
+          if (!res.ok) { alert(res.error || 'تعذر قبول الدعوة'); return; }
+          if (res.started && res.duelId) {
+            switchTab('games');
+            enterDuelDirect(res.duelId, name);
+          }
+        }).catch(() => alert('خطأ في الاتصال'));
+    };
+    row.querySelector('.btn-n-rej').onclick = () => {
+      fetch(API, { method: 'POST', body: JSON.stringify({ action: 'duelPresence', name, inviteId: inv.id, decision: 'reject' }) })
+        .then(() => {
+          pendingDuelInvites = pendingDuelInvites.filter(x => x.id !== inv.id);
+          renderStatusUpdates(name);
+        }).catch(() => {});
+    };
+    list.appendChild(row);
+  });
 
   items.slice().reverse().forEach(it => {
     const approved = it.status === 'Approved';
@@ -3452,6 +3552,11 @@ function hasPendingSeen(name) {
 function pollStatus() {
   const n = $('name').value;
   if (!n || !allNames.includes(n) || !$('login-screen').hidden) return;
+  fetch(API + '?action=duelInbox&name=' + encodeURIComponent(n) + '&t=' + Date.now())
+    .then(r => r.json())
+    .then(d => { if (d && d.ok && $('name').value === n) syncDuelInboxNotifs(n, d.incoming || []); })
+    .catch(() => {});
+
   if (!hasPendingSeen(n)) return;
   fetch(API + '?action=history&name=' + encodeURIComponent(n) + '&t=' + Date.now())
     .then(r => r.json())
@@ -3650,9 +3755,15 @@ $('btn-pf-ref-del').onclick = async () => {
 ================================================== */
 let duelPollTimer = null;
 let duelSentInviteId = null;
+let duelLobbyMode = 'audio';
 let activeDuelId = null;
+let activeDuelMode = 'audio';
 let activeDuelCat = '';
 let activeDuelPiece = '';
+let duelSortTarget = '';
+let duelSortWords = [];
+let duelSortInitializedId = '';
+let duelSortFinished = false;
 let duelRecorder = null;
 let duelChunks = [];
 let duelBlob = null;
@@ -3661,6 +3772,56 @@ let duelTimer = null;
 let duelSecs = 0;
 let duelCmpResult = null;
 let duelCmpToken = 0;
+
+function populateDuelAnySelect(me) {
+  const sel = $('duel-any-select');
+  if (!sel) return;
+  const keep = sel.value;
+  const peers = allNames.filter(x => x !== me).sort((a, b) => a.localeCompare(b, 'ar'));
+  sel.replaceChildren(new Option('اختر زميلك...', ''), ...peers.map(p => new Option(p, p)));
+  if (peers.includes(keep)) sel.value = keep;
+}
+
+document.querySelectorAll('#duel-mode-switch .cat-btn').forEach(btn => {
+  btn.onclick = () => {
+    duelLobbyMode = btn.dataset.dmode;
+    document.querySelectorAll('#duel-mode-switch .cat-btn').forEach(b => b.classList.toggle('active', b === btn));
+    $('duel-offline-wrap').hidden = (duelLobbyMode !== 'audio');
+    $('duel-mode-hint').textContent = duelLobbyMode === 'sort'
+      ? 'سباق ترتيب الكلمات يتطلب تواجدكما معاً في الساحة الآن — والأسرع يكسب 5 كوبونات!'
+      : 'تقدر تتحدى أي زميل حتى لو مش فاتح دلوقتي (هتوصله دعوة في الإشعارات).';
+  };
+});
+
+if ($('btn-duel-invite-any')) {
+  $('btn-duel-invite-any').onclick = () => {
+    const n = $('name').value;
+    const target = $('duel-any-select').value;
+    if (!target) { alert('اختار اسم زميلك الأول'); return; }
+    duelPresenceTick(n, { inviteTo: target, mode: 'audio' });
+  };
+}
+
+function startDuelPolling(n) {
+  clearInterval(duelPollTimer);
+  duelPollTimer = setInterval(() => {
+    if ($('duel-board-wrap').hidden) { clearInterval(duelPollTimer); return; }
+    if (activeDuelId) pollDuelArena(n);
+    else duelPresenceTick(n);
+  }, 3000);
+}
+
+function enterDuelDirect(duelId, name) {
+  $('bottom-bar').hidden = true;
+  $('games-tab').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('game-selector').hidden = true;
+  $('game-board-wrap').hidden = true;
+  $('catch-board-wrap').hidden = true;
+  $('quiz-board-wrap').hidden = true;
+  $('duel-board-wrap').hidden = false;
+  openDuelArena(duelId, name);
+  startDuelPolling(name);
+}
 
 if ($('btn-duel-game')) {
   $('btn-duel-game').onclick = () => {
@@ -3675,20 +3836,16 @@ if ($('btn-duel-game')) {
     $('duel-board-wrap').hidden = false;
 
     activeDuelId = null;
-    duelSentInviteId = null;
+    duelSortInitializedId = '';
     $('duel-lobby-view').hidden = false;
     $('duel-arena-view').hidden = true;
     $('duel-sent-box').hidden = true;
     $('duel-incoming-card').hidden = true;
     $('duel-online-list').innerHTML = '<div class="skel-row"></div><div class="skel-row"></div>';
+    populateDuelAnySelect(n);
 
     duelPresenceTick(n);
-    clearInterval(duelPollTimer);
-    duelPollTimer = setInterval(() => {
-      if ($('duel-board-wrap').hidden) { clearInterval(duelPollTimer); return; }
-      if (activeDuelId) pollDuelArena(n);
-      else duelPresenceTick(n);
-    }, 4000);
+    startDuelPolling(n);
   };
 }
 
@@ -3700,7 +3857,13 @@ function duelPresenceTick(name, extra = {}) {
     .then(r => r.json())
     .then(d => {
       if (!d.ok) {
-        if (extra.inviteTo) alert(d.error || 'تعذر إرسال الدعوة');
+        if (extra.inviteTo || extra.decision) alert(d.error || 'حدث خطأ');
+        return;
+      }
+      if (d.cancelled) {
+        duelSentInviteId = null;
+        $('duel-sent-box').hidden = true;
+        duelPresenceTick(name);
         return;
       }
       if (d.weeklyLimit) {
@@ -3713,8 +3876,6 @@ function duelPresenceTick(name, extra = {}) {
       }
       if (d.invited && d.inviteId) {
         duelSentInviteId = d.inviteId;
-        $('duel-sent-box').hidden = false;
-        $('duel-sent-box').textContent = 'تم إرسال الدعوة... بانتظار رد زميلك';
       }
       if (d.sentStatus) {
         duelSentInviteId = null;
@@ -3728,9 +3889,48 @@ function duelPresenceTick(name, extra = {}) {
         }
       }
 
+      if (d.outgoing) {
+        duelSentInviteId = d.outgoing.id;
+        const mTxt = d.outgoing.mode === 'sort' ? 'سباق ترتيب الكلمات' : 'مواجهة تسميع';
+        $('duel-sent-box').hidden = false;
+        $('duel-sent-box').innerHTML = `
+          <div>دعوتك المعلقة إلى <b>${d.outgoing.to}</b> (${mTxt})...</div>
+          <button type="button" id="btn-cancel-duel-inv" class="switch-user-btn" style="margin-top:6px; color:#ef4444;">إلغاء الدعوة</button>
+        `;
+        $('btn-cancel-duel-inv').onclick = () => duelPresenceTick(name, { cancelInviteId: d.outgoing.id });
+      } else if (!d.sentStatus) {
+        $('duel-sent-box').hidden = true;
+      }
+
+      if (Array.isArray(d.activeDuels) && d.activeDuels.length) {
+        $('duel-active-matches').hidden = false;
+        const aList = $('duel-active-list');
+        aList.replaceChildren();
+        d.activeDuels.forEach(m => {
+          const row = document.createElement('div');
+          row.className = 'duel-peer-row';
+          row.innerHTML = `<span>${m.mode === 'sort' ? '🧩' : '🎤'} ضد ${m.opponent} — ${m.piece}</span>`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'switch-user-btn';
+          btn.textContent = m.myDone ? 'متابعة' : 'دخول';
+          btn.onclick = () => openDuelArena(m.duelId, name);
+          row.appendChild(btn);
+          aList.appendChild(row);
+        });
+      } else {
+        $('duel-active-matches').hidden = true;
+      }
+
+      if (Array.isArray(d.incomingList)) {
+        pendingDuelInvites = d.incomingList;
+        renderStatusUpdates(name);
+      }
+
       if (d.incoming) {
+        const mTxt = d.incoming.mode === 'sort' ? 'سباق ترتيب الكلمات' : 'تحدي تسميع';
         $('duel-incoming-card').hidden = false;
-        $('duel-incoming-msg').textContent = `⚔️ ${d.incoming.from} يريد تحديك الآن!`;
+        $('duel-incoming-msg').textContent = `⚔️ ${d.incoming.from} يتحداك في ${mTxt}!`;
         $('btn-duel-accept').onclick = () => {
           $('duel-incoming-card').hidden = true;
           duelPresenceTick(name, { inviteId: d.incoming.id, decision: 'accept' });
@@ -3749,19 +3949,19 @@ function duelPresenceTick(name, extra = {}) {
       if (!online.length) {
         const empty = document.createElement('div');
         empty.style.cssText = 'text-align:center; opacity:0.65; font-size:13px; font-weight:700; padding:18px 0;';
-        empty.textContent = 'لا يوجد شماس آخر في الساحة الآن — انتظر دخول زميلك';
+        empty.textContent = 'لا يوجد شماس آخر متواجد في الساحة الآن';
         list.appendChild(empty);
       } else {
         online.forEach(peer => {
           const row = document.createElement('div');
           row.className = 'duel-peer-row';
           const nm = document.createElement('span');
-          nm.textContent = peer;
+          nm.innerHTML = `<span class="online-dot"></span>${peer}`;
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'switch-user-btn';
-          btn.textContent = '⚔️ تحدي';
-          btn.onclick = () => duelPresenceTick(name, { inviteTo: peer });
+          btn.textContent = duelLobbyMode === 'sort' ? '🧩 سباق كلمات' : '⚔️ تحدي تسميع';
+          btn.onclick = () => duelPresenceTick(name, { inviteTo: peer, mode: duelLobbyMode });
           row.append(nm, btn);
           list.appendChild(row);
         });
@@ -3774,15 +3974,101 @@ function openDuelArena(duelId, name) {
   activeDuelId = duelId;
   duelBlob = null;
   duelCmpResult = null;
+  duelSortInitializedId = '';
+  duelSortFinished = false;
   $('duel-lobby-view').hidden = true;
   $('duel-arena-view').hidden = false;
   $('duel-preview').hidden = true;
   $('duel-after').hidden = true;
   $('duel-cmp-card').hidden = true;
   $('duel-recwrap').hidden = false;
+  $('duel-sort-section').hidden = true;
   $('duel-wait-box').hidden = true;
   $('duel-done-box').hidden = true;
   pollDuelArena(name);
+}
+
+function setupDuelSortBoard(duelId, text) {
+  duelSortInitializedId = duelId;
+  duelSortFinished = false;
+  duelSortTarget = normGameText(text);
+  const words = duelSortTarget.split(' ').filter(Boolean);
+  const partsCount = words.length <= 5 ? words.length : Math.min(8, Math.max(5, Math.ceil(words.length / 2)));
+  const sizes = Array(partsCount).fill(Math.floor(words.length / partsCount));
+  for (let i = 0; i < words.length % partsCount; i++) sizes[i]++;
+
+  let pos = 0;
+  duelSortWords = sizes.map(sz => {
+    const p = words.slice(pos, pos + sz).join(' ');
+    pos += sz;
+    return p;
+  });
+
+  const shuffled = duelSortWords.map((t, idx) => ({ text: t, index: idx }));
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  if (shuffled.length > 1 && shuffled.every((p, i) => p.index === i)) [shuffled[0], shuffled[1]] = [shuffled[1], shuffled[0]];
+
+  const area = $('duel-sort-area');
+  area.replaceChildren();
+  area.className = 'area-box';
+  $('duel-sort-msg').textContent = '';
+  $('duel-sort-check').disabled = false;
+  $('duel-sort-check').hidden = false;
+  $('duel-sort-check').textContent = 'تحقق من الإجابة';
+
+  shuffled.forEach(p => {
+    area.appendChild(createGamePart(p.text, p.index, area, () => !duelSortFinished));
+  });
+}
+
+if ($('duel-sort-check')) {
+  $('duel-sort-check').onclick = () => {
+    if (duelSortFinished || !activeDuelId) return;
+    const parts = [...$('duel-sort-area').children];
+    const userSentence = parts.map(p => p.dataset.text).join(' ');
+    const isWin = parts.every((p, i) => Number(p.dataset.index) === i) || normGameText(userSentence) === duelSortTarget;
+
+    if (!isWin) {
+      $('duel-sort-area').classList.add('wrong-anim');
+      $('duel-sort-msg').textContent = 'الترتيب غير صحيح — عدّل بسرعة وجرب تاني!';
+      $('duel-sort-msg').style.color = '#ef4444';
+      playLoseSound();
+      setTimeout(() => $('duel-sort-area').classList.remove('wrong-anim'), 500);
+      return;
+    }
+
+    duelSortFinished = true;
+    $('duel-sort-check').disabled = true;
+    $('duel-sort-check').textContent = 'جارٍ تسجيل النتيجة...';
+    const me = $('name').value;
+
+    fetch(API, { method: 'POST', body: JSON.stringify({ action: 'duelSortWin', duelId: activeDuelId, name: me }) })
+      .then(r => r.json())
+      .then(d => {
+        $('duel-sort-check').hidden = true;
+        if (d.won) {
+          $('duel-sort-area').classList.add('correct-anim');
+          $('duel-sort-msg').textContent = '🏆 مبروك! خلّصت الأول وكسبت 5 كوبونات!';
+          $('duel-sort-msg').style.color = '#10b981';
+          playWinSound();
+          launchConfetti();
+          fetchAttendance(me);
+        } else {
+          $('duel-sort-msg').textContent = `للأسف سبقك ${d.winner} بثواني!`;
+          $('duel-sort-msg').style.color = '#ef4444';
+          playLoseSound();
+        }
+      })
+      .catch(() => {
+        duelSortFinished = false;
+        $('duel-sort-check').disabled = false;
+        $('duel-sort-check').textContent = 'تحقق من الإجابة';
+        alert('خطأ في الاتصال بالانترنت');
+      });
+  };
 }
 
 function pollDuelArena(name) {
@@ -3795,9 +4081,35 @@ function pollDuelArena(name) {
       $('duel-p2-lbl').textContent = d.p2;
       $('duel-cat-lbl').textContent = d.category;
       $('duel-piece-lbl').textContent = d.piece;
+      activeDuelMode = d.mode || 'audio';
       activeDuelCat = d.category;
       activeDuelPiece = d.piece;
 
+      if (activeDuelMode === 'sort') {
+        $('duel-task-sub').textContent = 'سباق ترتيب الكلمات (1 ضد 1)';
+        $('duel-plink').hidden = true;
+        $('duel-rec-section').hidden = true;
+        $('duel-wait-box').hidden = true;
+        $('duel-sort-section').hidden = false;
+
+        if (duelSortInitializedId !== d.duelId && d.gameText) {
+          setupDuelSortBoard(d.duelId, d.gameText);
+        }
+        if (d.status === 'Done') {
+          duelSortFinished = true;
+          $('duel-sort-check').hidden = true;
+          $('duel-done-box').hidden = false;
+          $('duel-done-box').textContent = d.winner === name
+            ? '🏆 مبروك! فزت بالسباق وحصلت على 5 كوبونات!'
+            : `انتهى السباق — فاز ${d.winner} هذه المرة!`;
+        } else {
+          $('duel-done-box').hidden = true;
+        }
+        return;
+      }
+
+      $('duel-task-sub').innerHTML = `المطلوب تسميعه (<span id="duel-cat-lbl">${d.category}</span>)`;
+      $('duel-sort-section').hidden = true;
       const u = linksMap[d.category] && linksMap[d.category][d.piece];
       $('duel-plink').hidden = !u;
       if (u) $('duel-plink').href = u;
@@ -3807,6 +4119,7 @@ function pollDuelArena(name) {
         $('duel-rec-section').hidden = true;
         $('duel-wait-box').hidden = true;
         $('duel-done-box').hidden = false;
+        $('duel-done-box').textContent = 'تم إرسال تسجيلكما للخادم! سيصلك إشعار فور إعلان الفائز بـ 5 كوبونات.';
       } else if (iAmDone) {
         $('duel-rec-section').hidden = true;
         $('duel-wait-box').hidden = false;
@@ -3934,7 +4247,6 @@ $('duel-send').onclick = () => {
   };
   fr.readAsDataURL(duelBlob);
 };
-
 /* --- Admin Duels Judging --- */
 function loadAdminDuels() {
   if (!adminPinCache || !$('admin-duels-section')) return;
@@ -4116,6 +4428,7 @@ if ($('cohort-select')) {
     progressMap = {};
     closedMap = {};
     expiryMap = {};
+    pieceCouponsMap = {};
     $('name').value = '';
     $('name').disabled = true;
     $('name').placeholder = 'جارٍ التحميل...';
