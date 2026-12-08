@@ -179,7 +179,7 @@ function syncCustomSelect(id) {
   });
 }
 
-['piece'].forEach(id => {
+['piece', 'admin-cohort-select'].forEach(id => {
   const wrap = $('wrap-' + id), trig = $('trig-' + id), sel = $(id);
   trig.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -1917,7 +1917,10 @@ function applyAdminBundle(d, switchTabDefault = false) {
   }
   if ($('admin-cohort-bar')) {
     $('admin-cohort-bar').hidden = !d.canSwitchCohort;
-    if ($('admin-cohort-select')) $('admin-cohort-select').value = currentCohort;
+    if ($('admin-cohort-select')) {
+    $('admin-cohort-select').value = currentCohort;
+    syncCustomSelect('admin-cohort-select');
+  }
   }
   $('admin-name-lbl').textContent = d.adminName || '';
   adminStudents = d.students || [];
@@ -4099,6 +4102,7 @@ function openDuelArena(duelId, name) {
   $('duel-sort-section').hidden = true;
   $('duel-wait-box').hidden = true;
   $('duel-done-box').hidden = true;
+  $('duel-forfeit-confirm').hidden = true;
   pollDuelArena(name);
 }
 

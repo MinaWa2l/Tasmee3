@@ -121,10 +121,17 @@
   <div id="admin-dashboard" hidden>
     <div id="admin-cohort-bar" class="section-card" style="padding:10px 14px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:10px;" hidden>
       <span style="font-size:13.5px; font-weight:800; color:var(--accent); white-space:nowrap;">الدفعة الحالية:</span>
-      <select id="admin-cohort-select" style="max-width:190px; padding:7px 12px; font-size:13.5px; font-weight:800;">
-        <option value="t3_1">تالتة</option>
-        <option value="s6">سادسة</option>
-      </select>
+      <div class="c-select-wrap" id="wrap-admin-cohort-select" style="max-width:190px; flex:1;">
+        <select id="admin-cohort-select" class="native-select-hidden">
+          <option value="t3_1">تالتة 1</option>
+          <option value="s6">سادسة</option>
+        </select>
+        <button type="button" class="c-select-trigger" id="trig-admin-cohort-select" style="padding:8px 12px; font-size:13.5px; font-weight:800;">
+          <span class="c-select-label">تالتة 1</span>
+          <svg class="c-chevron" viewBox="0 0 24 24"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+        </button>
+        <div class="c-select-menu" id="menu-admin-cohort-select"></div>
+      </div>
     </div>
     <div id="admin-change-pin-box" class="section-card" hidden>
       <div class="section-title">
@@ -865,6 +872,13 @@
             <button type="button" id="btn-duel-forfeit" class="alt" style="margin-top:12px; color:#ef4444; border-color:rgba(239,68,68,0.45);" hidden>
               انسحاب من المواجهة (-5 كوبونات)
             </button>
+            <div id="duel-forfeit-confirm" class="box err" style="margin-top:12px; text-align:center;" hidden>
+              <div style="font-weight:800; margin-bottom:8px;">متأكد من الانسحاب؟ هيتم خصم 5 كوبونات من رصيدك</div>
+              <div style="display:flex; gap:8px;">
+                <button type="button" id="btn-forfeit-yes" class="send-btn" style="margin:0; flex:1; background:#ef4444;">تأكيد الانسحاب (-5)</button>
+                <button type="button" id="btn-forfeit-no" class="alt" style="margin:0; flex:1;">إلغاء</button>
+              </div>
+            </div>
           </div>
 
           <div id="duel-sort-section" hidden>
