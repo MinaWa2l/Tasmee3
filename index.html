@@ -123,11 +123,11 @@
       <span style="font-size:13.5px; font-weight:800; color:var(--accent); white-space:nowrap;">الدفعة الحالية:</span>
       <div class="c-select-wrap" id="wrap-admin-cohort-select" style="max-width:190px; flex:1;">
         <select id="admin-cohort-select" class="native-select-hidden">
-          <option value="t3_1">تالتة 1</option>
+          <option value="t3_1">تالتة</option>
           <option value="s6">سادسة</option>
         </select>
         <button type="button" class="c-select-trigger" id="trig-admin-cohort-select" style="padding:8px 12px; font-size:13.5px; font-weight:800;">
-          <span class="c-select-label">تالتة 1</span>
+          <span class="c-select-label">تالتة</span>
           <svg class="c-chevron" viewBox="0 0 24 24"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
         </button>
         <div class="c-select-menu" id="menu-admin-cohort-select"></div>
@@ -872,13 +872,7 @@
             <button type="button" id="btn-duel-forfeit" class="alt" style="margin-top:12px; color:#ef4444; border-color:rgba(239,68,68,0.45);" hidden>
               انسحاب من المواجهة (-5 كوبونات)
             </button>
-            <div id="duel-forfeit-confirm" class="box err" style="margin-top:12px; text-align:center;" hidden>
-              <div style="font-weight:800; margin-bottom:8px;">متأكد من الانسحاب؟ هيتم خصم 5 كوبونات من رصيدك</div>
-              <div style="display:flex; gap:8px;">
-                <button type="button" id="btn-forfeit-yes" class="send-btn" style="margin:0; flex:1; background:#ef4444;">تأكيد الانسحاب (-5)</button>
-                <button type="button" id="btn-forfeit-no" class="alt" style="margin:0; flex:1;">إلغاء</button>
-              </div>
-            </div>
+            
           </div>
 
           <div id="duel-sort-section" hidden>
@@ -957,6 +951,19 @@
       </button>
     </div>
     <button type="button" id="btn-cert-close" class="alt" style="margin-top:8px; padding:10px; font-size:14px;">إغلاق</button>
+  </div>
+</div>
+<style>#forfeit-modal[hidden]{display:none!important;}</style>
+<div id="forfeit-modal" hidden style="position:fixed; inset:0; background:rgba(0,0,0,.75); backdrop-filter:blur(4px); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;">
+  <div class="section-card" style="margin:0; padding:20px 16px; max-width:360px; width:100%; border-radius:20px; text-align:center; box-shadow:0 16px 40px rgba(0,0,0,.55);">
+    <div style="font-size:18px; font-weight:900; color:#ef4444; margin-bottom:8px;">تأكيد الانسحاب</div>
+    <p style="font-size:14px; font-weight:700; opacity:0.88; margin:0 0 18px; line-height:1.6;">
+      هل أنت متأكد من الانسحاب من المواجهة؟<br>سيتم خصم <strong style="color:#ef4444;">5 كوبونات</strong> من رصيدك.
+    </p>
+    <div style="display:flex; gap:8px;">
+      <button type="button" id="btn-forfeit-yes" class="send-btn" style="margin:0; flex:1; background:#ef4444;">تأكيد (-5)</button>
+      <button type="button" id="btn-forfeit-no" class="alt" style="margin:0; flex:1;">إلغاء</button>
+    </div>
   </div>
 </div>
 <div id="notif-overlay" class="notif-overlay" hidden>

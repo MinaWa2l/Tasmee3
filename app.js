@@ -4102,7 +4102,7 @@ function openDuelArena(duelId, name) {
   $('duel-sort-section').hidden = true;
   $('duel-wait-box').hidden = true;
   $('duel-done-box').hidden = true;
-  $('duel-forfeit-confirm').hidden = true;
+  if ($('forfeit-modal')) $('forfeit-modal').hidden = true;
   pollDuelArena(name);
 }
 
@@ -4266,7 +4266,7 @@ function pollDuelArena(name) {
       } else {
         duelLockedInArena = (d.role === 'P1' || d.role === 'P2');
         $('duel-rec-section').hidden = false;
-        $('btn-duel-forfeit').hidden = !duelLockedInArena || !$('duel-forfeit-confirm').hidden;
+        $('btn-duel-forfeit').hidden = !duelLockedInArena;
         $('duel-wait-box').hidden = true;
         $('duel-done-box').hidden = true;
       }
@@ -4340,15 +4340,18 @@ $('duel-rec').onclick = async () => {
 if ($('btn-duel-forfeit')) {
   $('btn-duel-forfeit').onclick = () => {
     if (!activeDuelId) return;
-    $('btn-duel-forfeit').hidden = true;
-    $('duel-forfeit-confirm').hidden = false;
+    $('forfeit-modal').hidden = false;
   };
 }
 if ($('btn-forfeit-no')) {
-  $('btn-forfeit-no').onclick = () => {
-    $('duel-forfeit-confirm').hidden = true;
-    $('btn-duel-forfeit').hidden = false;
-  };
+  $('btn-forfeit-no').onclick = () => { $('forfeit-modal').hidden = true; };
+}
+if ($('forfeit-modal')) {
+  $('forfeit-modal').addEventListener('click', e => {
+    if (e.target === $('forfeit-modal') && !$('btn-forfeit-no').disabled) {
+      $('forfeit-modal').hidden = true;
+    }
+  });
 }
 if ($('btn-forfeit-yes')) {
   $('btn-forfeit-yes').onclick = () => {
@@ -4363,9 +4366,8 @@ if ($('btn-forfeit-yes')) {
       .then(d => {
         setBtnLoading(btn, false);
         $('btn-forfeit-no').disabled = false;
-        $('duel-forfeit-confirm').hidden = true;
+        $('forfeit-modal').hidden = true;
         if (!d.ok) {
-          $('btn-duel-forfeit').hidden = false;
           showDuelMsg(d.error || 'تعذر الانسحاب');
           return;
         }
@@ -4376,8 +4378,7 @@ if ($('btn-forfeit-yes')) {
       .catch(() => {
         setBtnLoading(btn, false);
         $('btn-forfeit-no').disabled = false;
-        $('duel-forfeit-confirm').hidden = true;
-        $('btn-duel-forfeit').hidden = false;
+        $('forfeit-modal').hidden = true;
         showDuelMsg('خطأ في الاتصال بالانترنت');
       });
   };
