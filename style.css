@@ -1614,3 +1614,36 @@ audio { width: 100%; margin-top: 16px; height: 44px; border-radius: 12px; }
   font-size: 12.5px;
   margin: 0;
 }
+
+#top-loader {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  z-index: 99999;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, var(--accent-bright, #3b82f6), #10b981, transparent);
+  background-size: 50% 100%;
+  transition: opacity 0.2s;
+}
+#top-loader.active {
+  opacity: 1;
+  animation: topLoadSlide 1s linear infinite;
+}
+@keyframes topLoadSlide {
+  0% { background-position: 150% 0; }
+  100% { background-position: -150% 0; }
+}
+
+/* إحساس الدوسة على أي زرار */
+button:not(:disabled):active {
+  transform: scale(0.96);
+  transition: transform 0.08s ease;
+}
+
+/* حالة التحميل لأي زرار */
+button.is-loading {
+  opacity: 0.72;
+  pointer-events: none;
+  position: relative;
+}

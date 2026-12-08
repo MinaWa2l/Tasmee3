@@ -15,21 +15,45 @@ try {
   if (savedC && COHORTS_LIST.some(c => c.key === savedC)) currentCohort = savedC;
 } catch (e) {}
 
+
+let _activeReqs = 0;
+function _setTopLoader(delta) {
+  _activeReqs = Math.max(0, _activeReqs + delta);
+  let bar = $('top-loader');
+  if (!bar) {
+    bar = document.createElement('div');
+    bar.id = 'top-loader';
+    document.body.appendChild(bar);
+  }
+  bar.classList.toggle('active', _activeReqs > 0);
+}
+
 const _origFetch = window.fetch.bind(window);
 window.fetch = function(input, init) {
+  let isApi = false;
+  let isSilentPoll = false;
   if (typeof input === 'string' && input.startsWith(API)) {
+    isApi = true;
     if (!init || !init.method || init.method.toUpperCase() === 'GET') {
       const sep = input.includes('?') ? '&' : '?';
       if (!/[?&]cohort=/.test(input)) input += sep + 'cohort=' + encodeURIComponent(currentCohort);
+      if (input.includes('action=duelInbox')) isSilentPoll = true;
     } else if (init && typeof init.body === 'string') {
       try {
         const bodyObj = JSON.parse(init.body);
         if (!bodyObj.cohort) bodyObj.cohort = currentCohort;
+        // متظهرش الـ loader في الـ polling الخلفي عشان ميعملش فلاش كل 3 ثواني
+        if (bodyObj.action === 'duelState' || (bodyObj.action === 'duelPresence' && !bodyObj.inviteTo && !bodyObj.decision && !bodyObj.cancelInviteId && !bodyObj.cancelDuelId)) {
+          isSilentPoll = true;
+        }
         init = Object.assign({}, init, { body: JSON.stringify(bodyObj) });
       } catch (e) {}
     }
   }
-  return _origFetch(input, init);
+  if (isApi && !isSilentPoll) _setTopLoader(1);
+  return _origFetch(input, init).finally(() => {
+    if (isApi && !isSilentPoll) _setTopLoader(-1);
+  });
 };
 
 const SVG_ICONS = {
@@ -3363,13 +3387,14 @@ function showStatusToast(title, body, ok) {
   t.onclick = () => t.remove();
   wrap.appendChild(t);
   setTimeout(() => t.remove(), 7000);
-  window.alert = function(msg) {
+}
+
+window.alert = function(msg) {
   const text = String(msg || '').trim();
   if (!text) return;
   const isOk = /(تم |تمت |بنجاح)/.test(text) && !/(لم يتم|تعذر|خطأ|غير)/.test(text);
   showStatusToast(isOk ? 'تم بنجاح' : 'تنبيه', text, isOk);
 };
-}
 
 function showSystemNotification(title, body, tag) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
@@ -3815,6 +3840,22 @@ function showDuelMsg(text) {
   el.classList.add('wrong-anim');
   duelMsgTimer = setTimeout(() => { el.hidden = true; }, 5000);
 }
+function setBtnLoading(btn, on, loadingText = 'جارٍ...') {
+  if (!btn) return;
+  if (on) {
+    if (btn.dataset.origHtml === undefined) btn.dataset.origHtml = btn.innerHTML;
+    btn.disabled = true;
+    btn.classList.add('is-loading');
+    btn.innerHTML = `${SVG_ICONS.load} ${loadingText}`;
+  } else {
+    btn.disabled = false;
+    btn.classList.remove('is-loading');
+    if (btn.dataset.origHtml !== undefined) {
+      btn.innerHTML = btn.dataset.origHtml;
+      delete btn.dataset.origHtml;
+    }
+  }
+}
 let activeDuelCat = '';
 let activeDuelPiece = '';
 let duelSortTarget = '';
@@ -3855,7 +3896,7 @@ if ($('btn-duel-invite-any')) {
     const n = $('name').value;
     const target = $('duel-any-select').value;
     if (!target) { showDuelMsg('اختار اسم زميلك الأول'); return; }
-    duelPresenceTick(n, { inviteTo: target, mode: 'audio' });
+    duelPresenceTick(n, { inviteTo: target, mode: 'audio' }, $('btn-duel-invite-any'));
   };
 }
 
@@ -3865,7 +3906,7 @@ function startDuelPolling(n) {
     if ($('duel-board-wrap').hidden) { clearInterval(duelPollTimer); return; }
     if (activeDuelId) pollDuelArena(n);
     else duelPresenceTick(n);
-  }, 3000);
+  }, 5000);
 }
 
 function enterDuelDirect(duelId, name) {
@@ -3907,18 +3948,20 @@ if ($('btn-duel-game')) {
   };
 }
 
-function duelPresenceTick(name, extra = {}) {
+function duelPresenceTick(name, extra = {}, triggerBtn = null) {
+  if (triggerBtn) setBtnLoading(triggerBtn, true);
   fetch(API, {
     method: 'POST',
     body: JSON.stringify(Object.assign({ action: 'duelPresence', name, inviteId: duelSentInviteId }, extra))
   })
     .then(r => r.json())
     .then(d => {
+      if (triggerBtn) setBtnLoading(triggerBtn, false);
       if (!d.ok) {
-  if (extra.inviteTo || extra.decision || extra.cancelDuelId) showDuelMsg(d.error || 'حدث خطأ');
-  return;
-}
-if (extra.inviteTo || extra.decision || extra.cancelDuelId) showDuelMsg('');
+        if (extra.inviteTo || extra.decision || extra.cancelDuelId) showDuelMsg(d.error || 'حدث خطأ');
+        return;
+      }
+      if (extra.inviteTo || extra.decision || extra.cancelDuelId) showDuelMsg('');
       if (d.cancelled) {
         duelSentInviteId = null;
         $('duel-sent-box').hidden = true;
@@ -3956,7 +3999,7 @@ if (extra.inviteTo || extra.decision || extra.cancelDuelId) showDuelMsg('');
           <div>دعوتك المعلقة إلى <b>${d.outgoing.to}</b> (${mTxt})...</div>
           <button type="button" id="btn-cancel-duel-inv" class="switch-user-btn" style="margin-top:6px; color:#ef4444;">إلغاء الدعوة</button>
         `;
-        $('btn-cancel-duel-inv').onclick = () => duelPresenceTick(name, { cancelInviteId: d.outgoing.id });
+        $('btn-cancel-duel-inv').onclick = () => duelPresenceTick(name, { cancelInviteId: d.outgoing.id }, $('btn-cancel-duel-inv'));
       } else if (!d.sentStatus) {
         $('duel-sent-box').hidden = true;
       }
@@ -3994,14 +4037,16 @@ if (extra.inviteTo || extra.decision || extra.cancelDuelId) showDuelMsg('');
         $('duel-incoming-msg').textContent = `⚔️ ${d.incoming.from} يتحداك في ${mTxt}!`;
         $('btn-duel-accept').textContent = d.incoming.isAudioDuel ? 'دخول وتسجيل' : 'قبول التحدي';
         $('btn-duel-accept').onclick = () => {
-          $('duel-incoming-card').hidden = true;
-          if (d.incoming.isAudioDuel) openDuelArena(d.incoming.duelId, name);
-          else duelPresenceTick(name, { inviteId: d.incoming.id, decision: 'accept' });
+          if (d.incoming.isAudioDuel) {
+            $('duel-incoming-card').hidden = true;
+            openDuelArena(d.incoming.duelId, name);
+          } else {
+            duelPresenceTick(name, { inviteId: d.incoming.id, decision: 'accept' }, $('btn-duel-accept'));
+          }
         };
         $('btn-duel-reject').onclick = () => {
-          $('duel-incoming-card').hidden = true;
-          if (d.incoming.isAudioDuel) duelPresenceTick(name, { cancelDuelId: d.incoming.duelId });
-          else duelPresenceTick(name, { inviteId: d.incoming.id, decision: 'reject' });
+          if (d.incoming.isAudioDuel) duelPresenceTick(name, { cancelDuelId: d.incoming.duelId }, $('btn-duel-reject'));
+          else duelPresenceTick(name, { inviteId: d.incoming.id, decision: 'reject' }, $('btn-duel-reject'));
         };
       } else {
         $('duel-incoming-card').hidden = true;
@@ -4025,13 +4070,16 @@ if (extra.inviteTo || extra.decision || extra.cancelDuelId) showDuelMsg('');
           btn.type = 'button';
           btn.className = 'switch-user-btn';
           btn.textContent = duelLobbyMode === 'sort' ? '🧩 سباق كلمات' : '⚔️ تحدي تسميع';
-          btn.onclick = () => duelPresenceTick(name, { inviteTo: peer, mode: duelLobbyMode });
+          btn.onclick = () => duelPresenceTick(name, { inviteTo: peer, mode: duelLobbyMode }, btn);
           row.append(nm, btn);
           list.appendChild(row);
         });
       }
     })
-    .catch(() => {});
+    .catch(() => {
+      if (triggerBtn) setBtnLoading(triggerBtn, false);
+      if (triggerBtn) showDuelMsg('خطأ في الاتصال بالانترنت');
+    });
 }
 
 function openDuelArena(duelId, name) {
@@ -4598,3 +4646,7 @@ if ($('btn-link-tg')) {
       });
   };
 }
+
+document.addEventListener('click', e => {
+  if (e.target.closest('button') && navigator.vibrate) navigator.vibrate(10);
+});
