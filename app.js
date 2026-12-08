@@ -751,6 +751,7 @@ function backToGameSelector() {
   $('duel-board-wrap').hidden = true;
   activeDuelId = null;
   duelLockedInArena = false;
+  showDuelMsg('');
   if (duelPollTimer) { clearInterval(duelPollTimer); duelPollTimer = null; }
   $('game-selector').hidden = false;
   $('game-loader').hidden = true;
@@ -764,7 +765,7 @@ function backToGameSelector() {
 
 function handleDuelBack() {
   if (duelLockedInArena) {
-    alert('لا يمكنك الخروج قبل التسجيل! سجّل الآن أو اضغط "انسحاب من المواجهة (-5 كوبونات)".');
+    showDuelMsg('لا يمكنك الخروج قبل التسجيل! سجّل الآن أو اضغط "انسحاب من المواجهة (-5 كوبونات)".');
     return;
   }
   backToGameSelector();
@@ -3799,6 +3800,19 @@ let duelLobbyMode = 'audio';
 let activeDuelId = null;
 let activeDuelMode = 'audio';
 let duelLockedInArena = false;
+let duelMsgTimer = null;
+function showDuelMsg(text) {
+  const el = $('duel-ui-msg');
+  if (!el) return;
+  clearTimeout(duelMsgTimer);
+  if (!text) { el.hidden = true; el.textContent = ''; return; }
+  el.textContent = text;
+  el.hidden = false;
+  el.classList.remove('wrong-anim');
+  void el.offsetWidth;
+  el.classList.add('wrong-anim');
+  duelMsgTimer = setTimeout(() => { el.hidden = true; }, 5000);
+}
 let activeDuelCat = '';
 let activeDuelPiece = '';
 let duelSortTarget = '';
@@ -3838,7 +3852,7 @@ if ($('btn-duel-invite-any')) {
   $('btn-duel-invite-any').onclick = () => {
     const n = $('name').value;
     const target = $('duel-any-select').value;
-    if (!target) { alert('اختار اسم زميلك الأول'); return; }
+    if (!target) { showDuelMsg('اختار اسم زميلك الأول'); return; }
     duelPresenceTick(n, { inviteTo: target, mode: 'audio' });
   };
 }
@@ -3899,9 +3913,10 @@ function duelPresenceTick(name, extra = {}) {
     .then(r => r.json())
     .then(d => {
       if (!d.ok) {
-        if (extra.inviteTo || extra.decision) alert(d.error || 'حدث خطأ');
-        return;
-      }
+  if (extra.inviteTo || extra.decision || extra.cancelDuelId) showDuelMsg(d.error || 'حدث خطأ');
+  return;
+}
+if (extra.inviteTo || extra.decision || extra.cancelDuelId) showDuelMsg('');
       if (d.cancelled) {
         duelSentInviteId = null;
         $('duel-sent-box').hidden = true;
@@ -4019,6 +4034,7 @@ function duelPresenceTick(name, extra = {}) {
 
 function openDuelArena(duelId, name) {
   $('duel-quota-bar').hidden = true;
+  showDuelMsg('');
   activeDuelId = duelId;
   duelBlob = null;
   duelCmpResult = null;
@@ -4281,7 +4297,7 @@ if ($('btn-duel-forfeit')) {
       .then(d => {
         btn.disabled = false;
         btn.textContent = 'انسحاب من المواجهة (-5 كوبونات)';
-        if (!d.ok) { alert(d.error || 'تعذر الانسحاب'); return; }
+        if (!d.ok) { showDuelMsg(d.error || 'تعذر الانسحاب'); return; }
         duelLockedInArena = false;
         fetchAttendance(n);
         backToGameSelector();
