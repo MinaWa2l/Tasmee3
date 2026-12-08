@@ -764,10 +764,6 @@ function backToGameSelector() {
 }
 
 function handleDuelBack() {
-  if (duelLockedInArena) {
-    showDuelMsg('لا يمكنك الخروج قبل التسجيل! سجّل الآن أو اضغط "انسحاب من المواجهة (-5 كوبونات)".');
-    return;
-  }
   backToGameSelector();
 }
 
@@ -3367,6 +3363,12 @@ function showStatusToast(title, body, ok) {
   t.onclick = () => t.remove();
   wrap.appendChild(t);
   setTimeout(() => t.remove(), 7000);
+  window.alert = function(msg) {
+  const text = String(msg || '').trim();
+  if (!text) return;
+  const isOk = /(تم |تمت |بنجاح)/.test(text) && !/(لم يتم|تعذر|خطأ|غير)/.test(text);
+  showStatusToast(isOk ? 'تم بنجاح' : 'تنبيه', text, isOk);
+};
 }
 
 function showSystemNotification(title, body, tag) {
@@ -4130,7 +4132,7 @@ if ($('duel-sort-check')) {
         duelSortFinished = false;
         $('duel-sort-check').disabled = false;
         $('duel-sort-check').textContent = 'تحقق من الإجابة';
-        alert('خطأ في الاتصال بالانترنت');
+        showDuelMsg('خطأ في الاتصال بالانترنت');
       });
   };
 }
@@ -4230,7 +4232,7 @@ $('duel-rec').onclick = async () => {
   if (duelRecorder && duelRecorder.state === 'recording') return duelRecorder.stop();
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
-  catch (e) { alert('لم يتم السماح بالميكروفون'); return; }
+  catch (e) { showDuelMsg('لم يتم السماح بالميكروفون'); return; }
 
   duelMime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg'].find(t => MediaRecorder.isTypeSupported(t)) || '';
   const rec = new MediaRecorder(stream, duelMime ? { mimeType: duelMime } : {});
@@ -4305,7 +4307,7 @@ if ($('btn-duel-forfeit')) {
       .catch(() => {
         btn.disabled = false;
         btn.textContent = 'انسحاب من المواجهة (-5 كوبونات)';
-        alert('خطأ في الاتصال بالانترنت');
+        showDuelMsg('خطأ في الاتصال بالانترنت');
       });
   };
 }
@@ -4348,14 +4350,14 @@ $('duel-send').onclick = () => {
         $('duel-send').disabled = false;
         $('duel-redo').disabled = false;
         $('duel-send').textContent = 'إرسال تسجيلي';
-        if (!d.ok) { alert(d.error || 'فشل الإرسال'); return; }
+        if (!d.ok) { showDuelMsg(d.error || 'فشل الإرسال'); return; }
         pollDuelArena(n);
       })
       .catch(() => {
         $('duel-send').disabled = false;
         $('duel-redo').disabled = false;
         $('duel-send').textContent = 'إرسال تسجيلي';
-        alert('خطأ في الاتصال بالانترنت');
+        showDuelMsg('خطأ في الاتصال بالانترنت');
       });
   };
   fr.readAsDataURL(duelBlob);
