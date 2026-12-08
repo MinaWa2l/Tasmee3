@@ -953,16 +953,14 @@
     <button type="button" id="btn-cert-close" class="alt" style="margin-top:8px; padding:10px; font-size:14px;">إغلاق</button>
   </div>
 </div>
-<style>#forfeit-modal[hidden]{display:none!important;}</style>
-<div id="forfeit-modal" hidden style="position:fixed; inset:0; background:rgba(0,0,0,.75); backdrop-filter:blur(4px); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;">
+<style>#confirm-modal[hidden]{display:none!important;}</style>
+<div id="confirm-modal" hidden style="position:fixed; inset:0; background:rgba(0,0,0,.75); backdrop-filter:blur(4px); z-index:9999; display:flex; align-items:center; justify-content:center; padding:16px;">
   <div class="section-card" style="margin:0; padding:20px 16px; max-width:360px; width:100%; border-radius:20px; text-align:center; box-shadow:0 16px 40px rgba(0,0,0,.55);">
-    <div style="font-size:18px; font-weight:900; color:#ef4444; margin-bottom:8px;">تأكيد الانسحاب</div>
-    <p style="font-size:14px; font-weight:700; opacity:0.88; margin:0 0 18px; line-height:1.6;">
-      هل أنت متأكد من الانسحاب من المواجهة؟<br>سيتم خصم <strong style="color:#ef4444;">5 كوبونات</strong> من رصيدك.
-    </p>
+    <div id="confirm-modal-title" style="font-size:18px; font-weight:900; color:#ef4444; margin-bottom:8px;">تأكيد</div>
+    <p id="confirm-modal-msg" style="font-size:14px; font-weight:700; opacity:0.88; margin:0 0 18px; line-height:1.6;"></p>
     <div style="display:flex; gap:8px;">
-      <button type="button" id="btn-forfeit-yes" class="send-btn" style="margin:0; flex:1; background:#ef4444;">تأكيد (-5)</button>
-      <button type="button" id="btn-forfeit-no" class="alt" style="margin:0; flex:1;">إلغاء</button>
+      <button type="button" id="btn-confirm-yes" class="send-btn" style="margin:0; flex:1; background:#ef4444;">تأكيد</button>
+      <button type="button" id="btn-confirm-no" class="alt" style="margin:0; flex:1;">إلغاء</button>
     </div>
   </div>
 </div>

@@ -2265,8 +2265,13 @@ function openAdminStudent(s) {
 
 $('btn-admin-back').onclick = () => { closeSideDrawer(); };
 
-$('btn-admin-reset-pin').onclick = () => {
-  if (!confirm(`مسح الرقم السري بتاع ${adminCurrentStudent}؟`)) return;
+$('btn-admin-reset-pin').onclick = async () => {
+  const ok = await showConfirmModal(
+    'مسح الرقم السري',
+    `هل أنت متأكد من مسح الرقم السري بتاع <strong>${adminCurrentStudent}</strong>؟`,
+    'مسح'
+  );
+  if (!ok) return;
   $('btn-admin-reset-pin').disabled = true;
   fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminResetPin', pin: adminPinCache, name: adminCurrentStudent }) })
     .then(r => r.json())
@@ -3398,6 +3403,30 @@ window.alert = function(msg) {
   const isOk = /(تم |تمت |بنجاح)/.test(text) && !/(لم يتم|تعذر|خطأ|غير)/.test(text);
   showStatusToast(isOk ? 'تم بنجاح' : 'تنبيه', text, isOk);
 };
+function showConfirmModal(title, htmlMsg, yesText = 'تأكيد') {
+  return new Promise(resolve => {
+    const modal = $('confirm-modal');
+    const yesBtn = $('btn-confirm-yes');
+    const noBtn = $('btn-confirm-no');
+    if (!modal || !yesBtn || !noBtn) return resolve(false);
+
+    $('confirm-modal-title').textContent = title;
+    $('confirm-modal-msg').innerHTML = htmlMsg;
+    yesBtn.textContent = yesText;
+    modal.hidden = false;
+
+    const close = (ans) => {
+      modal.hidden = true;
+      yesBtn.onclick = null;
+      noBtn.onclick = null;
+      modal.onclick = null;
+      resolve(ans);
+    };
+    yesBtn.onclick = () => close(true);
+    noBtn.onclick = () => close(false);
+    modal.onclick = (e) => { if (e.target === modal) close(false); };
+  });
+}
 
 function showSystemNotification(title, body, tag) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
@@ -3805,7 +3834,13 @@ async function runAdminComparison(it, card, b64) {
 }
 
 $('btn-pf-ref-del').onclick = async () => {
-  if (!editingPieceTitle || !confirm('حذف التسجيل المرجعي لـ (' + editingPieceTitle + ')؟')) return;
+  if (!editingPieceTitle) return;
+  const ok = await showConfirmModal(
+    'حذف التسجيل المرجعي',
+    `هل أنت متأكد من حذف التسجيل المرجعي لـ <strong>(${editingPieceTitle})</strong>؟`,
+    'حذف'
+  );
+  if (!ok) return;
   $('btn-pf-ref-del').disabled = true;
   try {
     const d = await postJson({ action: 'adminDeleteRef', pin: adminPinCache, sheet: adminPiecesActiveSheet, title: editingPieceTitle });
@@ -4102,7 +4137,7 @@ function openDuelArena(duelId, name) {
   $('duel-sort-section').hidden = true;
   $('duel-wait-box').hidden = true;
   $('duel-done-box').hidden = true;
-  if ($('forfeit-modal')) $('forfeit-modal').hidden = true;
+  
   pollDuelArena(name);
 }
 
@@ -4338,47 +4373,30 @@ $('duel-rec').onclick = async () => {
   }, 1000);
 };
 if ($('btn-duel-forfeit')) {
-  $('btn-duel-forfeit').onclick = () => {
+  $('btn-duel-forfeit').onclick = async () => {
     if (!activeDuelId) return;
-    $('forfeit-modal').hidden = false;
-  };
-}
-if ($('btn-forfeit-no')) {
-  $('btn-forfeit-no').onclick = () => { $('forfeit-modal').hidden = true; };
-}
-if ($('forfeit-modal')) {
-  $('forfeit-modal').addEventListener('click', e => {
-    if (e.target === $('forfeit-modal') && !$('btn-forfeit-no').disabled) {
-      $('forfeit-modal').hidden = true;
-    }
-  });
-}
-if ($('btn-forfeit-yes')) {
-  $('btn-forfeit-yes').onclick = () => {
-    if (!activeDuelId) return;
+    const ok = await showConfirmModal(
+      'تأكيد الانسحاب',
+      'هل أنت متأكد من الانسحاب من المواجهة؟<br>سيتم خصم <strong style="color:#ef4444;">5 كوبونات</strong> من رصيدك.',
+      'تأكيد (-5)'
+    );
+    if (!ok) return;
+
     const n = $('name').value;
-    const btn = $('btn-forfeit-yes');
+    const btn = $('btn-duel-forfeit');
     setBtnLoading(btn, true, 'جارٍ الانسحاب...');
-    $('btn-forfeit-no').disabled = true;
 
     fetch(API, { method: 'POST', body: JSON.stringify({ action: 'duelForfeit', duelId: activeDuelId, name: n }) })
       .then(r => r.json())
       .then(d => {
         setBtnLoading(btn, false);
-        $('btn-forfeit-no').disabled = false;
-        $('forfeit-modal').hidden = true;
-        if (!d.ok) {
-          showDuelMsg(d.error || 'تعذر الانسحاب');
-          return;
-        }
+        if (!d.ok) { showDuelMsg(d.error || 'تعذر الانسحاب'); return; }
         duelLockedInArena = false;
         fetchAttendance(n);
         backToGameSelector();
       })
       .catch(() => {
         setBtnLoading(btn, false);
-        $('btn-forfeit-no').disabled = false;
-        $('forfeit-modal').hidden = true;
         showDuelMsg('خطأ في الاتصال بالانترنت');
       });
   };
