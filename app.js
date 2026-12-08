@@ -749,6 +749,8 @@ function backToGameSelector() {
   $('quiz-board-wrap').hidden = true;
   $('catch-board-wrap').hidden = true;
   $('duel-board-wrap').hidden = true;
+  activeDuelId = null;
+  duelLockedInArena = false;
   if (duelPollTimer) { clearInterval(duelPollTimer); duelPollTimer = null; }
   $('game-selector').hidden = false;
   $('game-loader').hidden = true;
@@ -758,6 +760,14 @@ function backToGameSelector() {
   if (catchSpawner) clearInterval(catchSpawner);
   if (catchCountdownTimer) clearInterval(catchCountdownTimer);
   if ($('login-screen').hidden) $('bottom-bar').hidden = false;
+}
+
+function handleDuelBack() {
+  if (duelLockedInArena) {
+    alert('لا يمكنك الخروج قبل التسجيل! سجّل الآن أو اضغط "انسحاب من المواجهة (-5 كوبونات)".');
+    return;
+  }
+  backToGameSelector();
 }
 
 function normGameText(txt) {
@@ -3788,6 +3798,7 @@ let duelSentInviteId = null;
 let duelLobbyMode = 'audio';
 let activeDuelId = null;
 let activeDuelMode = 'audio';
+let duelLockedInArena = false;
 let activeDuelCat = '';
 let activeDuelPiece = '';
 let duelSortTarget = '';
@@ -4123,6 +4134,7 @@ function pollDuelArena(name) {
       activeDuelPiece = d.piece;
 
       if (activeDuelMode === 'sort') {
+        duelLockedInArena = false;
         $('duel-task-sub').textContent = 'سباق ترتيب الكلمات (1 ضد 1)';
         $('duel-plink').hidden = true;
         $('duel-rec-section').hidden = true;
@@ -4153,17 +4165,38 @@ function pollDuelArena(name) {
       if (u) $('duel-plink').href = u;
 
       const iAmDone = (d.role === 'P1' && d.p1Done) || (d.role === 'P2' && d.p2Done);
-      if (d.status === 'PendingReview' || d.status === 'Done') {
+      if (d.status === 'Expired' || d.status === 'Cancelled') {
+        duelLockedInArena = false;
         $('duel-rec-section').hidden = true;
+        $('btn-duel-forfeit').hidden = true;
         $('duel-wait-box').hidden = true;
         $('duel-done-box').hidden = false;
-        $('duel-done-box').textContent = 'تم إرسال تسجيلكما للخادم! سيصلك إشعار فور إعلان الفائز بـ 5 كوبونات.';
-      } else if (iAmDone) {
+        $('duel-done-box').textContent = d.status === 'Expired'
+          ? 'انتهت مهلة هذه المواجهة (مر أسبوع بدون رد).'
+          : 'تم إلغاء هذه المواجهة.';
+      } else if (d.status === 'PendingReview' || d.status === 'Done') {
+        duelLockedInArena = false;
         $('duel-rec-section').hidden = true;
+        $('btn-duel-forfeit').hidden = true;
+        $('duel-wait-box').hidden = true;
+        $('duel-done-box').hidden = false;
+        if (d.status === 'Done' && d.coupons < 0) {
+          $('duel-done-box').textContent = d.winner === name
+            ? 'تم انسحابك من المواجهة وخصم 5 كوبونات.'
+            : `انسحب ${d.winner} من المواجهة.`;
+        } else {
+          $('duel-done-box').textContent = 'تم إرسال تسجيلكما للخادم! سيصلك إشعار فور إعلان الفائز بـ 5 كوبونات.';
+        }
+      } else if (iAmDone) {
+        duelLockedInArena = false;
+        $('duel-rec-section').hidden = true;
+        $('btn-duel-forfeit').hidden = true;
         $('duel-wait-box').hidden = false;
         $('duel-done-box').hidden = true;
       } else {
+        duelLockedInArena = (d.role === 'P1' || d.role === 'P2');
         $('duel-rec-section').hidden = false;
+        $('btn-duel-forfeit').hidden = !duelLockedInArena;
         $('duel-wait-box').hidden = true;
         $('duel-done-box').hidden = true;
       }
@@ -4234,6 +4267,32 @@ $('duel-rec').onclick = async () => {
     if (duelSecs >= MAX_SECONDS) rec.stop();
   }, 1000);
 };
+if ($('btn-duel-forfeit')) {
+  $('btn-duel-forfeit').onclick = () => {
+    if (!activeDuelId) return;
+    if (!confirm('هل أنت متأكد من الانسحاب؟ سيتم خصم 5 كوبونات من رصيدك!')) return;
+    const n = $('name').value;
+    const btn = $('btn-duel-forfeit');
+    btn.disabled = true;
+    btn.textContent = 'جارٍ الانسحاب...';
+
+    fetch(API, { method: 'POST', body: JSON.stringify({ action: 'duelForfeit', duelId: activeDuelId, name: n }) })
+      .then(r => r.json())
+      .then(d => {
+        btn.disabled = false;
+        btn.textContent = 'انسحاب من المواجهة (-5 كوبونات)';
+        if (!d.ok) { alert(d.error || 'تعذر الانسحاب'); return; }
+        duelLockedInArena = false;
+        fetchAttendance(n);
+        backToGameSelector();
+      })
+      .catch(() => {
+        btn.disabled = false;
+        btn.textContent = 'انسحاب من المواجهة (-5 كوبونات)';
+        alert('خطأ في الاتصال بالانترنت');
+      });
+  };
+}
 
 $('duel-redo').onclick = () => {
   duelCmpToken++;
