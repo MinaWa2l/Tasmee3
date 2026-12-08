@@ -4266,7 +4266,7 @@ function pollDuelArena(name) {
       } else {
         duelLockedInArena = (d.role === 'P1' || d.role === 'P2');
         $('duel-rec-section').hidden = false;
-        $('btn-duel-forfeit').hidden = !duelLockedInArena;
+        $('btn-duel-forfeit').hidden = !duelLockedInArena || !$('duel-forfeit-confirm').hidden;
         $('duel-wait-box').hidden = true;
         $('duel-done-box').hidden = true;
       }
@@ -4340,25 +4340,44 @@ $('duel-rec').onclick = async () => {
 if ($('btn-duel-forfeit')) {
   $('btn-duel-forfeit').onclick = () => {
     if (!activeDuelId) return;
-    if (!confirm('هل أنت متأكد من الانسحاب؟ سيتم خصم 5 كوبونات من رصيدك!')) return;
+    $('btn-duel-forfeit').hidden = true;
+    $('duel-forfeit-confirm').hidden = false;
+  };
+}
+if ($('btn-forfeit-no')) {
+  $('btn-forfeit-no').onclick = () => {
+    $('duel-forfeit-confirm').hidden = true;
+    $('btn-duel-forfeit').hidden = false;
+  };
+}
+if ($('btn-forfeit-yes')) {
+  $('btn-forfeit-yes').onclick = () => {
+    if (!activeDuelId) return;
     const n = $('name').value;
-    const btn = $('btn-duel-forfeit');
-    btn.disabled = true;
-    btn.textContent = 'جارٍ الانسحاب...';
+    const btn = $('btn-forfeit-yes');
+    setBtnLoading(btn, true, 'جارٍ الانسحاب...');
+    $('btn-forfeit-no').disabled = true;
 
     fetch(API, { method: 'POST', body: JSON.stringify({ action: 'duelForfeit', duelId: activeDuelId, name: n }) })
       .then(r => r.json())
       .then(d => {
-        btn.disabled = false;
-        btn.textContent = 'انسحاب من المواجهة (-5 كوبونات)';
-        if (!d.ok) { showDuelMsg(d.error || 'تعذر الانسحاب'); return; }
+        setBtnLoading(btn, false);
+        $('btn-forfeit-no').disabled = false;
+        $('duel-forfeit-confirm').hidden = true;
+        if (!d.ok) {
+          $('btn-duel-forfeit').hidden = false;
+          showDuelMsg(d.error || 'تعذر الانسحاب');
+          return;
+        }
         duelLockedInArena = false;
         fetchAttendance(n);
         backToGameSelector();
       })
       .catch(() => {
-        btn.disabled = false;
-        btn.textContent = 'انسحاب من المواجهة (-5 كوبونات)';
+        setBtnLoading(btn, false);
+        $('btn-forfeit-no').disabled = false;
+        $('duel-forfeit-confirm').hidden = true;
+        $('btn-duel-forfeit').hidden = false;
         showDuelMsg('خطأ في الاتصال بالانترنت');
       });
   };
@@ -4581,7 +4600,10 @@ function setCohortUI(key) {
   currentCohort = key;
   try { localStorage.setItem('saved_cohort_key', currentCohort); } catch (e) {}
   if ($('cohort-select')) $('cohort-select').value = currentCohort;
-  if ($('admin-cohort-select')) $('admin-cohort-select').value = currentCohort;
+  if ($('admin-cohort-select')) {
+    $('admin-cohort-select').value = currentCohort;
+    syncCustomSelect('admin-cohort-select');
+  }
 }
 
 setCohortUI(currentCohort);
