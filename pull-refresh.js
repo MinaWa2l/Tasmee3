@@ -13,9 +13,21 @@ function initPullRefresh({ image = 'deacon.webp', depth = 'deacon-depth.png', ta
     -webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}
   #pr .n{position:absolute;left:50%;top:48%;width:30px;height:36px;opacity:0;
     filter:drop-shadow(1px 1px 0 #7a5a12) drop-shadow(1px 1px 0 #5c4309) drop-shadow(0 7px 5px rgba(0,0,0,.28))}
-  #pr p{margin:2px 0 8px;font:800 13px Cairo,system-ui,sans-serif;color:var(--accent,#0f2d59);direction:rtl}
+  #pr p{margin:2px 0 10px;padding:5px 14px;border-radius:999px;
+    display:inline-flex;align-items:center;gap:7px;
+    font:800 12.5px Cairo,system-ui,sans-serif;direction:rtl;
+    color:var(--accent,#0f2d59);
+    background:rgba(128,128,128,.14);
+    background:color-mix(in srgb,var(--accent,#0f2d59) 12%,transparent);
+    border:1px solid rgba(128,128,128,.3);
+    border-color:color-mix(in srgb,var(--accent,#0f2d59) 35%,transparent);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  #pr .ico{width:14px;height:14px;flex-shrink:0;transition:transform .2s ease}
+  #pr.ready .ico{transform:rotate(180deg)}
+  #pr.sing .ico{animation:pr-spin .85s linear infinite}
   #pr.sing .n{animation:pr-fly 2.2s var(--d) ease-out infinite}
   #pr.done .stage{animation:pr-hop .5s ease}
+  @keyframes pr-spin{to{transform:rotate(360deg)}}
   @keyframes pr-fly{0%{opacity:0;transform:translate3d(0,0,0) scale(.3)}15%{opacity:1}75%{opacity:1}
     100%{opacity:0;transform:translate3d(var(--x),var(--y),170px) rotateY(55deg) rotateZ(-16deg)}}
   @keyframes pr-hop{40%{transform:translateY(-18px) scale(1.05)}}
@@ -36,7 +48,7 @@ function initPullRefresh({ image = 'deacon.webp', depth = 'deacon-depth.png', ta
 
   const canvas = box.querySelector('canvas');
   const gl = canvas.getContext('webgl');
-  let aim = 0, turn = -1, raf = 0, ready = 0;
+  let aim = 0, turn = 0, raf = 0, ready = 0;
 
   const FRAG = `precision mediump float;
   varying vec2 uv; uniform sampler2D art, dep; uniform vec2 a; uniform float open;
@@ -101,7 +113,7 @@ function initPullRefresh({ image = 'deacon.webp', depth = 'deacon-depth.png', ta
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   function draw(ms) {
     const t = ms / 1000, singing = box.className === 'sing';
-    if (singing) aim = calm.matches ? 0 : Math.sin(t * 1.7);
+    if (singing) aim = calm.matches ? 0 : Math.sin(t * 1.2);
     turn += (aim - turn) * .1;
     canvas.style.transform = `rotateY(${turn * 5}deg) rotateX(${Math.cos(t * 1.2) * 1}deg)`;
     if (ready === 2) {
@@ -115,6 +127,12 @@ function initPullRefresh({ image = 'deacon.webp', depth = 'deacon-depth.png', ta
 
   const page = document.querySelector(target);
   const stage = box.querySelector('.stage'), text = box.querySelector('p');
+  const ICO = {
+    pull: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>',
+    spin: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>',
+    done: '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M5 13l4 4L19 7"/></svg>'
+  };
+  const setStatus = (icon, label) => { text.innerHTML = `${ICO[icon]}<span>${label}</span>`; };
   let startY = null, startX = 0, dist = 0, busy = false;
 
   function move(h, smooth) {
@@ -132,7 +150,7 @@ function initPullRefresh({ image = 'deacon.webp', depth = 'deacon-depth.png', ta
     animate();
     box.className = 'sing';
     stage.style.transform = '';
-    text.textContent = 'لحظة…';
+    setStatus('spin', 'جاري التحديث…');
     move(HOLD, true);
     try {
       await Promise.all([
@@ -140,10 +158,10 @@ function initPullRefresh({ image = 'deacon.webp', depth = 'deacon-depth.png', ta
         wait(MIN_MS)
       ]);
       box.className = 'done';
-      text.textContent = 'تم ✓';
+      setStatus('done', 'تم التحديث');
     } catch (e) {
       box.className = '';
-      text.textContent = 'حاول تاني';
+      setStatus('spin', 'حاول تاني');
     }
     await wait(900);
     move(0, true);
@@ -174,13 +192,14 @@ function initPullRefresh({ image = 'deacon.webp', depth = 'deacon-depth.png', ta
     aim = p * 2 - 1;
     animate();
     stage.style.transform = `scale(${0.6 + 0.4 * p})`;
-    text.textContent = p < 1 ? 'اسحب لتحت' : 'سيب';
+    box.className = p < 1 ? '' : 'ready';
+    setStatus('pull', p < 1 ? 'اسحب للتحديث' : 'سيب للتحديث');
   }
   function end() {
     if (startY === null) return;
     startY = null;
     if (dist >= TRIGGER) refresh();
-    else if (dist) move(0, true);
+    else if (dist) { box.className = ''; move(0, true); }
     dist = 0;
   }
 
