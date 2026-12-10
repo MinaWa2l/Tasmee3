@@ -806,40 +806,65 @@ audio { width: 100%; margin-top: 16px; height: 44px; border-radius: 12px; }
   transition: all 0.2s;
 }
 .att-date-card:hover { border-color: var(--accent-bright); transform: translateY(-2px); }
-.att-edit-row {
+.att-matrix {
+  border: 1px solid var(--line);
+  border-radius: 16px;
   background: var(--input-bg);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 10px 12px;
-  margin-bottom: 8px;
-  display: flex;
-  justify-content: space-between;
+  overflow: hidden;
+}
+.att-m-head {
+  display: grid;
   align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.att-edit-name { font-size: 14px; font-weight: 800; color: var(--fg); flex: 1; min-width: 120px; }
-.att-edit-btns { display: flex; gap: 6px; flex-wrap: wrap; }
-.att-pill-btn {
-  width: auto;
-  padding: 5px 10px;
-  font-size: 11.5px;
-  font-weight: 800;
-  border-radius: 99px;
-  border: 1px solid var(--line);
+  gap: 4px;
+  padding: 9px 12px;
   background: var(--card-solid);
+  border-bottom: 1px solid var(--line);
+  font-size: 11.5px;
+  font-weight: 900;
+  color: var(--accent);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.att-m-col-h { text-align: center; }
+.att-m-row {
+  display: grid;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 12px;
+  border-bottom: 1px dashed var(--line);
+}
+.att-m-row:last-child { border-bottom: none; }
+.att-m-name {
+  font-size: 13.5px;
+  font-weight: 800;
   color: var(--fg);
-  opacity: 0.65;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-left: 6px;
+}
+.att-m-chk {
+  width: 34px;
+  height: 34px;
+  margin: 0 auto;
+  padding: 0;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: var(--card-solid);
+  color: transparent;
+  display: grid;
+  place-items: center;
   cursor: pointer;
+  transition: all 0.16s ease;
 }
-.att-pill-btn.on {
-  background: rgba(16, 185, 129, 0.18);
+.att-m-chk.on {
+  background: #10b981;
   border-color: #10b981;
-  color: #10b981;
-  opacity: 1;
+  color: #ffffff;
+  box-shadow: 0 3px 10px rgba(16, 185, 129, 0.3);
 }
-.att-pill-btn:disabled { opacity: 0.35; cursor: not-allowed; }
-
+.att-m-chk:disabled { opacity: 0.45; cursor: not-allowed; }
 /* ==================================================
    Christmas Liquid Glass Theme (Light + Dark)
 ================================================== */

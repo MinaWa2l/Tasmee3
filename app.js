@@ -2448,37 +2448,62 @@ function renderAdminAttDay() {
   const wrap = $('admin-att-day-list');
   wrap.replaceChildren();
 
+  const cols = [];
+  if (adminAttCurrentDay.tasbehaCol) cols.push({ label: 'تسبحة', key: 'tasbeha', col: adminAttCurrentDay.tasbehaCol });
+  if (adminAttCurrentDay.vespersCol) cols.push({ label: 'عشية', key: 'vespers', col: adminAttCurrentDay.vespersCol });
+  if (adminAttCurrentDay.hymnsCol) cols.push({ label: 'ألحان', key: 'hymns', col: adminAttCurrentDay.hymnsCol });
+  if (adminAttCurrentDay.liturgyCol) cols.push({ label: 'قداس', key: 'liturgy', col: adminAttCurrentDay.liturgyCol });
+
+  if (!list.length) {
+    const empty = document.createElement('div');
+    empty.style.cssText = 'text-align:center; opacity:0.65; font-size:13px; font-weight:700; padding:18px 0;';
+    empty.textContent = 'لا يوجد شماس مطابق';
+    wrap.appendChild(empty);
+    return;
+  }
+
+  const grid = document.createElement('div');
+  grid.className = 'att-matrix';
+  const gridCols = `minmax(0, 1fr) repeat(${cols.length}, 46px)`;
+
+  const head = document.createElement('div');
+  head.className = 'att-m-head';
+  head.style.gridTemplateColumns = gridCols;
+  head.innerHTML = `<span class="att-m-name-h">الشماس</span>` +
+    cols.map(c => `<span class="att-m-col-h">${c.label}</span>`).join('');
+  grid.appendChild(head);
+
   list.forEach(st => {
     const row = document.createElement('div');
-    row.className = 'att-edit-row';
+    row.className = 'att-m-row';
+    row.style.gridTemplateColumns = gridCols;
+
     const nameEl = document.createElement('div');
-    nameEl.className = 'att-edit-name';
+    nameEl.className = 'att-m-name';
     nameEl.textContent = st.name;
+    row.appendChild(nameEl);
 
-    const btns = document.createElement('div');
-    btns.className = 'att-edit-btns';
-
-    const makeToggle = (label, key, col) => {
-      if (!col) return;
+    cols.forEach(c => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'att-pill-btn' + (st[key] ? ' on' : '');
-      b.textContent = label;
+      b.className = 'att-m-chk' + (st[c.key] ? ' on' : '');
+      b.setAttribute('aria-label', `${st.name} - ${c.label}`);
+      b.innerHTML = SVG_ICONS.check;
       b.onclick = () => {
-        const nextVal = !st[key];
-        st[key] = nextVal;
+        const nextVal = !st[c.key];
+        st[c.key] = nextVal;
         b.classList.toggle('on', nextVal);
         b.disabled = true;
         updateAttDaySummary();
         fetch(API, {
           method: 'POST',
-          body: JSON.stringify({ action: 'adminSetAttCell', pin: adminPinCache, row: st.row, col, val: nextVal })
+          body: JSON.stringify({ action: 'adminSetAttCell', pin: adminPinCache, row: st.row, col: c.col, val: nextVal })
         })
           .then(r => r.json())
           .then(res => {
             b.disabled = false;
             if (!res.ok) {
-              st[key] = !nextVal;
+              st[c.key] = !nextVal;
               b.classList.toggle('on', !nextVal);
               updateAttDaySummary();
               alert(res.error || 'تعذر الحفظ');
@@ -2486,23 +2511,19 @@ function renderAdminAttDay() {
           })
           .catch(() => {
             b.disabled = false;
-            st[key] = !nextVal;
+            st[c.key] = !nextVal;
             b.classList.toggle('on', !nextVal);
             updateAttDaySummary();
             alert('خطأ في الاتصال بالانترنت');
           });
       };
-      btns.appendChild(b);
-    };
+      row.appendChild(b);
+    });
 
-    makeToggle('تسبحة', 'tasbeha', adminAttCurrentDay.tasbehaCol);
-    makeToggle('عشية', 'vespers', adminAttCurrentDay.vespersCol);
-    makeToggle('ألحان', 'hymns', adminAttCurrentDay.hymnsCol);
-    makeToggle('قداس', 'liturgy', adminAttCurrentDay.liturgyCol);
-
-    row.append(nameEl, btns);
-    wrap.appendChild(row);
+    grid.appendChild(row);
   });
+
+  wrap.appendChild(grid);
 }
 
 /* --- Admin Pieces Manager (ألحان / مردات) --- */
