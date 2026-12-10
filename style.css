@@ -370,7 +370,7 @@ option.closed-opt { font-size: 11px; color: #7a8a85; }
 .att-card { padding: 9px 2px; border-bottom: 1px dashed var(--line); font-size: 13.5px; display: flex; justify-content: space-between; align-items: center; }
 .att-card:last-child { border-bottom: none; }
 .att-date { font-weight: 700; font-size: 13px; opacity: 0.85; }
-.att-tags { display: flex; gap: 6px; }
+.att-tags { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .att-tag { padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 800; border: 1px solid transparent; }
 .att-yes { background: rgba(16, 185, 129, 0.15); color: #10b981; border-color: rgba(16, 185, 129, 0.3); }
 .att-no { background: rgba(239, 68, 68, 0.14); color: #ef4444; border-color: rgba(239, 68, 68, 0.28); }
@@ -819,7 +819,7 @@ audio { width: 100%; margin-top: 16px; height: 44px; border-radius: 12px; }
   flex-wrap: wrap;
 }
 .att-edit-name { font-size: 14px; font-weight: 800; color: var(--fg); flex: 1; min-width: 120px; }
-.att-edit-btns { display: flex; gap: 6px; }
+.att-edit-btns { display: flex; gap: 6px; flex-wrap: wrap; }
 .att-pill-btn {
   width: auto;
   padding: 5px 10px;

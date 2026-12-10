@@ -1587,12 +1587,33 @@ function animateValue(obj, start, end, duration) {
 let attChart = null;
 function updateChart(records) {
   const chronological = [...records].reverse(), labels = chronological.map(r => r.date);
-  let vScore = 0, hScore = 0, lScore = 0; const vData = [], hData = [], lData = [];
+  const hasTasbeha = chronological.some(r => r.hasTasbeha);
+  let vScore = 0, hScore = 0, lScore = 0, tScore = 0;
+  const vData = [], hData = [], lData = [], tData = [];
   const step = (present, held) => held === false ? 0 : (present ? 1 : -1);
-  chronological.forEach(r => { vScore += step(r.vespers, r.vespersHeld); hScore += step(r.hymns, r.hymnsHeld); lScore += step(r.liturgy, r.liturgyHeld); lData.push(lScore); hData.push(hScore + 0.15); vData.push(vScore - 0.15); });
+  chronological.forEach(r => {
+    vScore += step(r.vespers, r.vespersHeld);
+    hScore += step(r.hymns, r.hymnsHeld);
+    lScore += step(r.liturgy, r.liturgyHeld);
+    lData.push(lScore);
+    hData.push(hScore + 0.15);
+    vData.push(vScore - 0.15);
+    if (hasTasbeha) {
+      tScore += step(r.tasbeha, r.hasTasbeha ? r.tasbehaHeld : false);
+      tData.push(tScore + 0.3);
+    }
+  });
+  const datasets = [
+    { label: 'قداس', data: lData, borderColor: '#3b82f6', backgroundColor: '#3b82f6', tension: 0.3, borderWidth: 2, pointRadius: 3, order: 4 },
+    { label: 'ألحان', data: hData, borderColor: '#16a34a', backgroundColor: '#16a34a', tension: 0.3, borderWidth: 2, pointRadius: 3, borderDash: [8, 6], order: 3 },
+    { label: 'عشية', data: vData, borderColor: '#d97706', backgroundColor: '#d97706', tension: 0.3, borderWidth: 2, pointRadius: 3, borderDash: [2, 4], order: 2 }
+  ];
+  if (hasTasbeha) {
+    datasets.push({ label: 'تسبحة', data: tData, borderColor: '#8b5cf6', backgroundColor: '#8b5cf6', tension: 0.3, borderWidth: 2, pointRadius: 3, borderDash: [4, 4], order: 1 });
+  }
   const ctx = document.getElementById('attendanceChart').getContext('2d');
   if (attChart) attChart.destroy();
-  attChart = new Chart(ctx, { type: 'line', data: { labels: labels, datasets: [ { label: 'قداس', data: lData, borderColor: '#3b82f6', backgroundColor: '#3b82f6', tension: 0.3, borderWidth: 2, pointRadius: 3, order: 3 }, { label: 'ألحان', data: hData, borderColor: '#16a34a', backgroundColor: '#16a34a', tension: 0.3, borderWidth: 2, pointRadius: 3, borderDash: [8, 6], order: 2 }, { label: 'عشية', data: vData, borderColor: '#d97706', backgroundColor: '#d97706', tension: 0.3, borderWidth: 2, pointRadius: 3, borderDash: [2, 4], order: 1 } ] }, options: { responsive: true, plugins: { legend: { labels: { font: { family: 'Cairo' } } } }, scales: { y: { ticks: { stepSize: 1, precision: 0 } }, x: { ticks: { font: { size: 10, family: 'Cairo' } } } } } });
+  attChart = new Chart(ctx, { type: 'line', data: { labels: labels, datasets }, options: { responsive: true, plugins: { legend: { labels: { font: { family: 'Cairo' } } } }, scales: { y: { ticks: { stepSize: 1, precision: 0 } }, x: { ticks: { font: { size: 10, family: 'Cairo' } } } } } });
 }
 
 function renderAttendanceData(data) {
@@ -1628,7 +1649,8 @@ function renderAttendanceData(data) {
       const cls = held === false ? 'att-na' : (isPresent ? 'att-yes' : 'att-no');
       return `<span class="att-tag ${cls}">${eventName}</span>`;
     };
-    card.innerHTML = `<span class="att-date">${item.date}</span><div class="att-tags">${getTag('عشية', item.vespers, item.vespersHeld)}${getTag('ألحان', item.hymns, item.hymnsHeld)}${getTag('قداس', item.liturgy, item.liturgyHeld)}</div>`;
+    const tasbehaTag = item.hasTasbeha ? getTag('تسبحة', item.tasbeha, item.tasbehaHeld) : '';
+    card.innerHTML = `<span class="att-date">${item.date}</span><div class="att-tags">${tasbehaTag}${getTag('عشية', item.vespers, item.vespersHeld)}${getTag('ألحان', item.hymns, item.hymnsHeld)}${getTag('قداس', item.liturgy, item.liturgyHeld)}</div>`;
     $('attendance-list').append(card);
   });
 }
@@ -2177,7 +2199,8 @@ function renderAdminStudentDetails(data) {
       const card = document.createElement('div');
       card.className = 'att-card';
       const tag = (lbl, ok, held) => `<span class="att-tag ${held === false ? 'att-na' : (ok ? 'att-yes' : 'att-no')}">${lbl}</span>`;
-      card.innerHTML = `<span class="att-date">${item.date}</span><div class="att-tags">${tag('عشية', item.vespers, item.vespersHeld)}${tag('ألحان', item.hymns, item.hymnsHeld)}${tag('قداس', item.liturgy, item.liturgyHeld)}</div>`;
+      const tasbehaTag = item.hasTasbeha ? tag('تسبحة', item.tasbeha, item.tasbehaHeld) : '';
+      card.innerHTML = `<span class="att-date">${item.date}</span><div class="att-tags">${tasbehaTag}${tag('عشية', item.vespers, item.vespersHeld)}${tag('ألحان', item.hymns, item.hymnsHeld)}${tag('قداس', item.liturgy, item.liturgyHeld)}</div>`;
       $('ad-att-list').appendChild(card);
     });
   }
@@ -2349,6 +2372,7 @@ function renderAdminAttDates() {
     const card = document.createElement('div');
     card.className = 'att-date-card';
     const badges = [];
+    if (item.tasbehaCol) badges.push(`<span class="a-badge a-purple">تسبحة: ${item.counts.tasbeha}/${item.total}</span>`);
     if (item.vespersCol) badges.push(`<span class="a-badge a-gold">عشية: ${item.counts.vespers}/${item.total}</span>`);
     if (item.hymnsCol) badges.push(`<span class="a-badge a-prog">ألحان: ${item.counts.hymns}/${item.total}</span>`);
     if (item.liturgyCol) badges.push(`<span class="a-badge a-ok">قداس: ${item.counts.liturgy}/${item.total}</span>`);
@@ -2378,7 +2402,8 @@ function openAdminAttDay(dayObj) {
       pin: adminPinCache,
       liturgyCol: dayObj.liturgyCol,
       hymnsCol: dayObj.hymnsCol,
-      vespersCol: dayObj.vespersCol
+      vespersCol: dayObj.vespersCol,
+      tasbehaCol: dayObj.tasbehaCol
     })
   })
     .then(r => r.json())
@@ -2396,6 +2421,10 @@ function updateAttDaySummary() {
   if (!adminAttCurrentDay) return;
   const total = adminAttDayStudents.length;
   const sum = [];
+  if (adminAttCurrentDay.tasbehaCol) {
+    const c = adminAttDayStudents.filter(s => s.tasbeha).length;
+    sum.push(`<span class="a-badge a-purple">تسبحة: ${c}/${total}</span>`);
+  }
   if (adminAttCurrentDay.vespersCol) {
     const c = adminAttDayStudents.filter(s => s.vespers).length;
     sum.push(`<span class="a-badge a-gold">عشية: ${c}/${total}</span>`);
@@ -2466,6 +2495,7 @@ function renderAdminAttDay() {
       btns.appendChild(b);
     };
 
+    makeToggle('تسبحة', 'tasbeha', adminAttCurrentDay.tasbehaCol);
     makeToggle('عشية', 'vespers', adminAttCurrentDay.vespersCol);
     makeToggle('ألحان', 'hymns', adminAttCurrentDay.hymnsCol);
     makeToggle('قداس', 'liturgy', adminAttCurrentDay.liturgyCol);
