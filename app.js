@@ -1,6 +1,6 @@
 const API = 'https://script.google.com/macros/s/AKfycbyf_FOOcosWYvfypZZbVEcYVgCzWI_MGqLDU6QKMujwJegxCBrXC2yuOPyFIw9UyU3H/exec';
 const MAX_SECONDS = 180;
-const VERSION = 'v4.3';
+const VERSION = 'v4.4';
 
 const $ = id => document.getElementById(id);
 $('ver').textContent = VERSION;
@@ -4694,4 +4694,15 @@ if ($('btn-link-tg')) {
 
 document.addEventListener('click', e => {
   if (e.target.closest('button') && navigator.vibrate) navigator.vibrate(10);
+});
+
+initPullRefresh({
+  canPull: () =>
+    $('login-screen').hidden && !$('bottom-bar').hidden && $('games-tab').hidden &&
+    $('after').hidden && recorder?.state !== 'recording' &&
+    $('notif-overlay').hidden && $('cert-modal').hidden && $('confirm-modal').hidden,
+  onRefresh: () => {
+    fetchStudentBundle($('name').value);
+    return refreshLists();
+  }
 });
