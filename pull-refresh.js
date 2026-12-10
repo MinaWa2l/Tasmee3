@@ -103,9 +103,9 @@ function initPullRefresh({ image = 'deacon.webp', depth = 'deacon-depth.png', ta
     const t = ms / 1000, singing = box.className === 'sing';
     if (singing) aim = calm.matches ? 0 : Math.sin(t * 1.7);
     turn += (aim - turn) * .1;
-    canvas.style.transform = `rotateY(${turn * 11}deg) rotateX(${Math.cos(t * 1.2) * 2}deg)`;
+    canvas.style.transform = `rotateY(${turn * 5}deg) rotateX(${Math.cos(t * 1.2) * 1}deg)`;
     if (ready === 2) {
-      gl.uniform2f(uA, turn * .045, calm.matches ? 0 : Math.cos(t * 1.2) * .012);
+      gl.uniform2f(uA, turn * .018, calm.matches ? 0 : Math.cos(t * 1.2) * .005);
       gl.uniform1f(uOpen, singing ? Math.max(0, Math.min(1, .5 + .35 * Math.sin(t * 8) + .25 * Math.sin(t * 12.7))) : 0);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }

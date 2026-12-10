@@ -1,6 +1,6 @@
 const API = 'https://script.google.com/macros/s/AKfycbyf_FOOcosWYvfypZZbVEcYVgCzWI_MGqLDU6QKMujwJegxCBrXC2yuOPyFIw9UyU3H/exec';
 const MAX_SECONDS = 180;
-const VERSION = 'v4.4';
+const VERSION = 'v4.41';
 
 const $ = id => document.getElementById(id);
 $('ver').textContent = VERSION;
