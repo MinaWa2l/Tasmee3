@@ -1,10 +1,11 @@
-const CACHE_NAME = 'tasmee3-v26'; // Update this number on every new deployment
+const CACHE_NAME = 'tasmee3-v27'; // Update this number on every new deployment
 const ASSETS = [
   './',
   './index.html',
   './style.css',
   './app.js',
   './melody.js',
+  './pull-refresh.js',
   './logo_hifz_192app.png',
   './logo_hifz_512app.png'
 ];
