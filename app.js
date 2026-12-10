@@ -4697,12 +4697,32 @@ document.addEventListener('click', e => {
 });
 
 initPullRefresh({
-  canPull: () =>
-    $('login-screen').hidden && !$('bottom-bar').hidden && $('games-tab').hidden &&
-    $('after').hidden && recorder?.state !== 'recording' &&
-    $('notif-overlay').hidden && $('cert-modal').hidden && $('confirm-modal').hidden,
+  canPull: () => {
+    if (!$('confirm-modal').hidden) return false;
+    // الخادم
+    if (!$('admin-dashboard').hidden) {
+      return $('side-drawer').hidden &&
+        [...document.querySelectorAll('#admin-dashboard audio')].every(a => a.paused) &&
+        [...document.querySelectorAll('.audit-comment')].every(i => !i.value);
+    }
+    // الشماس
+    return $('login-screen').hidden && !$('bottom-bar').hidden && $('games-tab').hidden &&
+      $('after').hidden && recorder?.state !== 'recording' &&
+      $('notif-overlay').hidden && $('cert-modal').hidden;
+  },
   onRefresh: () => {
-    fetchStudentBundle($('name').value);
-    return refreshLists();
+    if ($('admin-dashboard').hidden) {
+      fetchStudentBundle($('name').value);
+      return refreshLists();
+    }
+    if (!$('admin-tab-pieces').hidden) loadAdminPieces();
+    if (!$('admin-tab-curr').hidden) loadAdminCurriculum();
+    if (adminAuditMode === 'recents') loadAdminRecents();
+    return postJson({ action: 'adminOverview', pin: adminPinCache, force: true }).then(d => {
+      if (!d.ok) throw new Error(d.error);
+      applyAdminBundle(d, false);
+      loadAdminDuels();
+      saveAdminCache(d.adminName);
+    });
   }
 });
