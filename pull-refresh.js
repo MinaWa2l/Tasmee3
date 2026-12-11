@@ -76,10 +76,25 @@ function initPullRefresh({ image = 'deacon.webp', depth = 'deacon-depth.png', ta
     gl_FragColor = c;
   }`;
 
-  let uA, uOpen;
+  let uA, uOpen, fallbackImg = null;
   const flat = () => {
-    canvas.replaceWith(Object.assign(new Image(), { src: image, alt: '' }));
+    if (fallbackImg) return;
+    fallbackImg = new Image();
+    fallbackImg.alt = '';
+    fallbackImg.style.opacity = '0';
+    fallbackImg.style.transition = 'opacity .2s';
+    fallbackImg.onload = () => { fallbackImg.style.opacity = '1'; };
+    fallbackImg.onerror = () => { fallbackImg.style.display = 'none'; };
+    fallbackImg.src = image;
+    if (canvas.parentNode) canvas.replaceWith(fallbackImg);
   };
+
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+    ready = 0;
+    flat();
+  });
+
   if (gl) {
     const prog = gl.createProgram();
     [[gl.VERTEX_SHADER, 'attribute vec2 q; varying vec2 uv; void main(){uv=vec2(q.x*.5+.5,.5-q.y*.5);gl_Position=vec4(q,0.,1.);}'],
@@ -95,9 +110,11 @@ function initPullRefresh({ image = 'deacon.webp', depth = 'deacon-depth.png', ta
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     uA = gl.getUniformLocation(prog, 'a'); uOpen = gl.getUniformLocation(prog, 'open');
     gl.uniform1i(gl.getUniformLocation(prog, 'dep'), 1);
-    [image, depth].forEach((url, unit) => {
+
+    const loadTex = (url, unit, retries = 2) => {
       const img = new Image();
       img.onload = () => {
+        if (gl.isContextLost()) return;
         gl.activeTexture(gl.TEXTURE0 + unit);
         gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
         [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
@@ -105,8 +122,14 @@ function initPullRefresh({ image = 'deacon.webp', depth = 'deacon-depth.png', ta
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
         ready++;
       };
+      img.onerror = () => {
+        if (retries > 0) setTimeout(() => loadTex(url, unit, retries - 1), 600);
+        else flat();
+      };
       img.src = url;
-    });
+    };
+
+    [image, depth].forEach((url, unit) => loadTex(url, unit));
     if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) flat();
   } else flat();
 
@@ -115,7 +138,7 @@ function initPullRefresh({ image = 'deacon.webp', depth = 'deacon-depth.png', ta
     const t = ms / 1000, singing = box.className === 'sing';
     if (singing) aim = calm.matches ? 0 : Math.sin(t * 1.2);
     turn += (aim - turn) * .1;
-    canvas.style.transform = `rotateY(${turn * 5}deg) rotateX(${Math.cos(t * 1.2) * 1}deg)`;
+    (fallbackImg || canvas).style.transform = `rotateY(${turn * 5}deg) rotateX(${Math.cos(t * 1.2) * 1}deg)`;
     if (ready === 2) {
       gl.uniform2f(uA, turn * .018, calm.matches ? 0 : Math.cos(t * 1.2) * .005);
       gl.uniform1f(uOpen, singing ? Math.max(0, Math.min(1, .5 + .35 * Math.sin(t * 8) + .25 * Math.sin(t * 12.7))) : 0);
