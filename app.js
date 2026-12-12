@@ -1,6 +1,6 @@
 const API = 'https://script.google.com/macros/s/AKfycbyf_FOOcosWYvfypZZbVEcYVgCzWI_MGqLDU6QKMujwJegxCBrXC2yuOPyFIw9UyU3H/exec';
 const MAX_SECONDS = 180;
-const VERSION = 'v4.5';
+const VERSION = 'v4.51';
 
 const $ = id => document.getElementById(id);
 $('ver').textContent = VERSION;
@@ -1813,6 +1813,12 @@ try {
 } catch (e) {}
 
 if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+  let swReloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!swReloading) { swReloading = true; location.reload(); }
+  });
+}
 /* ==================================================
    Seasonal Theme (Christmas) + Snowfall + Global Sync
 ================================================== */
@@ -4762,6 +4768,9 @@ initPullRefresh({
       $('notif-overlay').hidden && $('cert-modal').hidden;
   },
   onRefresh: () => {
+    if('serviceWorker' in navigator){
+      navigator.serviceWorker.getRegistration().then(reg => reg && reg.update()).catch(() => {});
+    }
     if ($('admin-dashboard').hidden) {
       fetchStudentBundle($('name').value);
       return refreshLists();

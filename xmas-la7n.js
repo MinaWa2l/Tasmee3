@@ -105,16 +105,16 @@
     document.head.appendChild(link);
   }
 
-  if (!document.getElementById('xl-style')) {
+ if (!document.getElementById('xl-style')) {
     const style = document.createElement('style');
     style.id = 'xl-style';
     style.textContent = `
       #xmas-la7n-box {
         position: relative;
         overflow: hidden;
-        margin: 14px 0 4px;
-        padding: 16px 12px 12px;
-        border-radius: 20px;
+        margin: 10px 0 4px;
+        padding: 10px 10px 8px;
+        border-radius: 18px;
         background: radial-gradient(circle at 50% 0%, #1b3b73 0%, #0f2347 55%, #071226 100%);
         border: 1.5px solid rgba(255, 209, 102, 0.45);
         box-shadow: 0 12px 28px rgba(7, 18, 38, 0.4);
@@ -139,12 +139,12 @@
         z-index: 2;
       }
       .xl-text-wrap {
-        min-height: 136px;
+        min-height: 92px;
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 14px 12px;
-        border-radius: 16px;
+        padding: 10px 8px;
+        border-radius: 14px;
         background: rgba(7, 16, 36, 0.54);
         backdrop-filter: blur(2px);
         -webkit-backdrop-filter: blur(2px);
@@ -154,17 +154,18 @@
         display: block;
         width: 100%;
         font-family: 'Amiri', 'Cairo', serif;
-        font-size: clamp(1.3rem, 5vw, 1.8rem);
+        font-size: clamp(1.05rem, 4.1vw, 1.45rem);
         font-weight: 700;
-        line-height: 1.75;
+        line-height: 1.6;
+        text-wrap: balance;
         text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9), 0 0 16px rgba(255, 209, 102, 0.35);
       }
       .xl-text.is-coptic {
         font-family: 'Athanasius', 'CS New Athanasius', 'New Athanasius', 'Noto Sans Coptic', serif;
         direction: ltr;
         unicode-bidi: isolate;
-        font-size: clamp(1.1rem, 4.2vw, 1.5rem);
-        line-height: 1.7;
+        font-size: clamp(1rem, 3.8vw, 1.35rem);
+        line-height: 1.6;
         color: #ffe89e;
         overflow-wrap: anywhere;
       }
@@ -174,18 +175,18 @@
         align-items: center;
         justify-content: space-between;
         gap: 10px;
-        margin-top: 12px;
+        margin-top: 8px;
       }
       .xl-btn {
         width: auto !important;
-        min-width: 96px;
-        padding: 8px 16px !important;
-        border-radius: 12px !important;
+        min-width: 88px;
+        padding: 6px 14px !important;
+        border-radius: 10px !important;
         border: 1px solid rgba(255, 209, 102, 0.5) !important;
         background: rgba(7, 18, 38, 0.72) !important;
         color: #ffe89e !important;
         font-family: 'Cairo', sans-serif;
-        font-size: 14px !important;
+        font-size: 13.5px !important;
         font-weight: 800;
         cursor: pointer;
       }
