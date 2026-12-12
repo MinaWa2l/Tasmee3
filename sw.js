@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tasmee3-v28'; // Update this number on every new deployment
+const CACHE_NAME = 'tasmee3-v29'; // Update this number on every new deployment
 const ASSETS = [
   './',
   './index.html',
@@ -35,7 +35,7 @@ self.addEventListener('fetch', event => {
 
   // Network-first: always get the latest version when online, fallback to cache offline
   event.respondWith(
-    fetch(req)
+    fetch(new Request(req, { cache: 'no-cache' }))
       .then(res => {
         if (res && res.status === 200) {
           const copy = res.clone();
