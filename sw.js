@@ -6,6 +6,8 @@ const ASSETS = [
   './app.js',
   './melody.js',
   './pull-refresh.js',
+  './deacon.webp',
+  './deacon-depth.png',
   './logo_hifz_192app.png',
   './logo_hifz_512app.png'
 ];
