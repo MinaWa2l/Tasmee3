@@ -189,12 +189,3 @@
   render();
   syncVisibility();
 })();
-```[cite: 1]
-
----
-
-### 2. Edit `index.html` (1 line added)
-
-Go to the very bottom of `index.html`, find:
-```html
-<script src="app.js"></script>
