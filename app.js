@@ -83,6 +83,7 @@ let recorder, chunks = [], blob, mime, timer, secs = 0;
 let userPiecesMap = {};
 let allNames = [];
 let linksMap = {};
+let textsMap = {};
 let progressMap = {};
 let closedMap = {};
 let expiryMap = {};
@@ -262,10 +263,45 @@ function playLoseSound() {
   osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.5);
 }
 
+let pwFontSize = 16;
+function showPieceWords() {
+  const box = $('piece-words-box');
+  if (!box) return;
+  const cat = $('category').value, p = $('piece').value;
+  const txt = (cat && p && textsMap[cat]) ? String(textsMap[cat][p] || '').trim() : '';
+  if (!txt) {
+    box.hidden = true;
+    return;
+  }
+  $('piece-words-body').textContent = txt;
+  box.style.setProperty('--pw-fs', pwFontSize + 'px');
+  box.hidden = false;
+}
+
+if ($('pw-font-inc')) {
+  $('pw-font-inc').onclick = () => {
+    pwFontSize = Math.min(24, pwFontSize + 2);
+    $('piece-words-box').style.setProperty('--pw-fs', pwFontSize + 'px');
+  };
+}
+if ($('pw-font-dec')) {
+  $('pw-font-dec').onclick = () => {
+    pwFontSize = Math.max(12, pwFontSize - 2);
+    $('piece-words-box').style.setProperty('--pw-fs', pwFontSize + 'px');
+  };
+}
+if ($('pw-toggle')) {
+  $('pw-toggle').onclick = () => {
+    const collapsed = $('piece-words-box').classList.toggle('collapsed');
+    $('pw-toggle').textContent = collapsed ? 'إظهار' : 'إخفاء';
+  };
+}
+
 function showLink() {
   const cat = $('category').value, p = $('piece').value, u = linksMap[cat] && linksMap[cat][p];
   $('plink').hidden = !u;
   if (u) $('plink').href = u;
+  showPieceWords();
 }
 
 function setRec(on, text) {
@@ -434,7 +470,7 @@ const cleanPin = v => String(v || '')
 });
 
 function applyLists(d) {
-  userPiecesMap = d.userPieces; allNames = d.names; progressMap = d.progress || {}; closedMap = d.closedPieces || {}; expiryMap = d.expiryMap || {}; pieceCouponsMap = d.couponsMap || {};
+  userPiecesMap = d.userPieces; allNames = d.names; progressMap = d.progress || {}; closedMap = d.closedPieces || {}; expiryMap = d.expiryMap || {}; pieceCouponsMap = d.couponsMap || {}; textsMap = d.textsMap || {};
   if (!listsLoaded) {
     listsLoaded = true; $('piece').replaceChildren(new Option('اختر الاسم أولاً', ''));
     $('name').disabled = false; $('name').placeholder = 'اكتب للبحث عن اسمك...';
@@ -2563,9 +2599,38 @@ document.querySelectorAll('#admin-pieces-switch .cat-btn').forEach(btn => {
 
 $('btn-pieces-refresh').onclick = () => loadAdminPieces();
 
+function toLocalDatetimeValue(ms) {
+  const dt = new Date(ms);
+  const pad = n => String(n).padStart(2, '0');
+  return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+}
+
+function fmtCloseDateShort(ms) {
+  if (!ms) return '';
+  const dt = new Date(ms);
+  const pad = n => String(n).padStart(2, '0');
+  return `${dt.getDate()}/${dt.getMonth() + 1} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
+}
+
+function syncCloseAtVisibility() {
+  const isAlhan = adminPiecesActiveSheet === 'ألحان';
+  const isOpen = $('pf-closed').checked;
+  $('pf-close-at-wrap').hidden = !(isAlhan && isOpen);
+  if (isAlhan && isOpen && !$('pf-close-at').value) {
+    $('pf-close-at').value = toLocalDatetimeValue(Date.now() + 7 * 24 * 3600 * 1000);
+  }
+}
+
 $('pf-closed').addEventListener('change', () => {
   $('pf-closed-lbl').textContent = $('pf-closed').checked ? 'مفتوح للتسميع' : 'مغلق (مخفي)';
+  syncCloseAtVisibility();
 });
+
+if ($('btn-pf-week')) {
+  $('btn-pf-week').onclick = () => {
+    $('pf-close-at').value = toLocalDatetimeValue(Date.now() + 7 * 24 * 3600 * 1000);
+  };
+}
 
 function openPieceForm(pieceObj) {
   editingPieceCol = pieceObj ? pieceObj.col : 0;
@@ -2578,12 +2643,25 @@ function openPieceForm(pieceObj) {
   $('pf-title').value = pieceObj ? pieceObj.title : '';
   $('pf-url').value = pieceObj ? (pieceObj.url || '') : '';
   $('pf-gametext').value = pieceObj ? (pieceObj.gameText || '') : '';
+  $('pf-in-game').checked = pieceObj ? !!pieceObj.inGame : false;
   $('pf-piece-coupons-lbl').textContent = isAlhan ? 'كوبونات اللحن' : 'كوبونات المرد';
   $('pf-piece-coupons').value = pieceObj ? (pieceObj.pieceCoupons || 0) : 0;
   $('pf-coupons').value = pieceObj ? (pieceObj.challengeCoupons || 0) : 0;
-  
+
   $('pf-closed').checked = pieceObj ? !pieceObj.closed : true;
   $('pf-closed-lbl').textContent = $('pf-closed').checked ? 'مفتوح للتسميع' : 'مغلق (مخفي)';
+
+  if (isAlhan) {
+    if (pieceObj && pieceObj.closeAt) {
+      $('pf-close-at').value = toLocalDatetimeValue(pieceObj.closeAt);
+    } else if (!pieceObj) {
+      $('pf-close-at').value = toLocalDatetimeValue(Date.now() + 7 * 24 * 3600 * 1000);
+    } else {
+      $('pf-close-at').value = '';
+    }
+  } else {
+    $('pf-close-at').value = '';
+  }
 
   $('pf-ref-file').value = '';
   $('pf-ref-status').textContent = editingPieceHasRef
@@ -2592,6 +2670,7 @@ function openPieceForm(pieceObj) {
   $('btn-pf-ref-del').hidden = !editingPieceHasRef;
 
   $('pf-closed-wrap').hidden = !isAlhan;
+  syncCloseAtVisibility();
   $('pf-coupons-wrap').hidden = isAlhan;
   $('pf-error').textContent = '';
   openSideDrawer(
@@ -2608,12 +2687,16 @@ $('btn-pf-save').onclick = async () => {
   const title = $('pf-title').value.trim();
   const url = $('pf-url').value.trim();
   const gameText = $('pf-gametext').value.trim();
+  const inGame = $('pf-in-game').checked;
   const pieceCoupons = Number($('pf-piece-coupons').value) || 0;
   const challengeCoupons = Number($('pf-coupons').value) || 0;
   const closed = !$('pf-closed').checked;
+  const closeAtRaw = (adminPiecesActiveSheet === 'ألحان' && !closed) ? $('pf-close-at').value : '';
+  const closeAt = closeAtRaw ? new Date(closeAtRaw).getTime() : 0;
   const refFile = $('pf-ref-file').files && $('pf-ref-file').files[0];
 
   if (!title) { $('pf-error').textContent = 'اكتب اسم المحفوظ'; $('pf-title').focus(); return; }
+  if (inGame && !gameText) { $('pf-error').textContent = 'اكتب كلمات المحفوظ الأول عشان تضيفه للعبة الكلمات'; $('pf-gametext').focus(); return; }
   if (refFile && refFile.size > 10 * 1024 * 1024) { $('pf-error').textContent = 'ملف المرجع كبير (أكتر من 10 ميجا)، حوّله m4a أو mp3.'; return; }
   $('pf-error').textContent = '';
   const btn = $('btn-pf-save');
@@ -2629,7 +2712,7 @@ $('btn-pf-save').onclick = async () => {
 
     const d = await postJson({
       action: 'adminSavePiece', pin: adminPinCache, sheet: adminPiecesActiveSheet,
-      col: editingPieceCol, title, url, gameText, pieceCoupons, challengeCoupons, closed
+      col: editingPieceCol, title, url, gameText, inGame, pieceCoupons, challengeCoupons, closed, closeAt
     });
     if (!d.ok) throw new Error(d.error || 'تعذر الحفظ');
     if (d.col) editingPieceCol = d.col;
@@ -2701,7 +2784,13 @@ function renderAdminPieces() {
       meta.innerHTML += `<a class="a-badge a-ok" href="${p.url}" target="_blank" rel="noopener" style="text-decoration:none;">${SVG_ICONS.link} رابط</a>`;
     }
     if (p.gameText) {
-      meta.innerHTML += `<span class="a-badge a-purple">${SVG_ICONS.puzzle} نص لعبة</span>`;
+      meta.innerHTML += `<span class="a-badge a-ok">📝 كلمات</span>`;
+    }
+    if (p.inGame) {
+      meta.innerHTML += `<span class="a-badge a-purple">${SVG_ICONS.puzzle} في اللعبة</span>`;
+    }
+    if (isAlhan && !p.closed && p.closeAt) {
+      meta.innerHTML += `<span class="a-badge a-rem">⏳ يغلق ${fmtCloseDateShort(p.closeAt)}</span>`;
     }
     meta.innerHTML += p.hasRef
       ? '<span class="a-badge a-prog">🎼 مرجع</span>'
@@ -4694,6 +4783,7 @@ if ($('cohort-select')) {
     closedMap = {};
     expiryMap = {};
     pieceCouponsMap = {};
+    textsMap = {};
     $('name').value = '';
     $('name').disabled = true;
     $('name').placeholder = 'جارٍ التحميل...';

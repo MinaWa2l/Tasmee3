@@ -432,9 +432,23 @@
               <span id="pf-closed-lbl">مفتوح للتسميع</span>
             </label>
           </div>
+          <div id="pf-close-at-wrap">
+            <label for="pf-close-at">موعد الإغلاق التلقائي (الافتراضي أسبوع)</label>
+            <div class="pf-date-row">
+              <input id="pf-close-at" type="datetime-local" dir="ltr">
+              <button type="button" id="btn-pf-week" class="switch-user-btn" style="white-space:nowrap;">+ أسبوع</button>
+            </div>
+          </div>
           <div>
-            <label for="pf-gametext">نص لعبة الكلمات (اختياري)</label>
-            <textarea id="pf-gametext" placeholder="اكتب كلمات اللحن للعبة الترتيب وصائد الكلمات..."></textarea>
+            <label for="pf-gametext">كلمات المحفوظ (تظهر للشماس)</label>
+            <textarea id="pf-gametext" placeholder="اكتب كلمات اللحن أو المرد لتظهر للشماس عند اختياره..."></textarea>
+          </div>
+          <div id="pf-ingame-wrap">
+            <label class="toggle-switch">
+              <input type="checkbox" id="pf-in-game">
+              <span class="toggle-track"></span>
+              <span id="pf-in-game-lbl">إضافة الكلمات للعبة الكلمات</span>
+            </label>
           </div>
                     <div id="pf-ref-wrap">
             <label for="pf-ref-file">التسجيل المرجعي للمقارنة (اختياري)</label>
@@ -576,6 +590,21 @@
               <svg class="ic ic-md" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
             </a>
           </div>
+        </div>
+
+        <div id="piece-words-box" class="piece-words-box" hidden>
+          <div class="pw-head">
+            <span class="pw-title">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+              كلمات المحفوظ
+            </span>
+            <div class="pw-tools">
+              <button type="button" id="pw-font-dec" class="pw-tool-btn" aria-label="تصغير الخط">أ-</button>
+              <button type="button" id="pw-font-inc" class="pw-tool-btn" aria-label="تكبير الخط">أ+</button>
+              <button type="button" id="pw-toggle" class="pw-tool-btn" aria-label="إخفاء أو إظهار">إخفاء</button>
+            </div>
+          </div>
+          <div id="piece-words-body" class="pw-body" dir="auto"></div>
         </div>
       </div>
 
