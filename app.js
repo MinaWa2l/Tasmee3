@@ -1,17 +1,22 @@
-const API = 'https://script.google.com/macros/s/AKfycbyf_FOOcosWYvfypZZbVEcYVgCzWI_MGqLDU6QKMujwJegxCBrXC2yuOPyFIw9UyU3H/exec';
+const API = 'https://tasmee3-api.minawa2l.workers.dev';
 const MAX_SECONDS = 180;
-const VERSION = 'v4.51';
+const VERSION = 'v5.0';
 
 const $ = id => document.getElementById(id);
 $('ver').textContent = VERSION;
 
 const COHORTS_LIST = [
-  { key: 't3_1', label: 'تالتة 1' },
-  { key: 's6', label: 'سادسة' }
+  { key: '2024S', label: 'تالتة 1' },
+  { key: '2021S', label: 'سادسة' }
 ];
-let currentCohort = 't3_1';
+let currentCohort = '2024S';
 try {
-  const savedC = localStorage.getItem('saved_cohort_key');
+  const map = { t3_1: '2024S', s6: '2021S' };
+  let savedC = localStorage.getItem('saved_cohort_key');
+  if (map[savedC]) {
+    savedC = map[savedC];
+    localStorage.setItem('saved_cohort_key', savedC);
+  }
   if (savedC && COHORTS_LIST.some(c => c.key === savedC)) currentCohort = savedC;
 } catch (e) {}
 
@@ -2271,7 +2276,68 @@ function openAdminStudent(s) {
   openSideDrawer(s.name, $('admin-detail-view'));
   $('ad-name').textContent = s.name;
   $('ad-coupons').innerHTML = `${SVG_ICONS.ticket} ${s.coupons}`;
+  let adjBox = $('ad-coupons-adj');
+  if (!adjBox) {
+    adjBox = document.createElement('div');
+    adjBox.id = 'ad-coupons-adj';
+    adjBox.style.cssText = 'display:inline-flex;align-items:center;gap:6px;margin-right:8px;';
+    adjBox.innerHTML = `
+      <button type="button" id="btn-coup-minus" class="switch-user-btn" style="padding:2px 10px;color:#ef4444;">-</button>
+      <input type="number" id="ad-coup-delta" value="5" min="1" style="width:54px;text-align:center;padding:3px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);">
+      <button type="button" id="btn-coup-plus" class="switch-user-btn" style="padding:2px 10px;color:#10b981;">+</button>
+    `;
+    $('ad-coupons').insertAdjacentElement('afterend', adjBox);
+  }
+  const applyCouponDelta = (sign) => {
+    const amt = Math.abs(Math.trunc(Number($('ad-coup-delta').value) || 0));
+    if (!amt) return;
+    const delta = sign * amt;
+    $('btn-coup-plus').disabled = $('btn-coup-minus').disabled = true;
+    fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminAdjustCoupons', pin: adminPinCache, name: s.name, delta }) })
+      .then(r => r.json())
+      .then(d => {
+        $('btn-coup-plus').disabled = $('btn-coup-minus').disabled = false;
+        if (!d.ok) { alert(d.error || 'تعذر التعديل'); return; }
+        s.coupons = d.coupons;
+        $('ad-coupons').innerHTML = `${SVG_ICONS.ticket} ${s.coupons}`;
+        renderAdminList();
+        saveAdminCache();
+      })
+      .catch(() => {
+        $('btn-coup-plus').disabled = $('btn-coup-minus').disabled = false;
+        alert('خطأ في الاتصال بالانترنت');
+      });
+  };
+  $('btn-coup-plus').onclick = () => applyCouponDelta(1);
+  $('btn-coup-minus').onclick = () => applyCouponDelta(-1);
   $('ad-prog-text').textContent = `نسبة حفظ مردات الهيكل: ${s.progress}%`;
+  const altarCb = $('ad-altar-toggle');
+  altarCb.checked = !!s.enteredAltar;
+  altarCb.onchange = () => {
+    const val = altarCb.checked;
+    altarCb.disabled = true;
+    fetch(API, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'adminToggleAltar', pin: adminPinCache, cohort: currentCohort, name: s.name, val })
+    })
+      .then(r => r.json())
+      .then(d => {
+        altarCb.disabled = false;
+        if (!d.ok) {
+          altarCb.checked = !val;
+          alert(d.error || 'تعذر التعديل');
+          return;
+        }
+        s.enteredAltar = val;
+        if (typeof loadAdminOverview === 'function') loadAdminOverview();
+        else { renderAdminList(); saveAdminCache(); }
+      })
+      .catch(() => {
+        altarCb.disabled = false;
+        altarCb.checked = !val;
+        alert('خطأ في الاتصال بالانترنت');
+      });
+  };
   $('btn-admin-reset-pin').hidden = !s.hasPin;
   $('ad-chal-done').textContent = s.chalDone ?? 0;
   $('ad-chal-rem').textContent = s.chalRem ?? 0;
@@ -3160,7 +3226,12 @@ function renderAdminRecents(items) {
       c.insertBefore(com, c.querySelector('.audit-slot'));
     }
 
-    c.querySelector('.btn-play-aud').onclick = e => playAdminAudio(it, c, e.currentTarget);
+    const playBtn = c.querySelector('.btn-play-aud');
+    if (it.hasAudio === false) {
+      playBtn.closest('.audit-actions').remove();
+    } else {
+      playBtn.onclick = e => playAdminAudio(it, c, e.currentTarget);
+    }
     list.appendChild(c);
   });
 }
@@ -4761,7 +4832,7 @@ function loadLinksForCohort() {
 }
 
 function setCohortUI(key) {
-  if (!COHORTS_LIST.some(c => c.key === key)) key = 't3_1';
+  if (!COHORTS_LIST.some(c => c.key === key)) key = '2024S';
   currentCohort = key;
   try { localStorage.setItem('saved_cohort_key', currentCohort); } catch (e) {}
   if ($('cohort-select')) $('cohort-select').value = currentCohort;
