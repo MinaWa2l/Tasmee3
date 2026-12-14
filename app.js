@@ -5,7 +5,7 @@ const VERSION = 'v5.0';
 const $ = id => document.getElementById(id);
 $('ver').textContent = VERSION;
 
-const COHORTS_LIST = [
+let COHORTS_LIST = [
   { key: '2024S', label: 'تالتة 1' },
   { key: '2021S', label: 'سادسة' }
 ];
@@ -1977,6 +1977,8 @@ function saveAdminCache(adminName) {
     }));
   } catch (e) {}
 }
+
+if (d.cohorts && d.cohorts.length) applyCohortsList(d.cohorts);
 
 function applyAdminBundle(d, switchTabDefault = false) {
   if (d.cohort && d.cohort !== currentCohort) {
@@ -4888,6 +4890,137 @@ function setCohortUI(key) {
 }
 
 setCohortUI(currentCohort);
+
+function applyCohortsList(list) {
+  if (!Array.isArray(list) || !list.length) return;
+  COHORTS_LIST = list;
+  try { localStorage.setItem('cohorts_list_v1', JSON.stringify(list)); } catch (e) {}
+  ['cohort-select', 'admin-cohort-select'].forEach(id => {
+    const sel = $(id);
+    if (!sel) return;
+    sel.replaceChildren(...list.map(c => new Option(c.label, c.key)));
+    if (list.some(c => c.key === currentCohort)) sel.value = currentCohort;
+  });
+  syncCustomSelect('admin-cohort-select');
+}
+
+function loadSuperManager() {
+  fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminGetSuper', pin: adminPinCache }) })
+    .then(r => r.json())
+    .then(d => {
+      if (!d.ok) { alert(d.error || 'تعذر التحميل'); return; }
+      applyCohortsList(d.cohorts);
+
+      const cWrap = $('sup-cohorts-list');
+      cWrap.replaceChildren();
+      (d.cohorts || []).forEach(c => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'switch-user-btn';
+        chip.textContent = `${c.label} (${c.key})`;
+        chip.onclick = () => {
+          $('sup-coh-key').value = c.key;
+          $('sup-coh-label').value = c.label;
+        };
+        cWrap.appendChild(chip);
+      });
+
+      const sc = $('sup-adm-scope');
+      sc.replaceChildren(
+        new Option('كل الدفعات (ALL)', 'ALL'),
+        ...(d.cohorts || []).map(c => new Option(`${c.label} (${c.key})`, c.key))
+      );
+
+      const aWrap = $('sup-admins-list');
+      aWrap.replaceChildren();
+      (d.admins || []).forEach(a => {
+        const row = document.createElement('div');
+        row.className = 'duel-peer-row';
+        row.innerHTML = `
+          <div>
+            <strong>${a.name}</strong>
+            <div style="font-size:12px; opacity:0.75;" dir="ltr">${a.cohort_scope} • PIN: ${a.pin}</div>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="switch-user-btn btn-ed-adm">تعديل</button>
+            <button type="button" class="switch-user-btn btn-del-adm" style="color:#ef4444;">حذف</button>
+          </div>
+        `;
+        row.querySelector('.btn-ed-adm').onclick = () => {
+          $('sup-adm-name').value = a.name;
+          $('sup-adm-pin').value = a.pin;
+          $('sup-adm-scope').value = a.cohort_scope;
+        };
+        row.querySelector('.btn-del-adm').onclick = async () => {
+          const ok = await showConfirmModal('حذف خادم', `حذف الخادم <strong>${a.name}</strong>؟`, 'حذف');
+          if (!ok) return;
+          fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminDeleteAdmin', pin: adminPinCache, name: a.name }) })
+            .then(r => r.json())
+            .then(res => {
+              if (!res.ok) { alert(res.error || 'تعذر الحذف'); return; }
+              loadSuperManager();
+            });
+        };
+        aWrap.appendChild(row);
+      });
+    });
+}
+
+if ($('btn-open-super-mgr')) {
+  $('btn-open-super-mgr').onclick = () => {
+    $('sup-coh-key').value = '';
+    $('sup-coh-label').value = '';
+    $('sup-adm-name').value = '';
+    $('sup-adm-pin').value = '';
+    openSideDrawer('إدارة الدفعات والخدام', $('admin-super-box'));
+    loadSuperManager();
+  };
+}
+
+if ($('btn-sup-add-coh')) {
+  $('btn-sup-add-coh').onclick = () => {
+    const key = $('sup-coh-key').value.trim();
+    const label = $('sup-coh-label').value.trim();
+    if (!key || !label) { alert('اكتب كود الدفعة واسمها'); return; }
+    fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminAddCohort', pin: adminPinCache, key, label }) })
+      .then(r => r.json())
+      .then(d => {
+        if (!d.ok) { alert(d.error || 'تعذر الحفظ'); return; }
+        $('sup-coh-key').value = '';
+        $('sup-coh-label').value = '';
+        if (d.cohorts) applyCohortsList(d.cohorts);
+        loadSuperManager();
+        alert('تم حفظ الدفعة بنجاح');
+      });
+  };
+}
+
+if ($('btn-sup-save-adm')) {
+  $('btn-sup-save-adm').onclick = () => {
+    const name = $('sup-adm-name').value.trim();
+    const adminPin = $('sup-adm-pin').value.trim();
+    const scope = $('sup-adm-scope').value;
+    if (!name || adminPin.length < 4) { alert('اكتب الاسم وكلمة السر (4 أحرف على الأقل)'); return; }
+    fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminSaveAdmin', pin: adminPinCache, name, adminPin, scope }) })
+      .then(r => r.json())
+      .then(d => {
+        if (!d.ok) { alert(d.error || 'تعذر الحفظ'); return; }
+        $('sup-adm-name').value = '';
+        $('sup-adm-pin').value = '';
+        loadSuperManager();
+        alert('تم حفظ الخادم بنجاح');
+      });
+  };
+}
+
+try {
+  const cachedCoh = JSON.parse(localStorage.getItem('cohorts_list_v1'));
+  if (cachedCoh) applyCohortsList(cachedCoh);
+} catch (e) {}
+fetch(API + '?action=cohorts&t=' + Date.now())
+  .then(r => r.json())
+  .then(d => { if (d && d.ok && d.cohorts) applyCohortsList(d.cohorts); })
+  .catch(() => {});
 
 if ($('cohort-select')) {
   $('cohort-select').onchange = () => {

@@ -132,6 +132,27 @@
         </button>
         <div class="c-select-menu" id="menu-admin-cohort-select"></div>
       </div>
+      <button type="button" id="btn-open-super-mgr" class="switch-user-btn" style="background:var(--accent-bright); color:#fff; border-color:transparent; white-space:nowrap;">
+        إدارة
+      </button>
+    </div>
+    <div id="admin-super-box" hidden>
+      <div class="piece-form-box" style="margin-bottom:14px;">
+        <div style="font-size:15px; font-weight:900; color:var(--accent);">إضافة / تعديل دفعة</div>
+        <input id="sup-coh-key" type="text" placeholder="كود الدفعة (مثال: 2025S)" dir="ltr" autocomplete="off">
+        <input id="sup-coh-label" type="text" placeholder="اسم الدفعة (مثال: أولى)" autocomplete="off">
+        <button type="button" id="btn-sup-add-coh" class="send-btn" style="margin-top:0;">حفظ الدفعة</button>
+        <div id="sup-cohorts-list" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:8px;"></div>
+      </div>
+
+      <div class="piece-form-box">
+        <div style="font-size:15px; font-weight:900; color:var(--accent);">إضافة / تعديل خادم</div>
+        <input id="sup-adm-name" type="text" placeholder="اسم الخادم" autocomplete="off">
+        <input id="sup-adm-pin" type="text" placeholder="كلمة السر (4 أحرف أو أرقام فأكثر)" dir="ltr" autocomplete="off">
+        <select id="sup-adm-scope"></select>
+        <button type="button" id="btn-sup-save-adm" class="send-btn" style="margin-top:0;">حفظ الخادم</button>
+        <div id="sup-admins-list" style="display:flex; flex-direction:column; gap:8px; margin-top:10px;"></div>
+      </div>
     </div>
     <div id="admin-change-pin-box" class="section-card" hidden>
       <div class="section-title">
