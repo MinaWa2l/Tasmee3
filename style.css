@@ -1781,19 +1781,28 @@ button.is-loading {
   min-width: 0;
 }
 
-#admin-bottom-bar {
+.ios-bottom-bar#admin-bottom-bar {
+  position: fixed !important;
+  left: 8px !important;
+  right: 8px !important;
+  bottom: 12px !important;
+  transform: none !important;
+  width: auto !important;
+  max-width: none !important;
+  border-radius: 22px !important;
   display: grid !important;
   grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
   align-items: center !important;
   gap: 2px !important;
-  padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+  padding: 6px 4px !important;
+  box-sizing: border-box !important;
 }
 
-#admin-bottom-bar .tab-item {
-  min-width: 0 !important;
+.ios-bottom-bar#admin-bottom-bar .tab-item {
   width: 100% !important;
+  min-width: 0 !important;
   padding: 6px 2px !important;
-  border-radius: 14px !important;
+  border-radius: 16px !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
@@ -1802,23 +1811,24 @@ button.is-loading {
   transform: none !important;
 }
 
-#admin-bottom-bar .tab-item svg {
-  width: 20px !important;
-  height: 20px !important;
+.ios-bottom-bar#admin-bottom-bar .tab-item svg {
+  width: 19px !important;
+  height: 19px !important;
+  margin-bottom: 0 !important;
   flex-shrink: 0 !important;
 }
 
-#admin-bottom-bar .tab-item span {
-  font-size: 11px !important;
+.ios-bottom-bar#admin-bottom-bar .tab-item span {
+  font-size: 10px !important;
   font-weight: 800 !important;
-  line-height: 1.2 !important;
+  line-height: 1.15 !important;
+  letter-spacing: -0.2px !important;
   white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  max-width: 100% !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
 }
 
-#admin-bottom-bar .tab-item.active {
+.ios-bottom-bar#admin-bottom-bar .tab-item.active {
   transform: none !important;
   box-shadow: none !important;
 }
