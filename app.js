@@ -2288,6 +2288,87 @@ function renderAdminStudentDetails(data) {
   }
 }
 
+function renderAdminCouponLogs(data) {
+  let adCBox = $('ad-coupon-logs-sec');
+  if (!adCBox) {
+    adCBox = document.createElement('div');
+    adCBox.id = 'ad-coupon-logs-sec';
+    adCBox.className = 'admin-subsec';
+    adCBox.innerHTML = `
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+        <h4 style="margin:0;">تفاصيل وسجل الكوبونات</h4>
+        <button type="button" id="btn-ad-toggle-clogs" class="switch-user-btn" style="padding:3px 10px; font-size:11.5px;">عرض السجل</button>
+      </div>
+      <div id="ad-coupon-chips" class="admin-st-badges"></div>
+      <div id="ad-coupon-list" hidden style="max-height:200px; overflow-y:auto; margin-top:8px; padding-top:8px; border-top:1px dashed var(--line);"></div>
+    `;
+    $('ad-att-list').closest('.admin-subsec').insertAdjacentElement('beforebegin', adCBox);
+  }
+
+  const sum = (data && data.summary) || {};
+  const cats = [
+    { k: 'attendance', lbl: 'الحضور', cls: 'a-ok' },
+    { k: 'recitation', lbl: 'التسميع', cls: 'a-prog' },
+    { k: 'challenge', lbl: 'التحدي', cls: 'a-purple' },
+    { k: 'game', lbl: 'الألعاب', cls: 'a-gold' },
+    { k: 'duel', lbl: 'المواجهات', cls: 'a-gold' },
+    { k: 'manual', lbl: 'تعديل يدوي', cls: 'a-rem' }
+  ];
+  const chips = $('ad-coupon-chips');
+  chips.replaceChildren();
+  cats.forEach(c => {
+    const v = Number(sum[c.k]) || 0;
+    if (v === 0 && (c.k === 'manual' || c.k === 'duel')) return;
+    const sp = document.createElement('span');
+    sp.className = `a-badge ${c.cls}`;
+    sp.textContent = `${c.lbl}: ${v > 0 ? '+' + v : v}`;
+    chips.appendChild(sp);
+  });
+
+  const listEl = $('ad-coupon-list');
+  listEl.replaceChildren();
+  const items = (data && data.items) || [];
+  if (!items.length) {
+    listEl.innerHTML = '<div style="text-align:center;opacity:0.65;font-size:12.5px;padding:8px 0;">لا يوجد سجل عمليات بعد</div>';
+  } else {
+    items.forEach(it => {
+      const row = document.createElement('div');
+      row.className = 'att-card';
+      row.style.padding = '7px 2px';
+      const pos = it.delta >= 0;
+      const badge = `<span class="a-badge ${pos ? 'a-prog' : 'a-rem'}" dir="ltr">${pos ? '+' + it.delta : it.delta}</span>`;
+      const tm = it.time ? `<div style="font-size:10.5px;opacity:0.65;">${it.time}</div>` : '';
+      row.innerHTML = `<div style="min-width:0;"><div style="font-weight:700;font-size:12.5px;">${it.note || it.source}</div>${tm}</div>${badge}`;
+      listEl.appendChild(row);
+    });
+  }
+
+  const tBtn = $('btn-ad-toggle-clogs');
+  tBtn.onclick = () => {
+    const show = listEl.hidden;
+    listEl.hidden = !show;
+    tBtn.textContent = show ? 'إخفاء السجل' : 'عرض السجل';
+  };
+}
+
+function loadAdminCouponLogs(name) {
+  const cKey = 'admin_clogs_' + currentCohort + '_' + name;
+  try {
+    const cached = JSON.parse(localStorage.getItem(cKey));
+    if (cached && cached.summary) renderAdminCouponLogs(cached);
+  } catch (e) {}
+
+  fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminCouponLogs', pin: adminPinCache, name }) })
+    .then(r => r.json())
+    .then(d => {
+      if (!d || !d.ok) return;
+      try { localStorage.setItem(cKey, JSON.stringify(d)); } catch (e) {}
+      if (adminCurrentStudent !== name) return;
+      renderAdminCouponLogs(d);
+    })
+    .catch(() => {});
+}
+
 function openAdminStudent(s) {
   adminCurrentStudent = s.name;
   openSideDrawer(s.name, $('admin-detail-view'));
@@ -2297,28 +2378,33 @@ function openAdminStudent(s) {
   if (!adjBox) {
     adjBox = document.createElement('div');
     adjBox.id = 'ad-coupons-adj';
-    adjBox.style.cssText = 'display:inline-flex;align-items:center;gap:6px;margin-right:8px;';
+    adjBox.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;width:100%;';
     adjBox.innerHTML = `
-      <button type="button" id="btn-coup-minus" class="switch-user-btn" style="padding:2px 10px;color:#ef4444;">-</button>
-      <input type="number" id="ad-coup-delta" value="5" min="1" style="width:54px;text-align:center;padding:3px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);">
-      <button type="button" id="btn-coup-plus" class="switch-user-btn" style="padding:2px 10px;color:#10b981;">+</button>
+      <button type="button" id="btn-coup-minus" class="switch-user-btn" style="padding:3px 10px;color:#ef4444;">-</button>
+      <input type="number" id="ad-coup-delta" value="5" min="1" style="width:52px;text-align:center;padding:4px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);">
+      <button type="button" id="btn-coup-plus" class="switch-user-btn" style="padding:3px 10px;color:#10b981;">+</button>
+      <input type="text" id="ad-coup-reason" placeholder="سبب التعديل (اختياري)..." style="flex:1;min-width:120px;padding:4px 8px;font-size:12px;border-radius:8px;">
     `;
-    $('ad-coupons').insertAdjacentElement('afterend', adjBox);
+    $('ad-coupons').parentElement.insertAdjacentElement('afterend', adjBox);
   }
+  if ($('ad-coup-reason')) $('ad-coup-reason').value = '';
   const applyCouponDelta = (sign) => {
     const amt = Math.abs(Math.trunc(Number($('ad-coup-delta').value) || 0));
     if (!amt) return;
     const delta = sign * amt;
+    const reason = $('ad-coup-reason') ? $('ad-coup-reason').value.trim() : '';
     $('btn-coup-plus').disabled = $('btn-coup-minus').disabled = true;
-    fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminAdjustCoupons', pin: adminPinCache, name: s.name, delta }) })
+    fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminAdjustCoupons', pin: adminPinCache, name: s.name, delta, reason }) })
       .then(r => r.json())
       .then(d => {
         $('btn-coup-plus').disabled = $('btn-coup-minus').disabled = false;
         if (!d.ok) { alert(d.error || 'تعذر التعديل'); return; }
         s.coupons = d.coupons;
         $('ad-coupons').innerHTML = `${SVG_ICONS.ticket} ${s.coupons}`;
+        if ($('ad-coup-reason')) $('ad-coup-reason').value = '';
         renderAdminList();
         saveAdminCache();
+        loadAdminCouponLogs(s.name);
       })
       .catch(() => {
         $('btn-coup-plus').disabled = $('btn-coup-minus').disabled = false;
@@ -2445,6 +2531,7 @@ function openAdminStudent(s) {
     $('ad-hist-list').innerHTML = '<div class="skel-row"></div><div class="skel-row"></div>';
   }
 
+  loadAdminCouponLogs(s.name);
   fetch(API + '?action=studentBundle&noChal=1&name=' + encodeURIComponent(s.name) + '&t=' + Date.now())
     .then(r => r.json())
     .then(b => {
