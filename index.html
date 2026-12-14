@@ -351,22 +351,48 @@
       </div>
 
       <div id="admin-att-dates-view" class="section-card" hidden>
+        
         <div class="admin-topbar">
           <button type="button" id="btn-att-back-students" class="switch-user-btn">
             <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
             رجوع للشمامسة
           </button>
-          <button type="button" id="btn-att-dates-refresh" class="switch-user-btn">
-            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
-            تحديث
-          </button>
+          <div style="display:flex; gap:6px;">
+            <button type="button" id="btn-open-add-att-date" class="switch-user-btn" style="background:var(--accent-bright); color:#fff; border-color:transparent;">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+              إضافة تاريخ
+            </button>
+            <button type="button" id="btn-att-dates-refresh" class="switch-user-btn">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+              تحديث
+            </button>
+          </div>
         </div>
         <div class="section-title">
           <svg viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg>
           تواريخ الحضور
         </div>
+        <div id="admin-add-att-date-box" class="piece-form-box" hidden>
+          <div style="font-size:15px; font-weight:900; color:var(--accent);">إضافة تاريخ حضور جديد</div>
+          <div>
+            <label for="new-att-date">التاريخ</label>
+            <input id="new-att-date" type="date" dir="ltr">
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:12px;">
+            <label class="toggle-switch"><input type="checkbox" class="att-sess-cb" value="قداس" checked><span class="toggle-track"></span><span>قداس</span></label>
+            <label class="toggle-switch"><input type="checkbox" class="att-sess-cb" value="ألحان" checked><span class="toggle-track"></span><span>ألحان</span></label>
+            <label class="toggle-switch"><input type="checkbox" class="att-sess-cb" value="عشية" checked><span class="toggle-track"></span><span>عشية</span></label>
+            <label class="toggle-switch"><input type="checkbox" class="att-sess-cb" value="تسبحة"><span class="toggle-track"></span><span>تسبحة</span></label>
+          </div>
+          <div id="add-att-date-msg" class="pin-error" style="margin:0;"></div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" id="btn-save-add-att-date" class="send-btn" style="margin-top:0;">إضافة</button>
+            <button type="button" id="btn-cancel-add-att-date" class="alt" style="margin-top:0;">إلغاء</button>
+          </div>
+        </div>
         <div id="admin-att-dates-list"></div>
       </div>
+        
 
       <div id="admin-att-day-view" class="section-card" hidden>
         <div class="admin-topbar">

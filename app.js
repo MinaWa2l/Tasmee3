@@ -2451,6 +2451,51 @@ $('btn-open-att-mgr').onclick = () => {
 };
 $('btn-att-back-students').onclick = () => { showAdminStudentsSubView('list'); };
 $('btn-att-dates-refresh').onclick = () => loadAdminAttDates();
+$('btn-open-add-att-date').onclick = () => {
+  const box = $('admin-add-att-date-box');
+  box.hidden = !box.hidden;
+  $('add-att-date-msg').textContent = '';
+  if (!box.hidden && !$('new-att-date').value) {
+    const now = new Date();
+    const p = n => String(n).padStart(2, '0');
+    $('new-att-date').value = `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`;
+  }
+};
+
+$('btn-cancel-add-att-date').onclick = () => {
+  $('admin-add-att-date-box').hidden = true;
+};
+
+$('btn-save-add-att-date').onclick = () => {
+  const date = $('new-att-date').value;
+  const sessions = [...document.querySelectorAll('.att-sess-cb:checked')].map(cb => cb.value);
+  $('add-att-date-msg').textContent = '';
+  if (!date) { $('add-att-date-msg').textContent = 'اختر التاريخ'; return; }
+  if (!sessions.length) { $('add-att-date-msg').textContent = 'اختر نشاط واحد على الأقل'; return; }
+
+  const btn = $('btn-save-add-att-date');
+  btn.disabled = true;
+  btn.textContent = 'جارٍ الإضافة...';
+
+  fetch(API, {
+    method: 'POST',
+    body: JSON.stringify({ action: 'adminAddAttDate', pin: adminPinCache, date, sessions })
+  })
+    .then(r => r.json())
+    .then(d => {
+      btn.disabled = false;
+      btn.textContent = 'إضافة';
+      if (!d.ok) { $('add-att-date-msg').textContent = d.error || 'تعذر الإضافة'; return; }
+      $('admin-add-att-date-box').hidden = true;
+      loadAdminAttDates();
+      alert(`تمت إضافة تاريخ ${d.date} بنجاح`);
+    })
+    .catch(() => {
+      btn.disabled = false;
+      btn.textContent = 'إضافة';
+      $('add-att-date-msg').textContent = 'خطأ في الاتصال بالانترنت';
+    });
+};
 $('btn-att-back-dates').onclick = () => {
   showAdminStudentsSubView('attDates');
   loadAdminAttDates();
