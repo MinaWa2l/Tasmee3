@@ -2688,7 +2688,8 @@ function renderAdminAttDates() {
       </div>
       <div class="admin-st-badges">${badges.join('')}</div>
     `;
-    card.querySelector('.btn-del-att-date').onclick = async (e) => {
+    const delBtn = card.querySelector('.btn-del-att-date');
+    delBtn.onclick = async (e) => {
       e.stopPropagation();
       const ok = await showConfirmModal(
         'حذف تاريخ حضور',
@@ -2696,15 +2697,14 @@ function renderAdminAttDates() {
         'حذف'
       );
       if (!ok) return;
-      const btn = e.currentTarget;
-      btn.disabled = true;
+      delBtn.disabled = true;
       fetch(API, {
         method: 'POST',
         body: JSON.stringify({ action: 'adminDeleteAttDate', pin: adminPinCache, date: item.date })
       })
         .then(r => r.json())
         .then(d => {
-          btn.disabled = false;
+          delBtn.disabled = false;
           if (!d.ok) { alert(d.error || 'تعذر الحذف'); return; }
           adminAttDatesCache = adminAttDatesCache.filter(x => x.date !== item.date);
           renderAdminAttDates();
@@ -2712,7 +2712,7 @@ function renderAdminAttDates() {
           alert('تم حذف التاريخ بنجاح');
         })
         .catch(() => {
-          btn.disabled = false;
+          delBtn.disabled = false;
           alert('خطأ في الاتصال بالانترنت');
         });
     };
