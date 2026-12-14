@@ -1978,9 +1978,10 @@ function saveAdminCache(adminName) {
   } catch (e) {}
 }
 
-if (d.cohorts && d.cohorts.length) applyCohortsList(d.cohorts);
+
 
 function applyAdminBundle(d, switchTabDefault = false) {
+  if (d.cohorts && d.cohorts.length) applyCohortsList(d.cohorts);
   if (d.cohort && d.cohort !== currentCohort) {
     setCohortUI(d.cohort);
     refreshLists().catch(() => {});
