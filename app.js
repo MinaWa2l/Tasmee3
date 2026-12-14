@@ -2534,6 +2534,7 @@ function loadAdminAttDates() {
 }
 
 function renderAdminAttDates() {
+  populateQrDates();
   const wrap = $('admin-att-dates-list');
   wrap.replaceChildren();
   if (!adminAttDatesCache.length) {
@@ -2824,12 +2825,13 @@ async function submitQrAttendance(text, manual, isForgot) {
   const session = $('qr-session-select').value;
   setQrItemStatus(text, '⌛', 'syncing');
   const params = {
-  action: 'qrMark',
-  pin: adminPinCache,
-  cohort: currentCohort,
-  session,
-  forgotCard: manual && isForgot ? 'true' : 'false'
-};
+    action: 'qrMark',
+    pin: adminPinCache,
+    cohort: currentCohort,
+    session,
+    date: $('qr-date-select') ? $('qr-date-select').value : '',
+    forgotCard: manual && isForgot ? 'true' : 'false'
+  };
   if (manual) params.name = text;
   else params.code = text;
 
@@ -2973,12 +2975,39 @@ function stopQrScanner() {
   setQrStatus('');
 }
 
+function populateQrDates() {
+  const sel = $('qr-date-select');
+  if (!sel) return;
+  const fillOpts = (dates) => {
+    const keep = sel.value;
+    sel.replaceChildren(
+      new Option('اليوم (تلقائي)', ''),
+      ...(dates || []).map(d => new Option(d.date, d.date))
+    );
+    if (keep && [...sel.options].some(o => o.value === keep)) sel.value = keep;
+    else if (dates && dates.length) sel.value = dates[0].date;
+  };
+  if (adminAttDatesCache.length) {
+    fillOpts(adminAttDatesCache);
+  } else if (adminPinCache) {
+    fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminGetAttDates', pin: adminPinCache }) })
+      .then(r => r.json())
+      .then(d => {
+        if (d.ok) {
+          adminAttDatesCache = d.dates || [];
+          fillOpts(adminAttDatesCache);
+        }
+      }).catch(() => {});
+  }
+}
+
 function setAdminAttMode(mode) {
   document.querySelectorAll('#admin-att-mode-switch .cat-btn').forEach(b => b.classList.toggle('active', b.dataset.attmode === mode));
   $('admin-att-qr-wrap').hidden = (mode !== 'qr');
   $('admin-att-dates-wrap').hidden = (mode !== 'dates');
   if (mode === 'qr') {
     renderQrList();
+    populateQrDates();
   } else {
     stopQrScanner();
     showAdminAttSubView('dates');
@@ -3339,7 +3368,7 @@ function switchAdminTab(tab) {
   document.querySelectorAll('#admin-bottom-bar .tab-item').forEach(el => {
     el.classList.toggle('active', el.dataset.atab === tab);
   });
-  if (tab === 'att' && typeof renderQrList === 'function') renderQrList();
+  if (tab === 'att' && typeof renderQrList === 'function') { renderQrList(); populateQrDates(); }
   if (tab === 'pieces' && !adminPiecesLoaded) loadAdminPieces();
   if (tab === 'curr' && !adminCurrLoaded) loadAdminCurriculum();
 }
@@ -5415,9 +5444,11 @@ if ($('admin-cohort-select')) {
   $('admin-cohort-select').onchange = () => {
     setCohortUI($('admin-cohort-select').value);
     closeSideDrawer();
+    adminAttDatesCache = [];
     adminPiecesLoaded = false;
     adminCurrLoaded = false;
     listsLoaded = false;
+    if (!$('admin-tab-att').hidden) populateQrDates();
     refreshLists().catch(() => {});
     loadLinksForCohort();
     loadAdminAudit();

@@ -463,14 +463,17 @@
             <div class="qr-hint">اضغط "تشغيل الكاميرا" ووجّهها نحو كارت الشماس</div>
           </div>
 
-          <div class="qr-row" style="margin-top:0;">
-            <select id="qr-session-select" style="flex:1; font-weight:800;">
-              <option value="قداس">قداس (+50)</option>
-              <option value="ألحان">ألحان (+30)</option>
-              <option value="عشية">عشية (+20)</option>
-              <option value="تسبحة">تسبحة (+25)</option>
-            </select>
-          </div>
+         <div class="qr-row" style="margin-top:0; display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:center;">
+  <select id="qr-session-select" style="font-weight:800; margin:0; min-width:0;">
+    <option value="قداس">قداس (+50)</option>
+    <option value="ألحان">ألحان (+30)</option>
+    <option value="عشية">عشية (+20)</option>
+    <option value="تسبحة">تسبحة (+25)</option>
+  </select>
+  <select id="qr-date-select" style="font-weight:700; margin:0; min-width:0;">
+    <option value="">اليوم (تلقائي)</option>
+  </select>
+</div>
 
           <div class="qr-row">
             <button type="button" class="send-btn" id="qr-toggle" style="margin:0; flex:1;">تشغيل الكاميرا</button>
