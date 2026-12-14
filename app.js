@@ -2356,6 +2356,51 @@ function openAdminStudent(s) {
       });
   };
   $('btn-admin-reset-pin').hidden = !s.hasPin;
+  let delStBtn = $('btn-admin-delete-student');
+  if (!delStBtn) {
+    delStBtn = document.createElement('button');
+    delStBtn.type = 'button';
+    delStBtn.id = 'btn-admin-delete-student';
+    delStBtn.className = 'switch-user-btn';
+    delStBtn.style.cssText = 'color:#ef4444; border-color:rgba(239,68,68,0.45); margin-top:8px;';
+    delStBtn.textContent = 'حذف الشماس من الكشف';
+    $('btn-admin-reset-pin').insertAdjacentElement('afterend', delStBtn);
+  }
+  delStBtn.disabled = false;
+  delStBtn.onclick = async () => {
+    const targetName = adminCurrentStudent;
+    const ok = await showConfirmModal(
+      'حذف شماس',
+      `هل أنت متأكد من حذف <strong>${targetName}</strong> نهائياً؟<br>سيتم مسح حضوره وتسميعه وكوبوناته ولا يمكن التراجع.`,
+      'حذف نهائي'
+    );
+    if (!ok) return;
+    delStBtn.disabled = true;
+    fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminDeleteStudent', pin: adminPinCache, name: targetName }) })
+      .then(r => r.json())
+      .then(d => {
+        delStBtn.disabled = false;
+        if (!d.ok) { alert(d.error || 'تعذر الحذف'); return; }
+        adminStudents = adminStudents.filter(x => x.name !== targetName);
+        adminPendingItems = adminPendingItems.filter(x => x.name !== targetName);
+        adminCompletedNames = adminCompletedNames.filter(x => x !== targetName);
+        allNames = allNames.filter(x => x !== targetName);
+        delete userPiecesMap[targetName];
+        delete progressMap[targetName];
+        delete closedMap[targetName];
+        closeSideDrawer();
+        renderAdminList();
+        renderAdminAudit();
+        renderAdminDone(adminCompletedNames);
+        saveAdminCache();
+        refreshLists().catch(() => {});
+        alert('تم حذف الشماس بنجاح');
+      })
+      .catch(() => {
+        delStBtn.disabled = false;
+        alert('خطأ في الاتصال بالانترنت');
+      });
+  };
   $('ad-chal-done').textContent = s.chalDone ?? 0;
   $('ad-chal-rem').textContent = s.chalRem ?? 0;
   $('ad-game-done').textContent = s.gameDone ?? 0;
@@ -2552,9 +2597,38 @@ function renderAdminAttDates() {
     card.innerHTML = `
       <div class="admin-st-top">
         <span class="admin-st-name">${SVG_ICONS.calendar} ${item.date}</span>
+        <button type="button" class="switch-user-btn btn-del-att-date" style="color:#ef4444; border-color:rgba(239,68,68,0.4); padding:3px 10px; font-size:12px;">حذف</button>
       </div>
       <div class="admin-st-badges">${badges.join('')}</div>
     `;
+    card.querySelector('.btn-del-att-date').onclick = async (e) => {
+      e.stopPropagation();
+      const ok = await showConfirmModal(
+        'حذف تاريخ حضور',
+        `هل أنت متأكد من حذف تاريخ <strong>${item.date}</strong> بالكامل؟<br>سيتم مسح حضور هذا اليوم وخصم كوبوناته من الشمامسة.`,
+        'حذف'
+      );
+      if (!ok) return;
+      const btn = e.currentTarget;
+      btn.disabled = true;
+      fetch(API, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'adminDeleteAttDate', pin: adminPinCache, date: item.date })
+      })
+        .then(r => r.json())
+        .then(d => {
+          btn.disabled = false;
+          if (!d.ok) { alert(d.error || 'تعذر الحذف'); return; }
+          adminAttDatesCache = adminAttDatesCache.filter(x => x.date !== item.date);
+          renderAdminAttDates();
+          if (typeof loadAdminAudit === 'function') loadAdminAudit();
+          alert('تم حذف التاريخ بنجاح');
+        })
+        .catch(() => {
+          btn.disabled = false;
+          alert('خطأ في الاتصال بالانترنت');
+        });
+    };
     card.onclick = () => openAdminAttDay(item);
     wrap.appendChild(card);
   });
@@ -3067,6 +3141,7 @@ $('qr-clear').onclick = async () => {
 
 /* --- Admin Pieces Manager (ألحان / مردات) --- */
 let adminPiecesData = { 'ألحان': [], 'مردات': [] };
+let adminPiecesTotalStudents = 0;
 let adminPiecesActiveSheet = 'ألحان';
 let adminPiecesLoaded = false;
 let editingPieceCol = 0;
@@ -3080,6 +3155,7 @@ function loadAdminPieces() {
       if (!d.ok) { wrap.textContent = d.error || 'تعذر التحميل'; return; }
       adminPiecesLoaded = true;
       adminPiecesData = d.pieces || { 'ألحان': [], 'مردات': [] };
+      adminPiecesTotalStudents = Number(d.totalStudents) || 0;
       renderAdminPieces();
     })
     .catch(() => { wrap.textContent = 'خطأ في الاتصال بالانترنت'; });
@@ -3253,6 +3329,7 @@ function renderAdminPieces() {
   const isAlhan = adminPiecesActiveSheet === 'ألحان';
   const list = adminPiecesData[adminPiecesActiveSheet] || [];
   const wrap = $('admin-pieces-list');
+  wrap.style.gap = '8px';
   wrap.replaceChildren();
 
   if (!list.length) {
@@ -3260,45 +3337,29 @@ function renderAdminPieces() {
     return;
   }
 
+  const bStyle = 'padding:2px 7px; font-size:11px; line-height:1.35;';
+
   list.forEach(p => {
     const card = document.createElement('div');
     card.className = 'piece-mgr-card' + (isAlhan && p.closed ? ' is-closed' : '');
+    card.style.cssText = 'padding:10px 12px; gap:7px;';
 
+    // Row 1: Title + Toggle + Edit button
     const top = document.createElement('div');
-    top.className = 'piece-mgr-top';
+    top.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px;';
+
     const titleEl = document.createElement('div');
     titleEl.className = 'piece-mgr-title';
+    titleEl.style.cssText = 'font-size:14px; font-weight:800; line-height:1.3; flex:1; min-width:0;';
     titleEl.textContent = p.title;
-    top.appendChild(titleEl);
 
-    const meta = document.createElement('div');
-    meta.className = 'piece-mgr-meta';
-    meta.innerHTML += `<span class="a-badge a-gold">${SVG_ICONS.ticket} ${p.pieceCoupons || 0}</span>`;
-    if (!isAlhan) {
-      meta.innerHTML += `<span class="a-badge a-purple">${SVG_ICONS.dice} تحدي: ${p.challengeCoupons || 0}</span>`;
-    }
-    if (p.url) {
-      meta.innerHTML += `<a class="a-badge a-ok" href="${p.url}" target="_blank" rel="noopener" style="text-decoration:none;">${SVG_ICONS.link} رابط</a>`;
-    }
-    if (p.gameText) {
-      meta.innerHTML += `<span class="a-badge a-ok">📝 كلمات</span>`;
-    }
-    if (p.inGame) {
-      meta.innerHTML += `<span class="a-badge a-purple">${SVG_ICONS.puzzle} في اللعبة</span>`;
-    }
-    if (isAlhan && !p.closed && p.closeAt) {
-      meta.innerHTML += `<span class="a-badge a-rem">⏳ يغلق ${fmtCloseDateShort(p.closeAt)}</span>`;
-    }
-    meta.innerHTML += p.hasRef
-      ? '<span class="a-badge a-prog">🎼 مرجع</span>'
-      : '<span class="a-badge a-rem">بدون مرجع</span>';
-
-    const actions = document.createElement('div');
-    actions.className = 'piece-mgr-actions';
+    const ctrls = document.createElement('div');
+    ctrls.style.cssText = 'display:flex; align-items:center; gap:6px; flex-shrink:0;';
 
     if (isAlhan) {
       const lbl = document.createElement('label');
       lbl.className = 'toggle-switch';
+      lbl.style.cssText = 'gap:4px; font-size:11px;';
       const inp = document.createElement('input');
       inp.type = 'checkbox';
       inp.checked = !p.closed;
@@ -3339,19 +3400,51 @@ function renderAdminPieces() {
           });
       };
       lbl.append(inp, track, txt);
-      actions.appendChild(lbl);
-    } else {
-      actions.appendChild(document.createElement('span'));
+      ctrls.appendChild(lbl);
     }
 
     const editBtn = document.createElement('button');
     editBtn.type = 'button';
     editBtn.className = 'switch-user-btn';
+    editBtn.style.cssText = 'padding:4px 9px; font-size:11.5px;';
     editBtn.innerHTML = `${SVG_ICONS.edit} تعديل`;
     editBtn.onclick = () => openPieceForm(p);
-    actions.appendChild(editBtn);
+    ctrls.appendChild(editBtn);
 
-    card.append(top, meta, actions);
+    top.append(titleEl, ctrls);
+
+    // Row 2: Compact single-line badges
+    const meta = document.createElement('div');
+    meta.className = 'piece-mgr-meta';
+    meta.style.cssText = 'display:flex; flex-wrap:wrap; align-items:center; gap:5px; margin:0;';
+
+    const sent = Number(p.sentCount ?? p.doneCount ?? 0);
+    const pend = Number(p.pendingCount || 0);
+    const tot = typeof adminPiecesTotalStudents !== 'undefined' ? adminPiecesTotalStudents : 0;
+    const sentTxt = tot > 0 ? `👥 ${sent}/${tot}` : `👥 ${sent}`;
+    const pendTxt = pend > 0 ? ` (+${pend})` : '';
+    meta.innerHTML += `<span class="a-badge ${sent > 0 ? 'a-prog' : 'a-rem'}" style="${bStyle}">${sentTxt}${pendTxt}</span>`;
+    meta.innerHTML += `<span class="a-badge a-gold" style="${bStyle}">${SVG_ICONS.ticket} ${p.pieceCoupons || 0}</span>`;
+    if (!isAlhan) {
+      meta.innerHTML += `<span class="a-badge a-purple" style="${bStyle}">${SVG_ICONS.dice} ${p.challengeCoupons || 0}</span>`;
+    }
+    if (p.hasRef) {
+      meta.innerHTML += `<span class="a-badge a-prog" style="${bStyle}">🎼 مرجع</span>`;
+    }
+    if (p.url) {
+      meta.innerHTML += `<a class="a-badge a-ok" href="${p.url}" target="_blank" rel="noopener" title="رابط" style="text-decoration:none;${bStyle}">${SVG_ICONS.link}</a>`;
+    }
+    if (p.gameText) {
+      meta.innerHTML += `<span class="a-badge a-ok" title="كلمات" style="${bStyle}">📝</span>`;
+    }
+    if (p.inGame) {
+      meta.innerHTML += `<span class="a-badge a-purple" title="في اللعبة" style="${bStyle}">${SVG_ICONS.puzzle}</span>`;
+    }
+    if (isAlhan && !p.closed && p.closeAt) {
+      meta.innerHTML += `<span class="a-badge a-rem" style="${bStyle}">⏳ ${fmtCloseDateShort(p.closeAt)}</span>`;
+    }
+
+    card.append(top, meta);
     wrap.appendChild(card);
   });
 }
@@ -3569,6 +3662,7 @@ function actAdminAudit(action, row, card, comment) {
     .then(r => r.json())
     .then(d => {
       if (!d.ok) throw new Error(d.error || 'حدث خطأ');
+      adminPiecesLoaded = false;
       refreshLists().catch(() => {});
     })
     .catch(e => {
@@ -3735,15 +3829,133 @@ const curriculumData = {
 };
 
 let adminCurrState = {};
+let adminCurrCustom = [];
 let adminCurrLoaded = false;
+
+function saveCurrCache() {
+  try {
+    localStorage.setItem('admin_curr_v2_' + currentCohort, JSON.stringify({
+      state: adminCurrState,
+      custom: adminCurrCustom
+    }));
+  } catch (e) {}
+}
+
+function getMergedTermItems(grade, term) {
+  const base = ((curriculumData[grade] && curriculumData[grade][term]) || []).map((title, i) => ({
+    title,
+    order: (i + 1) * 10,
+    customId: null
+  }));
+  const extra = (adminCurrCustom || [])
+    .filter(c => c.year_key === grade && c.section_key === term)
+    .map(c => ({
+      title: c.title,
+      order: Number(c.sort_order) || 0,
+      customId: c.id
+    }));
+  return [...base, ...extra].sort((a, b) => (a.order - b.order) || ((a.customId || 0) - (b.customId || 0)));
+}
+
+function openAddCurrDrawer(grade, term) {
+  let box = $('curr-add-box');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'curr-add-box';
+    box.hidden = true;
+    box.innerHTML = `
+      <div id="curr-add-sub" style="font-weight:800; font-size:13.5px; margin-bottom:10px; opacity:0.85;"></div>
+      <label class="field-lbl" style="display:block; margin-bottom:4px; font-weight:700;">اسم اللحن أو المرد</label>
+      <input type="text" id="curr-add-title" placeholder="اكتب الاسم (أو أضف ق+ع للثنائي)..." style="width:100%; box-sizing:border-box; margin-bottom:12px;">
+      <label class="field-lbl" style="display:block; margin-bottom:4px; font-weight:700;">المكان في القائمة</label>
+      <select id="curr-add-pos" style="width:100%; box-sizing:border-box; margin-bottom:12px; font-weight:700;"></select>
+      <div id="curr-add-err" style="color:#ef4444; font-size:12.5px; font-weight:700; margin-bottom:8px;"></div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" id="btn-curr-add-save" class="send-btn" style="flex:1; margin:0;">إضافة للمنهج</button>
+        <button type="button" id="btn-curr-add-cancel" class="switch-user-btn">إلغاء</button>
+      </div>
+    `;
+    document.body.appendChild(box);
+    $('btn-curr-add-cancel').onclick = () => closeSideDrawer();
+    $('curr-add-title').addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); $('btn-curr-add-save').click(); }
+    });
+  }
+
+  const merged = getMergedTermItems(grade, term);
+  $('curr-add-sub').textContent = `${grade} — ${term}`;
+  $('curr-add-title').value = '';
+  $('curr-add-err').textContent = '';
+
+  const posSel = $('curr-add-pos');
+  posSel.replaceChildren(
+    new Option('في البداية (أول عنصر)', 'START'),
+    ...merged.map((it, idx) => new Option(`بعد: ${it.title}`, String(idx))),
+    new Option('في النهاية (آخر عنصر)', 'END')
+  );
+  posSel.value = 'END';
+
+  $('btn-curr-add-save').onclick = () => {
+    const title = $('curr-add-title').value.trim();
+    if (!title) { $('curr-add-err').textContent = 'اكتب اسم اللحن أو المرد'; $('curr-add-title').focus(); return; }
+
+    const pos = posSel.value;
+    let sortOrder = 10;
+    if (merged.length) {
+      if (pos === 'START') sortOrder = merged[0].order - 10;
+      else if (pos === 'END') sortOrder = merged[merged.length - 1].order + 10;
+      else {
+        const idx = Number(pos);
+        if (idx >= merged.length - 1) sortOrder = merged[merged.length - 1].order + 10;
+        else sortOrder = (merged[idx].order + merged[idx + 1].order) / 2;
+      }
+    }
+
+    const btn = $('btn-curr-add-save');
+    btn.disabled = true;
+    btn.textContent = 'جارٍ الإضافة...';
+    $('curr-add-err').textContent = '';
+
+    fetch(API, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'adminAddCurrItem',
+        pin: adminPinCache,
+        yearKey: grade,
+        sectionKey: term,
+        title,
+        sortOrder
+      })
+    })
+      .then(r => r.json())
+      .then(d => {
+        btn.disabled = false;
+        btn.textContent = 'إضافة للمنهج';
+        if (!d.ok) { $('curr-add-err').textContent = d.error || 'تعذر الإضافة'; return; }
+        adminCurrCustom.push(d.item);
+        saveCurrCache();
+        closeSideDrawer();
+        renderAdminCurriculum();
+      })
+      .catch(() => {
+        btn.disabled = false;
+        btn.textContent = 'إضافة للمنهج';
+        $('curr-add-err').textContent = 'خطأ في الاتصال بالانترنت';
+      });
+  };
+
+  openSideDrawer('إضافة للمنهج', box);
+  $('curr-add-title').focus();
+}
 
 function loadAdminCurriculum() {
   const container = $('admin-curr-container');
   let hadCache = false;
   try {
-    const cached = JSON.parse(localStorage.getItem('admin_curr_v1_' + currentCohort));
-    if (cached && typeof cached === 'object') {
-      adminCurrState = cached;
+    const cached = JSON.parse(localStorage.getItem('admin_curr_v2_' + currentCohort));
+    if (cached && typeof cached === 'object' && cached.state) {
+      adminCurrState = cached.state || {};
+      adminCurrCustom = Array.isArray(cached.custom) ? cached.custom : [];
       hadCache = true;
       renderAdminCurriculum();
     }
@@ -3762,7 +3974,8 @@ function loadAdminCurriculum() {
       }
       adminCurrLoaded = true;
       adminCurrState = d.state || {};
-      try { localStorage.setItem('admin_curr_v1_' + currentCohort, JSON.stringify(adminCurrState)); } catch (e) {}
+      adminCurrCustom = Array.isArray(d.custom) ? d.custom : [];
+      saveCurrCache();
       renderAdminCurriculum();
     })
     .catch(() => {
@@ -3777,7 +3990,7 @@ function toggleCurrItem(key, el, card) {
   el.classList.toggle('done', nextVal);
   if (nextVal) adminCurrState[key] = 1;
   else delete adminCurrState[key];
-  try { localStorage.setItem('admin_curr_v1_' + currentCohort, JSON.stringify(adminCurrState)); } catch (e) {}
+  saveCurrCache();
   updateAdminCurrProgress(card, nextVal ? 1 : -1);
 
   fetch(API, {
@@ -3792,7 +4005,7 @@ function toggleCurrItem(key, el, card) {
       el.classList.toggle('done', !nextVal);
       if (!nextVal) adminCurrState[key] = 1;
       else delete adminCurrState[key];
-      try { localStorage.setItem('admin_curr_v1_' + currentCohort, JSON.stringify(adminCurrState)); } catch (e) {}
+      saveCurrCache();
       updateAdminCurrProgress(card, nextVal ? -1 : 1);
       alert('تعذر حفظ التعديل، تأكد من الإنترنت');
     });
@@ -3815,16 +4028,63 @@ function renderAdminCurriculum() {
 
     const terms = curriculumData[grade];
     for (const term in terms) {
-      if (!terms[term].length) continue;
+      const mergedItems = getMergedTermItems(grade, term);
+      if (!mergedItems.length) continue;
+
       const tTitle = document.createElement('div');
       tTitle.className = 'term-title';
-      tTitle.textContent = term;
+      tTitle.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px;';
+      const tLbl = document.createElement('span');
+      tLbl.textContent = term;
+      const addBtn = document.createElement('button');
+      addBtn.type = 'button';
+      addBtn.className = 'switch-user-btn';
+      addBtn.style.cssText = 'padding:2px 10px; font-size:11.5px;';
+      addBtn.textContent = '+ إضافة';
+      addBtn.onclick = e => {
+        e.stopPropagation();
+        openAddCurrDrawer(grade, term);
+      };
+      tTitle.append(tLbl, addBtn);
       detailsDiv.appendChild(tTitle);
 
       const tItems = document.createElement('div');
       tItems.className = 'term-items';
 
-      terms[term].forEach(item => {
+      mergedItems.forEach(entry => {
+        const item = entry.title;
+        const isCustom = entry.customId !== null;
+        const keyPrefix = isCustom ? `curr_custom_${entry.customId}` : `curr_${grade}_${term}_${item}`;
+
+        const mkDelBtn = () => {
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.textContent = '×';
+          del.setAttribute('aria-label', 'حذف');
+          del.style.cssText = 'background:none; border:none; color:#ef4444; font-size:17px; font-weight:900; line-height:1; padding:0 6px; cursor:pointer; margin-right:auto;';
+          del.onclick = async e => {
+            e.stopPropagation();
+            const ok = await showConfirmModal('حذف من المنهج', `حذف <strong>${item}</strong> من ${grade} (${term})؟`, 'حذف');
+            if (!ok) return;
+            fetch(API, {
+              method: 'POST',
+              body: JSON.stringify({ action: 'adminDeleteCurrItem', pin: adminPinCache, id: entry.customId })
+            })
+              .then(r => r.json())
+              .then(res => {
+                if (!res.ok) { alert(res.error || 'تعذر الحذف'); return; }
+                adminCurrCustom = adminCurrCustom.filter(c => c.id !== entry.customId);
+                delete adminCurrState[`curr_custom_${entry.customId}`];
+                delete adminCurrState[`curr_custom_${entry.customId}_coptic`];
+                delete adminCurrState[`curr_custom_${entry.customId}_arabic`];
+                saveCurrCache();
+                renderAdminCurriculum();
+              })
+              .catch(() => alert('خطأ في الاتصال بالانترنت'));
+          };
+          return del;
+        };
+
         if (item.includes('ق+ع') || item.includes('ق + ع')) {
           totalItems += 2;
           const baseName = item.replace(/ق\s*\+\s*ع/g, '').trim();
@@ -3834,7 +4094,7 @@ function renderAdminCurriculum() {
           const mkBtn = (lbl, suf) => {
             const b = document.createElement('button');
             b.type = 'button'; b.className = 'split-btn'; b.textContent = lbl;
-            const key = `curr_${grade}_${term}_${baseName}_${suf}`;
+            const key = isCustom ? `curr_custom_${entry.customId}_${suf}` : `curr_${grade}_${term}_${baseName}_${suf}`;
             if (adminCurrState[key]) { b.classList.add('done'); doneItems++; }
             b.onclick = e => {
               e.stopPropagation();
@@ -3843,16 +4103,24 @@ function renderAdminCurriculum() {
             return b;
           };
           el.append(mkBtn('ق', 'coptic'), mkBtn('ع', 'arabic'));
+          if (isCustom) el.appendChild(mkDelBtn());
           tItems.appendChild(el);
         } else {
           totalItems += 1;
           const el = document.createElement('div');
-          el.className = 'curr-item'; el.textContent = item;
-          const key = `curr_${grade}_${term}_${item}`;
-          if (adminCurrState[key]) { el.classList.add('done'); doneItems++; }
+          el.className = 'curr-item';
+          if (isCustom) {
+            el.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:6px;';
+            const span = document.createElement('span');
+            span.textContent = item;
+            el.append(span, mkDelBtn());
+          } else {
+            el.textContent = item;
+          }
+          if (adminCurrState[keyPrefix]) { el.classList.add('done'); doneItems++; }
           el.onclick = e => {
             e.stopPropagation();
-            toggleCurrItem(key, el, card);
+            toggleCurrItem(keyPrefix, el, card);
           };
           tItems.appendChild(el);
         }
@@ -3862,12 +4130,13 @@ function renderAdminCurriculum() {
 
     const header = document.createElement('div');
     header.className = 'year-header';
+    const pct = totalItems > 0 ? (doneItems / totalItems) * 100 : 0;
     header.innerHTML = `
       <div class="year-title-row">
         <h3 class="year-title">${grade}</h3>
         <span class="year-fraction">${doneItems} / ${totalItems}</span>
       </div>
-      <div class="curr-prog-bg"><div class="curr-prog-fill" style="width:${(doneItems / totalItems) * 100}%"></div></div>
+      <div class="curr-prog-bg"><div class="curr-prog-fill" style="width:${pct}%"></div></div>
     `;
     header.onclick = () => card.classList.toggle('expanded');
     card.dataset.done = doneItems;
@@ -3882,7 +4151,7 @@ function updateAdminCurrProgress(card, change) {
   const total = Number(card.dataset.total);
   card.dataset.done = done;
   card.querySelector('.year-fraction').textContent = `${done} / ${total}`;
-  card.querySelector('.curr-prog-fill').style.width = `${(done / total) * 100}%`;
+  card.querySelector('.curr-prog-fill').style.width = `${total > 0 ? (done / total) * 100 : 0}%`;
 }
 
 /* --- Admin Add Student --- */
