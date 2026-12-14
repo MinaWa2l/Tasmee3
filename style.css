@@ -1789,29 +1789,31 @@ button.is-loading {
   position: fixed !important;
   left: 10px !important;
   right: 10px !important;
-  bottom: 14px !important;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px)) !important;
   transform: none !important;
   width: auto !important;
   max-width: none !important;
   border-radius: 999px !important;
   display: grid !important;
   grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
-  align-items: center !important;
-  gap: 2px !important;
-  padding: 6px 8px !important;
+  align-items: stretch !important;
+  gap: 4px !important;
+  padding: 8px 8px !important;
+  min-height: 68px !important;
   box-sizing: border-box !important;
 }
 
 .ios-bottom-bar#admin-bottom-bar .tab-item {
-  width: 100% !important;
+  box-sizing: border-box !important;
+  width: auto !important;
   min-width: 0 !important;
-  padding: 7px 4px !important;
+  padding: 10px 2px !important;
   border-radius: 999px !important;
   display: flex !important;
   flex-direction: column !important;
   align-items: center !important;
   justify-content: center !important;
-  gap: 2px !important;
+  gap: 4px !important;
   transform: none !important;
 }
 
@@ -1823,12 +1825,13 @@ button.is-loading {
 }
 
 .ios-bottom-bar#admin-bottom-bar .tab-item span {
+  max-width: 100% !important;
   font-size: 10.5px !important;
   font-weight: 800 !important;
   line-height: 1.15 !important;
   white-space: nowrap !important;
-  overflow: visible !important;
-  text-overflow: clip !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
 }
 
 .ios-bottom-bar#admin-bottom-bar .tab-item.active {
