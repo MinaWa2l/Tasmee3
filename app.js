@@ -4065,18 +4065,32 @@ function showSystemNotification(title, body, tag) {
 function announceStatusChanges(name, changes) {
   if (!changes.length) return;
 
-  const unread = getUnread(name);
-  changes.forEach(it => unread.push({
-    status: it.status,
-    category: it.category,
-    piece: it.piece,
-    comment: it.comment || ''
-  }));
-  setUnread(name, unread);
+  const existing = getUnread(name);
+  const seenSig = new Set(
+    existing.map(x => [x.status || '', x.category || '', x.piece || '', x.comment || ''].join('||'))
+  );
+
+  const uniqueNew = [];
+  changes.forEach(it => {
+    const sig = [it.status || '', it.category || '', it.piece || '', it.comment || ''].join('||');
+    if (!seenSig.has(sig)) {
+      seenSig.add(sig);
+      uniqueNew.push({
+        status: it.status,
+        category: it.category,
+        piece: it.piece,
+        comment: it.comment || '',
+        seen: false
+      });
+    }
+  });
+
+  if (!uniqueNew.length) return;
+  setUnread(name, [...existing, ...uniqueNew]);
 
   let title, body, ok;
-  if (changes.length === 1) {
-    const it = changes[0];
+  if (uniqueNew.length === 1) {
+    const it = uniqueNew[0];
     const approved = it.status === 'Approved';
     const isChal = it.category === 'تحدي المردات';
     const isDuel = it.category === 'مواجهة 1 ضد 1';
@@ -4086,10 +4100,10 @@ function announceStatusChanges(name, changes) {
       : (isChal ? 'محاولة التحدي لم تنجح' : (isDuel ? 'لم يحالفك الفوز في المواجهة' : 'تسميعك يحتاج إعادة'));
     body = it.piece + (it.comment ? ' — ' + it.comment : '');
   } else {
-    const a = changes.filter(c => c.status === 'Approved').length;
-    const r = changes.length - a;
+    const a = uniqueNew.filter(c => c.status === 'Approved').length;
+    const r = uniqueNew.length - a;
     ok = r === 0;
-    title = 'تمت مراجعة ' + changes.length + ' تسجيلات';
+    title = 'تمت مراجعة ' + uniqueNew.length + ' تسجيلات';
     body = [a ? a + ' مقبول' : '', r ? r + ' يحتاج إعادة' : ''].filter(Boolean).join(' • ');
   }
 
@@ -4106,16 +4120,19 @@ function checkStatusChanges(name, history) {
   let seen = null;
   try { seen = JSON.parse(localStorage.getItem(storeKey)); } catch (e) {}
 
-  const now = {};
+  // Merge with previous seen map so items outside the top-80 slice aren't forgotten
+  const merged = Object.assign({}, seen || {});
   const changes = [];
+
   history.forEach(it => {
-    const k = [it.time, it.category, it.piece].join('|');
-    now[k] = it.status;
-    // seen === null means first time on this device: just record, don't notify
-    if (seen && FINAL_STATUS[it.status] && seen[k] !== it.status) changes.push(it);
+    const k = [it.category || '', it.piece || '', it.comment || ''].join('|');
+    if (seen && FINAL_STATUS[it.status] && merged[k] !== it.status) {
+      changes.push(it);
+    }
+    if (it.status) merged[k] = it.status;
   });
 
-  try { localStorage.setItem(storeKey, JSON.stringify(now)); } catch (e) {}
+  try { localStorage.setItem(storeKey, JSON.stringify(merged)); } catch (e) {}
   announceStatusChanges(name, changes);
   renderStatusUpdates(name);
   return changes.length;

@@ -1781,7 +1781,11 @@ button.is-loading {
   min-width: 0;
 }
 
-.ios-bottom-bar#admin-bottom-bar {
+.ios-bottom-bar#admin-bottom-bar[hidden] {
+  display: none !important;
+}
+
+.ios-bottom-bar#admin-bottom-bar:not([hidden]) {
   position: fixed !important;
   left: 8px !important;
   right: 8px !important;
