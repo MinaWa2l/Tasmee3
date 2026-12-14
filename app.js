@@ -6,8 +6,8 @@ const $ = id => document.getElementById(id);
 $('ver').textContent = VERSION;
 
 let COHORTS_LIST = [
-  { key: '2024S', label: 'تالتة 1' },
-  { key: '2021S', label: 'سادسة' }
+  { key: '2024S', label: '2024S' },
+  { key: '2021S', label: '2021S' }
 ];
 let currentCohort = '2024S';
 try {
