@@ -2171,8 +2171,11 @@ $('btn-toggle-season').onclick = () => {
 function showAdminStudentsSubView(view) {
   $('admin-list-view').hidden = (view !== 'list');
   $('admin-detail-view').hidden = (view !== 'detail');
-  $('admin-att-dates-view').hidden = (view !== 'attDates');
-  $('admin-att-day-view').hidden = (view !== 'attDay');
+}
+
+function showAdminAttSubView(view) {
+  $('admin-att-dates-view').hidden = (view !== 'dates');
+  $('admin-att-day-view').hidden = (view !== 'day');
 }
 
 function getChallengeStatusBadge(s) {
@@ -2448,12 +2451,17 @@ let adminAttDatesCache = [];
 let adminAttCurrentDay = null;
 let adminAttDayStudents = [];
 
-$('btn-open-att-mgr').onclick = () => {
-  showAdminStudentsSubView('attDates');
+if ($('btn-open-att-mgr')) {
+  $('btn-open-att-mgr').onclick = () => {
+    switchAdminTab('att');
+    setAdminAttMode('dates');
+  };
+}
+$('btn-att-dates-refresh').onclick = () => loadAdminAttDates();
+$('btn-att-back-dates').onclick = () => {
+  showAdminAttSubView('dates');
   loadAdminAttDates();
 };
-$('btn-att-back-students').onclick = () => { showAdminStudentsSubView('list'); };
-$('btn-att-dates-refresh').onclick = () => loadAdminAttDates();
 $('btn-open-add-att-date').onclick = () => {
   const box = $('admin-add-att-date-box');
   box.hidden = !box.hidden;
@@ -2499,10 +2507,7 @@ $('btn-save-add-att-date').onclick = () => {
       $('add-att-date-msg').textContent = 'خطأ في الاتصال بالانترنت';
     });
 };
-$('btn-att-back-dates').onclick = () => {
-  showAdminStudentsSubView('attDates');
-  loadAdminAttDates();
-};
+
 
 function loadAdminAttDates() {
   const wrap = $('admin-att-dates-list');
@@ -2545,7 +2550,7 @@ function renderAdminAttDates() {
 
 function openAdminAttDay(dayObj) {
   adminAttCurrentDay = dayObj;
-  showAdminStudentsSubView('attDay');
+  showAdminAttSubView('day');
   $('att-day-title').textContent = dayObj.date;
   $('att-day-search').value = '';
   const wrap = $('admin-att-day-list');
@@ -2681,6 +2686,344 @@ function renderAdminAttDay() {
 
   wrap.appendChild(grid);
 }
+
+/* --- Enclosed Admin QR Scanner --- */
+let qrItems = [];
+let qrStream = null, qrRunning = false, qrTrack = null, qrTorchOn = false, qrUseFront = false;
+let qrDetector = null, qrCodeGoneTimer = null;
+let qrLastAddedText = '', qrLastAddedTime = 0, qrLastErrorText = '';
+let qrSyncing = false;
+const qrCanvas = document.createElement('canvas');
+const qrCtx = qrCanvas.getContext('2d', { willReadFrequently: true });
+
+try { if ('BarcodeDetector' in window) qrDetector = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) {}
+
+function qrStorageKey() { return 'qr_list_v2_' + currentCohort; }
+function qrQueueKey() { return 'qr_queue_v2_' + currentCohort; }
+
+function loadQrItems() {
+  try { qrItems = JSON.parse(localStorage.getItem(qrStorageKey()) || '[]'); } catch (e) { qrItems = []; }
+  if (!Array.isArray(qrItems)) qrItems = [];
+  const cutoff = Date.now() - 24 * 3600 * 1000;
+  const before = qrItems.length;
+  qrItems = qrItems.filter(it => !((it.bc === 'ok' || it.bc === 'already') && it.t && it.t < cutoff));
+  if (qrItems.length !== before) saveQrItems();
+}
+
+function saveQrItems() {
+  try { localStorage.setItem(qrStorageKey(), JSON.stringify(qrItems)); } catch (e) {}
+}
+
+function setQrStatus(msg, isErr = false) {
+  const el = $('qr-status');
+  if (!el) return;
+  el.textContent = msg || '';
+  el.className = 'qr-status' + (isErr ? ' err' : '');
+}
+
+function renderQrList() {
+  loadQrItems();
+  $('qr-count').textContent = qrItems.length;
+  $('qr-overlay-count').textContent = qrItems.length;
+  const list = $('qr-list');
+  list.replaceChildren();
+  if (!qrItems.length) {
+    const empty = document.createElement('div');
+    empty.style.cssText = 'text-align:center; opacity:0.65; font-size:13px; font-weight:700; padding:14px 0;';
+    empty.textContent = 'لا يوجد مسح بعد في هذه الدفعة.';
+    list.appendChild(empty);
+    return;
+  }
+  qrItems.forEach((it, idx) => {
+    const row = document.createElement('div');
+    row.className = 'qr-log-item';
+    const info = document.createElement('div');
+    info.style.cssText = 'flex:1; min-width:0; overflow-wrap:anywhere; font-weight:700;';
+    info.textContent = it.text;
+    if (it.b) {
+      const b = document.createElement('span');
+      b.className = 'qr-sync-badge ' + (it.bc || '');
+      b.textContent = it.b;
+      info.appendChild(b);
+    }
+    const tm = document.createElement('div');
+    tm.style.cssText = 'font-size:11.5px; opacity:0.7; margin-top:2px;';
+    tm.textContent = new Date(it.t).toLocaleTimeString('ar-EG') + (it.m ? ' (يدوي)' : '');
+    info.appendChild(tm);
+
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'switch-user-btn';
+    del.style.color = '#ef4444';
+    del.textContent = 'حذف';
+    del.onclick = () => {
+      qrItems.splice(idx, 1);
+      saveQrItems();
+      renderQrList();
+    };
+    row.append(info, del);
+    list.appendChild(row);
+  });
+}
+
+function setQrItemStatus(text, badgeText, cls) {
+  loadQrItems();
+  const it = qrItems.find(x => x.text === text);
+  if (it) { it.b = badgeText; it.bc = cls || ''; saveQrItems(); renderQrList(); }
+}
+
+function playQrBeep(isErr) {
+  try {
+    initAudio();
+    const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.type = isErr ? 'sawtooth' : 'sine';
+    osc.frequency.setValueAtTime(isErr ? 300 : 1500, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + (isErr ? 0.3 : 0.1));
+    osc.start(); osc.stop(audioCtx.currentTime + (isErr ? 0.3 : 0.1));
+  } catch (e) {}
+}
+
+async function flushQrQueue() {
+  if (qrSyncing) return;
+  let q = [];
+  try { q = JSON.parse(localStorage.getItem(qrQueueKey()) || '[]'); } catch (e) {}
+  if (!q.length) return;
+  qrSyncing = true;
+  try {
+    while (q.length > 0) {
+      const item = q[0];
+      const res = await fetch(API + '?' + new URLSearchParams(item)).then(r => r.json());
+      const val = item.name || item.code;
+      if (res && res.ok && res.already) setQrItemStatus(val, '✔ (مسجل مسبقاً)', 'already');
+      else if (res && res.ok) setQrItemStatus(val, '✔', 'ok');
+      else setQrItemStatus(val, '✖ (' + ((res && res.error) || 'فشل') + ')', 'err');
+      q.shift();
+      try { localStorage.setItem(qrQueueKey(), JSON.stringify(q)); } catch (e) {}
+    }
+  } catch (e) {
+  } finally {
+    qrSyncing = false;
+  }
+}
+window.addEventListener('online', flushQrQueue);
+
+async function submitQrAttendance(text, manual, isForgot) {
+  const session = $('qr-session-select').value;
+  setQrItemStatus(text, '⌛', 'syncing');
+  const params = {
+  action: 'qrMark',
+  pin: adminPinCache,
+  cohort: currentCohort,
+  session,
+  forgotCard: manual && isForgot ? 'true' : 'false'
+};
+  if (manual) params.name = text;
+  else params.code = text;
+
+  try {
+    const r = await fetch(API + '?' + new URLSearchParams(params)).then(res => res.json());
+    if (r.ok && r.already) {
+      setQrItemStatus(text, '✔ (مسجل مسبقاً)', 'already');
+      const cam = $('qr-cam');
+      cam.classList.remove('flash-err'); void cam.offsetWidth; cam.classList.add('flash-err');
+      setTimeout(() => cam.classList.remove('flash-err'), 400);
+    } else if (r.ok) {
+      setQrItemStatus(text, '✔', 'ok');
+    } else {
+      setQrItemStatus(text, '✖', 'err');
+      setQrStatus(r.error || 'تعذر التسجيل', true);
+    }
+  } catch (e) {
+    let q = [];
+    try { q = JSON.parse(localStorage.getItem(qrQueueKey()) || '[]'); } catch (_) {}
+    q.push(params);
+    try { localStorage.setItem(qrQueueKey(), JSON.stringify(q)); } catch (_) {}
+    setQrItemStatus(text, '☁ (غير متصل)', 'syncing');
+  }
+}
+
+function addQrEntry(rawText, manual = false) {
+  const text = String(rawText || '').replace(/\s+/g, ' ').trim();
+  if (!text) return;
+  loadQrItems();
+  const now = Date.now();
+  const isForgot = $('qr-forgot').checked;
+  const cam = $('qr-cam');
+
+  if (qrItems.some(it => it.text === text)) {
+    if (manual) {
+      setQrStatus('موجود بالفعل في القائمة: ' + text, true);
+      cam.classList.remove('hold-err', 'flash-err'); void cam.offsetWidth; cam.classList.add('flash-err');
+      setTimeout(() => cam.classList.remove('flash-err'), 400);
+      playQrBeep(true);
+    } else {
+      if (text === qrLastAddedText && now - qrLastAddedTime < 5000) { qrLastErrorText = text; return; }
+      cam.classList.add('hold-err');
+      if (text !== qrLastErrorText) {
+        setQrStatus('موجود بالفعل: ' + text, true);
+        playQrBeep(true);
+        if (navigator.vibrate) navigator.vibrate([100, 50, 100]);
+      }
+    }
+    qrLastErrorText = text;
+    return;
+  }
+
+  qrLastAddedText = text;
+  qrLastAddedTime = now;
+  qrLastErrorText = text;
+
+  const entry = { text, t: now };
+  if (manual) entry.m = 1;
+  qrItems.unshift(entry);
+  saveQrItems();
+  renderQrList();
+  playQrBeep(false);
+  if (navigator.vibrate) navigator.vibrate(60);
+
+  cam.classList.remove('hold-err');
+  cam.classList.add('flash');
+  setTimeout(() => cam.classList.remove('flash'), 400);
+  setQrStatus('تمت الإضافة: ' + text, false);
+
+  submitQrAttendance(text, manual, isForgot);
+}
+
+async function qrTick() {
+  if (!qrRunning) return;
+  const video = $('qr-video');
+  if (video.readyState === 2 || video.readyState === 4) {
+    try {
+      let text = null;
+      if (qrDetector) {
+        const res = await qrDetector.detect(video);
+        if (res && res.length) text = res[0].rawValue;
+      } else if (window.jsQR) {
+        const w = video.videoWidth, h = video.videoHeight, s = Math.min(1, 640 / Math.max(w, h));
+        qrCanvas.width = Math.round(w * s);
+        qrCanvas.height = Math.round(h * s);
+        qrCtx.drawImage(video, 0, 0, qrCanvas.width, qrCanvas.height);
+        const d = qrCtx.getImageData(0, 0, qrCanvas.width, qrCanvas.height);
+        const r = jsQR(d.data, d.width, d.height, { inversionAttempts: 'dontInvert' });
+        if (r && r.data) text = r.data;
+      }
+      if (text) {
+        clearTimeout(qrCodeGoneTimer);
+        addQrEntry(text, false);
+        qrCodeGoneTimer = setTimeout(() => {
+          $('qr-cam').classList.remove('hold-err');
+          qrLastErrorText = '';
+        }, 600);
+      }
+    } catch (e) {}
+  }
+  setTimeout(() => { if (qrRunning) requestAnimationFrame(qrTick); }, 120);
+}
+
+async function startQrScanner() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    setQrStatus('الكاميرا غير مدعومة على هذا المتصفح.', true);
+    return;
+  }
+  try {
+    const constraints = qrUseFront
+      ? { video: { facingMode: 'user' }, audio: false }
+      : { video: { facingMode: { ideal: 'environment' } }, audio: false };
+    qrStream = await navigator.mediaDevices.getUserMedia(constraints);
+    qrTrack = qrStream.getVideoTracks()[0];
+    $('qr-video').srcObject = qrStream;
+    await $('qr-video').play();
+
+    qrRunning = true;
+    $('qr-cam').classList.add('on');
+    $('qr-toggle').textContent = 'إيقاف الكاميرا';
+    $('qr-flip').hidden = false;
+    setQrStatus('جارٍ المسح...');
+    const caps = (qrTrack.getCapabilities && qrTrack.getCapabilities()) || {};
+    $('qr-torch').hidden = !caps.torch;
+    qrTick();
+  } catch (e) {
+    setQrStatus('تم رفض إذن الكاميرا أو الكاميرا مشغولة.', true);
+  }
+}
+
+function stopQrScanner() {
+  qrRunning = false;
+  qrTorchOn = false;
+  if ($('qr-torch')) { $('qr-torch').hidden = true; $('qr-torch').classList.remove('primary'); }
+  if ($('qr-flip')) $('qr-flip').hidden = true;
+  if (qrStream) { qrStream.getTracks().forEach(t => t.stop()); qrStream = null; }
+  qrTrack = null;
+  if ($('qr-video')) $('qr-video').srcObject = null;
+  if ($('qr-cam')) $('qr-cam').classList.remove('on');
+  if ($('qr-toggle')) $('qr-toggle').textContent = 'تشغيل الكاميرا';
+  setQrStatus('');
+}
+
+function setAdminAttMode(mode) {
+  document.querySelectorAll('#admin-att-mode-switch .cat-btn').forEach(b => b.classList.toggle('active', b.dataset.attmode === mode));
+  $('admin-att-qr-wrap').hidden = (mode !== 'qr');
+  $('admin-att-dates-wrap').hidden = (mode !== 'dates');
+  if (mode === 'qr') {
+    renderQrList();
+  } else {
+    stopQrScanner();
+    showAdminAttSubView('dates');
+    loadAdminAttDates();
+  }
+}
+
+document.querySelectorAll('#admin-att-mode-switch .cat-btn').forEach(btn => {
+  btn.onclick = () => setAdminAttMode(btn.dataset.attmode);
+});
+
+$('qr-session-select').onchange = () => {
+  $('qr-overlay-session').textContent = $('qr-session-select').value;
+};
+$('qr-toggle').onclick = () => { qrRunning ? stopQrScanner() : startQrScanner(); };
+$('qr-flip').onclick = () => { qrUseFront = !qrUseFront; if (qrRunning) { stopQrScanner(); startQrScanner(); } };
+$('qr-torch').onclick = async () => {
+  if (!qrTrack) return;
+  try {
+    qrTorchOn = !qrTorchOn;
+    await qrTrack.applyConstraints({ advanced: [{ torch: qrTorchOn }] });
+    $('qr-torch').style.background = qrTorchOn ? 'var(--accent-bright)' : '';
+    $('qr-torch').style.color = qrTorchOn ? '#fff' : '';
+  } catch (e) {
+    qrTorchOn = false;
+    setQrStatus('الفلاش غير مدعوم على هذه العدسة.', true);
+  }
+};
+
+function handleQrManualAdd() {
+  const val = $('qr-manual').value.trim();
+  if (!val) { setQrStatus('اكتب اسم الشماس أولاً.', true); $('qr-manual').focus(); return; }
+  const before = qrItems.length;
+  addQrEntry(val, true);
+  if (qrItems.length > before) $('qr-manual').value = '';
+  $('qr-manual').focus();
+}
+$('qr-add-manual').onclick = handleQrManualAdd;
+$('qr-manual').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); handleQrManualAdd(); } });
+
+$('qr-copy-all').onclick = async () => {
+  if (!qrItems.length) { setQrStatus('القائمة فارغة.', true); return; }
+  const txt = qrItems.slice().reverse().map(i => i.text).join('\n');
+  try { await navigator.clipboard.writeText(txt); setQrStatus('تم نسخ ' + qrItems.length + ' اسم.'); }
+  catch (e) { setQrStatus('تعذر النسخ.', true); }
+};
+
+$('qr-clear').onclick = async () => {
+  if (!qrItems.length) return;
+  const ok = await showConfirmModal('مسح القائمة', `مسح جميع الأسماء المسجلة (${qrItems.length}) من الشاشة؟`, 'مسح');
+  if (!ok) return;
+  qrItems = [];
+  saveQrItems();
+  renderQrList();
+  setQrStatus('تم مسح القائمة.');
+};
 
 /* --- Admin Pieces Manager (ألحان / مردات) --- */
 let adminPiecesData = { 'ألحان': [], 'مردات': [] };
@@ -2976,13 +3319,16 @@ function renderAdminPieces() {
 /* --- Admin Tabs, Audit, Change Password & Curriculum (Synced) --- */
 function switchAdminTab(tab) {
   closeSideDrawer();
+  if (tab !== 'att' && typeof stopQrScanner === 'function') stopQrScanner();
   $('admin-tab-audit').hidden = (tab !== 'audit');
   $('admin-tab-students').hidden = (tab !== 'students');
+  $('admin-tab-att').hidden = (tab !== 'att');
   $('admin-tab-pieces').hidden = (tab !== 'pieces');
   $('admin-tab-curr').hidden = (tab !== 'curr');
   document.querySelectorAll('#admin-bottom-bar .tab-item').forEach(el => {
     el.classList.toggle('active', el.dataset.atab === tab);
   });
+  if (tab === 'att' && typeof renderQrList === 'function') renderQrList();
   if (tab === 'pieces' && !adminPiecesLoaded) loadAdminPieces();
   if (tab === 'curr' && !adminCurrLoaded) loadAdminCurriculum();
 }
