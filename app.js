@@ -1978,7 +1978,18 @@ function saveAdminCache(adminName) {
   } catch (e) {}
 }
 
-
+function applyCohortsList(list) {
+  if (!Array.isArray(list) || !list.length) return;
+  COHORTS_LIST = list;
+  try { localStorage.setItem('cohorts_list_v1', JSON.stringify(list)); } catch (e) {}
+  ['cohort-select', 'admin-cohort-select'].forEach(id => {
+    const sel = $(id);
+    if (!sel) return;
+    sel.replaceChildren(...list.map(c => new Option(c.label, c.key)));
+    if (list.some(c => c.key === currentCohort)) sel.value = currentCohort;
+  });
+  syncCustomSelect('admin-cohort-select');
+}
 
 function applyAdminBundle(d, switchTabDefault = false) {
   if (d.cohorts && d.cohorts.length) applyCohortsList(d.cohorts);
@@ -5238,18 +5249,7 @@ function setCohortUI(key) {
 
 setCohortUI(currentCohort);
 
-function applyCohortsList(list) {
-  if (!Array.isArray(list) || !list.length) return;
-  COHORTS_LIST = list;
-  try { localStorage.setItem('cohorts_list_v1', JSON.stringify(list)); } catch (e) {}
-  ['cohort-select', 'admin-cohort-select'].forEach(id => {
-    const sel = $(id);
-    if (!sel) return;
-    sel.replaceChildren(...list.map(c => new Option(c.label, c.key)));
-    if (list.some(c => c.key === currentCohort)) sel.value = currentCohort;
-  });
-  syncCustomSelect('admin-cohort-select');
-}
+
 
 function loadSuperManager() {
   fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminGetSuper', pin: adminPinCache }) })

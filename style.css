@@ -1780,3 +1780,45 @@ button.is-loading {
   flex: 1;
   min-width: 0;
 }
+
+#admin-bottom-bar {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  align-items: center !important;
+  gap: 2px !important;
+  padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
+}
+
+#admin-bottom-bar .tab-item {
+  min-width: 0 !important;
+  width: 100% !important;
+  padding: 6px 2px !important;
+  border-radius: 14px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  transform: none !important;
+}
+
+#admin-bottom-bar .tab-item svg {
+  width: 20px !important;
+  height: 20px !important;
+  flex-shrink: 0 !important;
+}
+
+#admin-bottom-bar .tab-item span {
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  line-height: 1.2 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  max-width: 100% !important;
+}
+
+#admin-bottom-bar .tab-item.active {
+  transform: none !important;
+  box-shadow: none !important;
+}
