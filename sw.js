@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tasmee3-v40'; // Update this number on every new deployment
+const CACHE_NAME = 'tasmee3-v41'; // Update this number on every new deployment
 const JSQR_URL = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
 
 const ASSETS = [
