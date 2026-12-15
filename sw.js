@@ -1,4 +1,6 @@
-const CACHE_NAME = 'tasmee3-v35'; // Update this number on every new deployment
+const CACHE_NAME = 'tasmee3-v36'; // Update this number on every new deployment
+const JSQR_URL = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
+
 const ASSETS = [
   './',
   './index.html',
@@ -6,6 +8,7 @@ const ASSETS = [
   './app.js',
   './melody.js',
   './pull-refresh.js',
+  './xmas-la7n.js',
   './deacon.webp',
   './deacon-depth.png',
   './logo_hifz_192app.png',
@@ -15,7 +18,11 @@ const ASSETS = [
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then(async cache => {
+      await cache.addAll(ASSETS);
+      // Cache jsQR separately so an external CDN hiccup never blocks SW install
+      await cache.add(JSQR_URL).catch(() => {});
+    })
   );
 });
 
@@ -29,11 +36,24 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   const req = event.request;
+  if (req.method !== 'GET') return;
 
-  // Skip non-GET requests and external API calls (Apps Script, QR, CDN)
-  if (req.method !== 'GET' || !req.url.startsWith(self.location.origin)) {
+  // Serve jsQR from cache first (pinned version, never changes)
+  if (req.url === JSQR_URL) {
+    event.respondWith(
+      caches.match(req).then(cached => cached || fetch(req).then(res => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then(c => c.put(req, copy));
+        }
+        return res;
+      }))
+    );
     return;
   }
+
+  // Skip other external requests (Worker API, Google Fonts, etc.)
+  if (!req.url.startsWith(self.location.origin)) return;
 
   // Network-first: always get the latest version when online, fallback to cache offline
   event.respondWith(
@@ -45,7 +65,7 @@ self.addEventListener('fetch', event => {
         }
         return res;
       })
-      .catch(() => caches.match(req))
+      .catch(() => caches.match(req).then(r => r || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)))
   );
 });
 

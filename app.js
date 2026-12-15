@@ -1,6 +1,6 @@
 const API = 'https://tasmee3-api.minawa2l.workers.dev';
 const MAX_SECONDS = 180;
-const VERSION = 'v5.0';
+const VERSION = 'v5.1';
 
 const $ = id => document.getElementById(id);
 $('ver').textContent = VERSION;
@@ -1964,6 +1964,8 @@ let adminCompletedNames = [];
 let adminSortBy = 'name';
 let adminAuditSortBy = 'time';
 let adminCurrentStudent = '';
+const ATT_QUEUE_KEY = 'admin_att_queue_v1';
+let attQueueSyncing = false;
 
 let adminTgLinked = false;
 
@@ -2072,6 +2074,7 @@ function applyAdminBundle(d, switchTabDefault = false) {
   renderAdminList();
   renderAdminAudit();
   renderAdminDone(adminCompletedNames);
+  updateAdminOfflineBar();
 
   if (switchTabDefault) {
     showAdminStudentsSubView('list');
@@ -2140,6 +2143,8 @@ function loginAsAdmin(pin, isAuto = false) {
       applyAdminBundle(d, !shownFromCache);
       loadAdminDuels();
       saveAdminCache(d.adminName);
+      if (navigator.onLine) { flushQrQueue(); flushAttQueue(); }
+      
     })
     .catch(() => {
       if (!isAuto) {
@@ -2176,13 +2181,7 @@ document.querySelectorAll('.btn-admin-exit-all').forEach(btn => {
   };
 });
 
-try {
-  const savedAdminPin = localStorage.getItem('saved_admin_pin');
-  if (savedAdminPin) {
-    $('login-screen').hidden = true;
-    loginAsAdmin(savedAdminPin, true);
-  }
-} catch (e) {}
+
 
 /* --- Secret-Code Seasonal Theme Controls (Global) --- */
 $('btn-open-admin-season').onclick = () => {
@@ -2642,6 +2641,90 @@ $('ad-hist-list').addEventListener('click', e => {
   sharedAudio.onended = () => { btn.innerHTML = iconPlay; };
 });
 
+
+function getAttQueue() {
+  try { return JSON.parse(localStorage.getItem(ATT_QUEUE_KEY) || '[]'); } catch (e) { return []; }
+}
+function saveAttQueue(q) {
+  try { localStorage.setItem(ATT_QUEUE_KEY, JSON.stringify(q)); } catch (e) {}
+  updateAdminOfflineBar();
+}
+function queueAttCell(cohortKey, row, col, val) {
+  const q = getAttQueue();
+  const idx = q.findIndex(x => x.cohort === cohortKey && x.row === row && x.col === col);
+  const entry = { cohort: cohortKey, row, col, val };
+  if (idx > -1) q[idx] = entry;
+  else q.push(entry);
+  saveAttQueue(q);
+}
+
+function getPendingOfflineCount() {
+  let qrCount = 0;
+  try { qrCount = JSON.parse(localStorage.getItem(qrQueueKey()) || '[]').length; } catch (e) {}
+  return qrCount + getAttQueue().length;
+}
+
+function updateAdminOfflineBar() {
+  const bar = $('admin-offline-bar');
+  if (!bar) return;
+  const offline = !navigator.onLine;
+  const pending = getPendingOfflineCount();
+  bar.hidden = !offline && pending === 0;
+  if (bar.hidden) return;
+
+  if (offline) {
+    $('admin-offline-txt').textContent = pending > 0
+      ? `📡 أوفلاين — ${pending} تعديل حضور بانتظار الإنترنت`
+      : '📡 وضع الأوفلاين — الحضور والشمامسة يعملون محلياً';
+    $('btn-admin-sync-now').hidden = true;
+  } else {
+    $('admin-offline-txt').textContent = `☁️ يوجد ${pending} تعديل حضور بانتظار المزامنة`;
+    $('btn-admin-sync-now').hidden = false;
+  }
+}
+
+async function flushAttQueue() {
+  if (attQueueSyncing || !navigator.onLine || !adminPinCache) return;
+  const q = getAttQueue();
+  if (!q.length) return;
+  attQueueSyncing = true;
+  try {
+    while (q.length > 0) {
+      const item = q[0];
+      const res = await fetch(API, {
+        method: 'POST',
+        body: JSON.stringify({
+          action: 'adminSetAttCell',
+          pin: adminPinCache,
+          cohort: item.cohort,
+          row: item.row,
+          col: item.col,
+          val: item.val
+        })
+      }).then(r => r.json());
+      if (!res || !res.ok) break;
+      q.shift();
+      saveAttQueue(q);
+    }
+  } catch (e) {
+  } finally {
+    attQueueSyncing = false;
+    updateAdminOfflineBar();
+  }
+}
+
+if ($('btn-admin-sync-now')) {
+  $('btn-admin-sync-now').onclick = () => {
+    flushQrQueue();
+    flushAttQueue();
+  };
+}
+window.addEventListener('offline', updateAdminOfflineBar);
+window.addEventListener('online', () => {
+  updateAdminOfflineBar();
+  flushQrQueue();
+  flushAttQueue();
+});
 /* --- Admin Manual Attendance Editor --- */
 let adminAttDatesCache = [];
 let adminAttCurrentDay = null;
@@ -2707,15 +2790,34 @@ $('btn-save-add-att-date').onclick = () => {
 
 function loadAdminAttDates() {
   const wrap = $('admin-att-dates-list');
-  wrap.innerHTML = '<div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div>';
+  const cacheKey = 'admin_att_dates_' + currentCohort;
+  let hadCache = false;
+  try {
+    const cached = JSON.parse(localStorage.getItem(cacheKey));
+    if (Array.isArray(cached) && cached.length) {
+      adminAttDatesCache = cached;
+      hadCache = true;
+      renderAdminAttDates();
+    }
+  } catch (e) {}
+
+  if (!navigator.onLine) {
+    if (!hadCache) wrap.textContent = '📡 لا توجد تواريخ محفوظة للأوفلاين بعد';
+    return;
+  }
+  if (!hadCache) {
+    wrap.innerHTML = '<div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div>';
+  }
+
   fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminGetAttDates', pin: adminPinCache }) })
     .then(r => r.json())
     .then(d => {
-      if (!d.ok) { wrap.textContent = d.error || 'تعذر التحميل'; return; }
+      if (!d.ok) { if (!hadCache) wrap.textContent = d.error || 'تعذر التحميل'; return; }
       adminAttDatesCache = d.dates || [];
+      try { localStorage.setItem(cacheKey, JSON.stringify(adminAttDatesCache)); } catch (e) {}
       renderAdminAttDates();
     })
-    .catch(() => { wrap.textContent = 'خطأ في الاتصال بالانترنت'; });
+    .catch(() => { if (!hadCache) wrap.textContent = 'خطأ في الاتصال بالانترنت'; });
 }
 
 function renderAdminAttDates() {
@@ -2780,7 +2882,25 @@ function openAdminAttDay(dayObj) {
   $('att-day-title').textContent = dayObj.date;
   $('att-day-search').value = '';
   const wrap = $('admin-att-day-list');
-  wrap.innerHTML = '<div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div>';
+  const dayCacheKey = 'admin_att_day_' + currentCohort + '_' + dayObj.date;
+
+  let hadCache = false;
+  try {
+    const cached = JSON.parse(localStorage.getItem(dayCacheKey));
+    if (Array.isArray(cached)) {
+      adminAttDayStudents = cached;
+      hadCache = true;
+      renderAdminAttDay();
+    }
+  } catch (e) {}
+
+  if (!navigator.onLine) {
+    if (!hadCache) wrap.textContent = '📡 افتح هذا التاريخ مرة واحدة بالإنترنت لحفظه للأوفلاين';
+    return;
+  }
+  if (!hadCache) {
+    wrap.innerHTML = '<div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div>';
+  }
 
   fetch(API, {
     method: 'POST',
@@ -2795,11 +2915,25 @@ function openAdminAttDay(dayObj) {
   })
     .then(r => r.json())
     .then(d => {
-      if (!d.ok) { wrap.textContent = d.error || 'تعذر التحميل'; return; }
+      if (!d.ok) { if (!hadCache) wrap.textContent = d.error || 'تعذر التحميل'; return; }
       adminAttDayStudents = d.students || [];
+      // Re-apply any unsynced local toggles on top of server data
+      const colKeyMap = {
+        [dayObj.liturgyCol]: 'liturgy',
+        [dayObj.hymnsCol]: 'hymns',
+        [dayObj.vespersCol]: 'vespers',
+        [dayObj.tasbehaCol]: 'tasbeha'
+      };
+      getAttQueue().forEach(q => {
+        if (q.cohort !== currentCohort) return;
+        const k = colKeyMap[q.col];
+        const st = k && adminAttDayStudents.find(s => s.row === q.row);
+        if (st) st[k] = q.val;
+      });
+      try { localStorage.setItem(dayCacheKey, JSON.stringify(adminAttDayStudents)); } catch (e) {}
       renderAdminAttDay();
     })
-    .catch(() => { wrap.textContent = 'خطأ في الاتصال بالانترنت'; });
+    .catch(() => { if (!hadCache) wrap.textContent = 'خطأ في الاتصال بالانترنت'; });
 }
 
 $('att-day-search').addEventListener('input', renderAdminAttDay);
@@ -2880,8 +3014,17 @@ function renderAdminAttDay() {
         const nextVal = !st[c.key];
         st[c.key] = nextVal;
         b.classList.toggle('on', nextVal);
-        b.disabled = true;
         updateAttDaySummary();
+        try {
+          localStorage.setItem('admin_att_day_' + currentCohort + '_' + adminAttCurrentDay.date, JSON.stringify(adminAttDayStudents));
+        } catch (e) {}
+
+        if (!navigator.onLine) {
+          queueAttCell(currentCohort, st.row, c.col, nextVal);
+          return;
+        }
+
+        b.disabled = true;
         fetch(API, {
           method: 'POST',
           body: JSON.stringify({ action: 'adminSetAttCell', pin: adminPinCache, row: st.row, col: c.col, val: nextVal })
@@ -2898,10 +3041,7 @@ function renderAdminAttDay() {
           })
           .catch(() => {
             b.disabled = false;
-            st[c.key] = !nextVal;
-            b.classList.toggle('on', !nextVal);
-            updateAttDaySummary();
-            alert('خطأ في الاتصال بالانترنت');
+            queueAttCell(currentCohort, st.row, c.col, nextVal);
           });
       };
       row.appendChild(b);
@@ -3031,9 +3171,10 @@ async function flushQrQueue() {
   } catch (e) {
   } finally {
     qrSyncing = false;
+    updateAdminOfflineBar();
   }
 }
-window.addEventListener('online', flushQrQueue);
+
 
 async function submitQrAttendance(text, manual, isForgot) {
   const session = $('qr-session-select').value;
@@ -3050,6 +3191,7 @@ async function submitQrAttendance(text, manual, isForgot) {
   else params.code = text;
 
   try {
+    if (!navigator.onLine) throw new Error('offline');
     const r = await fetch(API + '?' + new URLSearchParams(params)).then(res => res.json());
     if (r.ok && r.already) {
       setQrItemStatus(text, '✔ (مسجل مسبقاً)', 'already');
@@ -3068,6 +3210,7 @@ async function submitQrAttendance(text, manual, isForgot) {
     q.push(params);
     try { localStorage.setItem(qrQueueKey(), JSON.stringify(q)); } catch (_) {}
     setQrItemStatus(text, '☁ (غير متصل)', 'syncing');
+    updateAdminOfflineBar();
   }
 }
 
@@ -3201,14 +3344,23 @@ function populateQrDates() {
     if (keep && [...sel.options].some(o => o.value === keep)) sel.value = keep;
     else if (dates && dates.length) sel.value = dates[0].date;
   };
+
+  if (!adminAttDatesCache.length) {
+    try {
+      const cached = JSON.parse(localStorage.getItem('admin_att_dates_' + currentCohort));
+      if (Array.isArray(cached) && cached.length) adminAttDatesCache = cached;
+    } catch (e) {}
+  }
+
   if (adminAttDatesCache.length) {
     fillOpts(adminAttDatesCache);
-  } else if (adminPinCache) {
+  } else if (adminPinCache && navigator.onLine) {
     fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminGetAttDates', pin: adminPinCache }) })
       .then(r => r.json())
       .then(d => {
         if (d.ok) {
           adminAttDatesCache = d.dates || [];
+          try { localStorage.setItem('admin_att_dates_' + currentCohort, JSON.stringify(adminAttDatesCache)); } catch (e) {}
           fillOpts(adminAttDatesCache);
         }
       }).catch(() => {});
@@ -3287,6 +3439,10 @@ let adminPiecesLoaded = false;
 let editingPieceCol = 0;
 
 function loadAdminPieces() {
+  if (!navigator.onLine) {
+    $('admin-pieces-list').innerHTML = '<div style="text-align:center; padding:24px 0; font-weight:800; opacity:0.8;">📡 هذه الصفحة تحتاج إلى اتصال بالإنترنت</div>';
+    return;
+  }
   const wrap = $('admin-pieces-list');
   wrap.innerHTML = '<div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div>';
   fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminGetPieces', pin: adminPinCache }) })
@@ -3755,6 +3911,7 @@ function renderAdminAudit() {
 }
 
 function playAdminAudio(it, card, btn) {
+  if (!navigator.onLine) { alert('تحتاج إلى اتصال بالإنترنت'); return; }
   btn.disabled = true; btn.innerHTML = `${SVG_ICONS.load} جارٍ...`;
   fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminAudio', pin: adminPinCache, row: it.row }) })
     .then(r => r.json())
@@ -3788,6 +3945,7 @@ function playAdminAudio(it, card, btn) {
 }
 
 function actAdminAudit(action, row, card, comment) {
+  if (!navigator.onLine) { alert('تحتاج إلى اتصال بالإنترنت'); return; }
   const list = $('admin-audit-list');
   const next = card.nextSibling;
   const removedIdx = adminPendingItems.findIndex(x => x.row === row);
@@ -5894,6 +6052,16 @@ if ($('btn-link-tg')) {
 document.addEventListener('click', e => {
   if (e.target.closest('button') && navigator.vibrate) navigator.vibrate(10);
 });
+
+try {
+  const savedAdminPin = localStorage.getItem('saved_admin_pin');
+  if (savedAdminPin) {
+    $('login-screen').hidden = true;
+    loginAsAdmin(savedAdminPin, true);
+  }
+} catch (e) {}
+
+initPullRefresh({
 
 initPullRefresh({
   canPull: () => {
