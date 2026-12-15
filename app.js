@@ -5864,76 +5864,248 @@ setCohortUI(currentCohort);
 
 
 
+const supExpandedGroups = new Set();
+
 function loadSuperManager() {
+  const tree = $('sup-tree-list');
+  if (tree && !tree.children.length) {
+    tree.innerHTML = '<div class="skel-row"></div><div class="skel-row"></div>';
+  }
+
   fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminGetSuper', pin: adminPinCache }) })
     .then(r => r.json())
     .then(d => {
       if (!d.ok) { alert(d.error || 'تعذر التحميل'); return; }
-      applyCohortsList(d.cohorts);
+      const cohorts = d.cohorts || [];
+      const admins = d.admins || [];
+      applyCohortsList(cohorts);
 
-      const cWrap = $('sup-cohorts-list');
-      cWrap.replaceChildren();
-      (d.cohorts || []).forEach(c => {
-        const chip = document.createElement('button');
-        chip.type = 'button';
-        chip.className = 'switch-user-btn';
-        chip.textContent = `${c.label} (${c.key})`;
-        chip.onclick = () => {
-          $('sup-coh-key').value = c.key;
-          $('sup-coh-label').value = c.label;
-        };
-        cWrap.appendChild(chip);
-      });
+      tree.replaceChildren();
 
-      const sc = $('sup-adm-scope');
-      sc.replaceChildren(
-        new Option('كل الدفعات (ALL)', 'ALL'),
-        ...(d.cohorts || []).map(c => new Option(`${c.label} (${c.key})`, c.key))
-      );
+      const groups = [
+        { key: 'ALL', label: 'خدام كل الدفعات', isAll: true },
+        ...cohorts.map(c => ({ key: c.key, label: c.label, isAll: false }))
+      ];
 
-      const aWrap = $('sup-admins-list');
-      aWrap.replaceChildren();
-      (d.admins || []).forEach(a => {
-        const row = document.createElement('div');
-        row.className = 'duel-peer-row';
-        row.innerHTML = `
-          <div>
-            <strong>${a.name}</strong>
-            <div style="font-size:12px; opacity:0.75;" dir="ltr">${a.cohort_scope} • PIN: ${a.pin}</div>
-          </div>
-          <div style="display:flex; gap:6px;">
-            <button type="button" class="switch-user-btn btn-ed-adm">تعديل</button>
-            <button type="button" class="switch-user-btn btn-del-adm" style="color:#ef4444;">حذف</button>
+      groups.forEach(g => {
+        const gAdmins = admins.filter(a => a.cohort_scope === g.key);
+        const card = document.createElement('div');
+        card.className = 'year-card' + (supExpandedGroups.has(g.key) ? ' expanded' : '');
+        card.style.marginBottom = '0';
+
+        // Card header
+        const head = document.createElement('div');
+        head.className = 'year-header';
+        head.style.padding = '12px 14px';
+        head.innerHTML = `
+          <div class="year-title-row">
+            <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+              <h3 class="year-title" style="font-size:15px;">${g.isAll ? '👑 ' : ''}${g.label}</h3>
+              ${g.isAll ? '' : `<span style="font-size:11px; opacity:0.6; font-weight:700;" dir="ltr">(${g.key})</span>`}
+            </div>
+            <span class="year-fraction">${gAdmins.length} خادم</span>
           </div>
         `;
-        row.querySelector('.btn-ed-adm').onclick = () => {
-          $('sup-adm-name').value = a.name;
-          $('sup-adm-pin').value = a.pin;
-          $('sup-adm-scope').value = a.cohort_scope;
+        head.onclick = () => {
+          const open = card.classList.toggle('expanded');
+          if (open) supExpandedGroups.add(g.key);
+          else supExpandedGroups.delete(g.key);
         };
-        row.querySelector('.btn-del-adm').onclick = async () => {
-          const ok = await showConfirmModal('حذف خادم', `حذف الخادم <strong>${a.name}</strong>؟`, 'حذف');
-          if (!ok) return;
-          fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminDeleteAdmin', pin: adminPinCache, name: a.name }) })
-            .then(r => r.json())
-            .then(res => {
-              if (!res.ok) { alert(res.error || 'تعذر الحذف'); return; }
-              loadSuperManager();
-            });
+
+        // Card body
+        const body = document.createElement('div');
+        body.className = 'year-details';
+        body.style.padding = '10px 12px 12px';
+
+        // Action row inside the class
+        const actions = document.createElement('div');
+        actions.style.cssText = 'display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;';
+
+        const addAdmBtn = document.createElement('button');
+        addAdmBtn.type = 'button';
+        addAdmBtn.className = 'switch-user-btn';
+        addAdmBtn.style.cssText = 'background:var(--accent-bright); color:#fff; border-color:transparent;';
+        addAdmBtn.textContent = '+ إضافة خادم هنا';
+        actions.appendChild(addAdmBtn);
+
+        const inlineSlot = document.createElement('div');
+
+        if (!g.isAll) {
+          const renBtn = document.createElement('button');
+          renBtn.type = 'button';
+          renBtn.className = 'switch-user-btn';
+          renBtn.textContent = 'تعديل اسم الدفعة';
+          renBtn.onclick = () => {
+            if (inlineSlot.dataset.mode === 'rename') { inlineSlot.replaceChildren(); inlineSlot.dataset.mode = ''; return; }
+            inlineSlot.dataset.mode = 'rename';
+            inlineSlot.innerHTML = `
+              <div class="piece-form-box" style="margin:0 0 10px; padding:10px;">
+                <div style="font-size:12.5px; font-weight:800; opacity:0.8;">تعديل اسم الدفعة (${g.key})</div>
+                <input type="text" class="sup-in-lbl" value="${g.label}" placeholder="الاسم الجديد" autocomplete="off">
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="send-btn sup-save-lbl" style="margin:0; flex:1; padding:8px;">حفظ</button>
+                  <button type="button" class="alt sup-cancel-in" style="margin:0; width:auto; padding:8px 14px;">إلغاء</button>
+                </div>
+              </div>
+            `;
+            inlineSlot.querySelector('.sup-cancel-in').onclick = () => { inlineSlot.replaceChildren(); inlineSlot.dataset.mode = ''; };
+            inlineSlot.querySelector('.sup-save-lbl').onclick = (e) => {
+              const newLbl = inlineSlot.querySelector('.sup-in-lbl').value.trim();
+              if (!newLbl) { alert('اكتب اسم الدفعة'); return; }
+              e.currentTarget.disabled = true;
+              fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminAddCohort', pin: adminPinCache, key: g.key, label: newLbl }) })
+                .then(r => r.json())
+                .then(res => {
+                  if (!res.ok) { alert(res.error || 'تعذر الحفظ'); e.currentTarget.disabled = false; return; }
+                  alert('تم تحديث اسم الدفعة');
+                  loadSuperManager();
+                })
+                .catch(() => { e.currentTarget.disabled = false; alert('خطأ في الاتصال بالانترنت'); });
+            };
+          };
+          actions.appendChild(renBtn);
+        }
+
+        addAdmBtn.onclick = () => {
+          if (inlineSlot.dataset.mode === 'addAdm') { inlineSlot.replaceChildren(); inlineSlot.dataset.mode = ''; return; }
+          inlineSlot.dataset.mode = 'addAdm';
+          inlineSlot.innerHTML = `
+            <div class="piece-form-box" style="margin:0 0 10px; padding:10px;">
+              <div style="font-size:12.5px; font-weight:800; color:var(--accent);">إضافة خادم في (${g.label})</div>
+              <input type="text" class="sup-new-name" placeholder="اسم الخادم" autocomplete="off">
+              <input type="text" class="sup-new-pin" placeholder="كلمة السر (4 أحرف أو أرقام فأكثر)" dir="ltr" autocomplete="off">
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="send-btn sup-save-new" style="margin:0; flex:1; padding:8px;">حفظ الخادم</button>
+                <button type="button" class="alt sup-cancel-in" style="margin:0; width:auto; padding:8px 14px;">إلغاء</button>
+              </div>
+            </div>
+          `;
+          inlineSlot.querySelector('.sup-cancel-in').onclick = () => { inlineSlot.replaceChildren(); inlineSlot.dataset.mode = ''; };
+          inlineSlot.querySelector('.sup-save-new').onclick = (e) => {
+            const name = inlineSlot.querySelector('.sup-new-name').value.trim();
+            const adminPin = inlineSlot.querySelector('.sup-new-pin').value.trim();
+            if (!name || adminPin.length < 4) { alert('اكتب الاسم وكلمة السر (4 أحرف على الأقل)'); return; }
+            e.currentTarget.disabled = true;
+            fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminSaveAdmin', pin: adminPinCache, name, adminPin, scope: g.key }) })
+              .then(r => r.json())
+              .then(res => {
+                if (!res.ok) { alert(res.error || 'تعذر الحفظ'); e.currentTarget.disabled = false; return; }
+                alert('تمت إضافة الخادم بنجاح');
+                loadSuperManager();
+              })
+              .catch(() => { e.currentTarget.disabled = false; alert('خطأ في الاتصال بالانترنت'); });
+          };
         };
-        aWrap.appendChild(row);
+
+        body.append(actions, inlineSlot);
+
+        // Admins list under this class
+        if (!gAdmins.length) {
+          const empty = document.createElement('div');
+          empty.style.cssText = 'text-align:center; font-size:12.5px; opacity:0.65; padding:8px 0; font-weight:700;';
+          empty.textContent = 'لا يوجد خدام مضافون لهذه الدفعة';
+          body.appendChild(empty);
+        } else {
+          gAdmins.forEach(a => {
+            const wrap = document.createElement('div');
+            wrap.style.marginBottom = '8px';
+
+            const row = document.createElement('div');
+            row.className = 'duel-peer-row';
+            row.style.marginBottom = '0';
+            row.innerHTML = `
+              <div style="min-width:0;">
+                <strong>${a.name}</strong>
+                <div style="font-size:11.5px; opacity:0.75;" dir="ltr">PIN: ${a.pin}</div>
+              </div>
+              <div style="display:flex; gap:6px; flex-shrink:0;">
+                <button type="button" class="switch-user-btn btn-ed-adm">تعديل</button>
+                <button type="button" class="switch-user-btn btn-del-adm" style="color:#ef4444;">حذف</button>
+              </div>
+            `;
+
+            const editSlot = document.createElement('div');
+
+            row.querySelector('.btn-ed-adm').onclick = () => {
+              if (editSlot.children.length) { editSlot.replaceChildren(); return; }
+              const scopeOpts = [
+                `<option value="ALL" ${a.cohort_scope === 'ALL' ? 'selected' : ''}>كل الدفعات (ALL)</option>`,
+                ...cohorts.map(c => `<option value="${c.key}" ${a.cohort_scope === c.key ? 'selected' : ''}>${c.label} (${c.key})</option>`)
+              ].join('');
+
+              editSlot.innerHTML = `
+                <div class="piece-form-box" style="margin:6px 0 0; padding:10px;">
+                  <div style="font-size:12px; font-weight:800; opacity:0.8;">تعديل بيانات (${a.name})</div>
+                  <input type="text" class="ed-adm-pin" value="${a.pin}" placeholder="كلمة السر الجديدة" dir="ltr" autocomplete="off">
+                  <select class="ed-adm-scope">${scopeOpts}</select>
+                  <div style="display:flex; gap:6px;">
+                    <button type="button" class="send-btn ed-adm-save" style="margin:0; flex:1; padding:8px;">حفظ</button>
+                    <button type="button" class="alt ed-adm-cancel" style="margin:0; width:auto; padding:8px 14px;">إلغاء</button>
+                  </div>
+                </div>
+              `;
+              editSlot.querySelector('.ed-adm-cancel').onclick = () => editSlot.replaceChildren();
+              editSlot.querySelector('.ed-adm-save').onclick = (e) => {
+                const adminPin = editSlot.querySelector('.ed-adm-pin').value.trim();
+                const scope = editSlot.querySelector('.ed-adm-scope').value;
+                if (adminPin.length < 4) { alert('كلمة السر 4 أحرف على الأقل'); return; }
+                e.currentTarget.disabled = true;
+                fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminSaveAdmin', pin: adminPinCache, name: a.name, adminPin, scope }) })
+                  .then(r => r.json())
+                  .then(res => {
+                    if (!res.ok) { alert(res.error || 'تعذر الحفظ'); e.currentTarget.disabled = false; return; }
+                    supExpandedGroups.add(scope);
+                    alert('تم حفظ التعديل بنجاح');
+                    loadSuperManager();
+                  })
+                  .catch(() => { e.currentTarget.disabled = false; alert('خطأ في الاتصال بالانترنت'); });
+              };
+            };
+
+            row.querySelector('.btn-del-adm').onclick = async () => {
+              const ok = await showConfirmModal('حذف خادم', `حذف الخادم <strong>${a.name}</strong>؟`, 'حذف');
+              if (!ok) return;
+              fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminDeleteAdmin', pin: adminPinCache, name: a.name }) })
+                .then(r => r.json())
+                .then(res => {
+                  if (!res.ok) { alert(res.error || 'تعذر الحذف'); return; }
+                  loadSuperManager();
+                });
+            };
+
+            wrap.append(row, editSlot);
+            body.appendChild(wrap);
+          });
+        }
+
+        card.append(head, body);
+        tree.appendChild(card);
       });
     });
 }
 
 if ($('btn-open-super-mgr')) {
   $('btn-open-super-mgr').onclick = () => {
+    $('sup-new-coh-form').hidden = true;
     $('sup-coh-key').value = '';
     $('sup-coh-label').value = '';
-    $('sup-adm-name').value = '';
-    $('sup-adm-pin').value = '';
+    supExpandedGroups.clear();
+    supExpandedGroups.add(currentCohort);
     openSideDrawer('إدارة الدفعات والخدام', $('admin-super-box'));
     loadSuperManager();
+  };
+}
+
+if ($('btn-sup-toggle-new-coh')) {
+  $('btn-sup-toggle-new-coh').onclick = () => {
+    $('sup-new-coh-form').hidden = !$('sup-new-coh-form').hidden;
+    if (!$('sup-new-coh-form').hidden) $('sup-coh-key').focus();
+  };
+}
+
+if ($('btn-sup-cancel-coh')) {
+  $('btn-sup-cancel-coh').onclick = () => {
+    $('sup-new-coh-form').hidden = true;
   };
 }
 
@@ -5948,27 +6120,11 @@ if ($('btn-sup-add-coh')) {
         if (!d.ok) { alert(d.error || 'تعذر الحفظ'); return; }
         $('sup-coh-key').value = '';
         $('sup-coh-label').value = '';
+        $('sup-new-coh-form').hidden = true;
+        supExpandedGroups.add(key);
         if (d.cohorts) applyCohortsList(d.cohorts);
         loadSuperManager();
-        alert('تم حفظ الدفعة بنجاح');
-      });
-  };
-}
-
-if ($('btn-sup-save-adm')) {
-  $('btn-sup-save-adm').onclick = () => {
-    const name = $('sup-adm-name').value.trim();
-    const adminPin = $('sup-adm-pin').value.trim();
-    const scope = $('sup-adm-scope').value;
-    if (!name || adminPin.length < 4) { alert('اكتب الاسم وكلمة السر (4 أحرف على الأقل)'); return; }
-    fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminSaveAdmin', pin: adminPinCache, name, adminPin, scope }) })
-      .then(r => r.json())
-      .then(d => {
-        if (!d.ok) { alert(d.error || 'تعذر الحفظ'); return; }
-        $('sup-adm-name').value = '';
-        $('sup-adm-pin').value = '';
-        loadSuperManager();
-        alert('تم حفظ الخادم بنجاح');
+        alert('تمت إضافة الدفعة بنجاح');
       });
   };
 }
