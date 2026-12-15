@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tasmee3-v41'; // Update this number on every new deployment
+const CACHE_NAME = 'tasmee3-v37'; // Bump on every deployment
 const JSQR_URL = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
 
 const ASSETS = [
@@ -11,18 +11,22 @@ const ASSETS = [
   './xmas-la7n.js',
   './deacon.webp',
   './deacon-depth.png',
-  './logo_hifz_192app.png',
-  './logo_hifz_512app.png'
+  './logo_hifz_192.png',
+  './logo_hifz_512.png'
 ];
 
 self.addEventListener('install', event => {
   self.skipWaiting();
   event.waitUntil(
-    caches.open(CACHE_NAME).then(async cache => {
-      await cache.addAll(ASSETS);
-      // Cache jsQR separately so an external CDN hiccup never blocks SW install
-      await cache.add(JSQR_URL).catch(() => {});
-    })
+    caches.open(CACHE_NAME).then(cache =>
+      Promise.allSettled(
+        [...ASSETS, JSQR_URL].map(url =>
+          fetch(url, { cache: 'no-store' })
+            .then(res => (res && res.ok ? cache.put(url, res) : null))
+            .catch(() => {})
+        )
+      )
+    )
   );
 });
 
@@ -38,11 +42,11 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET') return;
 
-  // Serve jsQR from cache first (pinned version, never changes)
+  // Serve jsQR from cache first
   if (req.url === JSQR_URL) {
     event.respondWith(
       caches.match(req).then(cached => cached || fetch(req).then(res => {
-        if (res && res.status === 200) {
+        if (res && res.ok) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then(c => c.put(req, copy));
         }
@@ -55,21 +59,27 @@ self.addEventListener('fetch', event => {
   // Skip other external requests (Worker API, Google Fonts, etc.)
   if (!req.url.startsWith(self.location.origin)) return;
 
-  // Network-first: always get the latest version when online, fallback to cache offline
+  // Network-first using req.url (avoids RequestInit 'navigate' crash)
   event.respondWith(
-    fetch(new Request(req, { cache: 'no-cache' }))
+    fetch(req.url, { cache: 'no-store' })
       .then(res => {
-        if (res && res.status === 200) {
+        if (res && res.ok) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
         }
         return res;
       })
-      .catch(() => caches.match(req).then(r => r || (req.mode === 'navigate' ? caches.match('./index.html') : undefined)))
+      .catch(async () => {
+        const cached = await caches.match(req);
+        if (cached) return cached;
+        if (req.mode === 'navigate') {
+          return (await caches.match('./index.html')) || (await caches.match('./'));
+        }
+        return Response.error();
+      })
   );
 });
 
-// Tapping a notification opens (or focuses) the app
 self.addEventListener('notificationclick', event => {
   event.notification.close();
   event.waitUntil(

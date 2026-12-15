@@ -1838,3 +1838,31 @@ button.is-loading {
   border-radius: 999px !important;
   transform: none !important;
 }
+
+/* Smooth expand/collapse for Edara class cards */
+#admin-super-box .year-card {
+  transition: border-color 0.25s ease;
+}
+#admin-super-box .year-details {
+  display: grid !important;
+  grid-template-rows: 0fr;
+  padding: 0 !important;
+  border-top-color: transparent;
+  opacity: 0;
+  transition: grid-template-rows 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.22s ease,
+              border-top-color 0.25s ease;
+}
+#admin-super-box .year-card.expanded .year-details {
+  grid-template-rows: 1fr;
+  border-top-color: var(--line);
+  opacity: 1;
+}
+#admin-super-box .year-details-inner {
+  overflow: hidden;
+  padding: 0 12px;
+  transition: padding 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#admin-super-box .year-card.expanded .year-details-inner {
+  padding: 10px 12px 12px;
+}

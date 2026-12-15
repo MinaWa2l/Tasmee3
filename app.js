@@ -1853,7 +1853,7 @@ try {
   });
 } catch (e) {}
 
-if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => {}); });
+if ('serviceWorker' in navigator) window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}); });
 if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
   let swReloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
@@ -5913,9 +5913,11 @@ function loadSuperManager() {
         };
 
         // Card body
+        const bodyWrap = document.createElement('div');
+        bodyWrap.className = 'year-details';
         const body = document.createElement('div');
-        body.className = 'year-details';
-        body.style.padding = '10px 12px 12px';
+        body.className = 'year-details-inner';
+        bodyWrap.appendChild(body);
 
         // Action row inside the class
         const actions = document.createElement('div');
@@ -6078,7 +6080,7 @@ function loadSuperManager() {
           });
         }
 
-        card.append(head, body);
+        card.append(head, bodyWrap);
         tree.appendChild(card);
       });
     });
