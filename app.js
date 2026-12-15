@@ -1965,10 +1965,62 @@ let adminSortBy = 'name';
 let adminAuditSortBy = 'time';
 let adminCurrentStudent = '';
 
+let adminTgLinked = false;
+
+function updateAdminTgBtn(enabled, linked) {
+  const btn = $('btn-admin-tg');
+  if (!btn) return;
+  adminTgLinked = Boolean(linked);
+  btn.hidden = !enabled;
+  if (adminTgLinked) {
+    btn.textContent = '✅ إشعاراتي';
+    btn.style.color = '#10b981';
+  } else {
+    btn.textContent = '✈️ إشعاراتي';
+    btn.style.color = '';
+  }
+}
+
+if ($('btn-admin-tg')) {
+  $('btn-admin-tg').onclick = async () => {
+    const btn = $('btn-admin-tg');
+    if (adminTgLinked) {
+      const unlink = await showConfirmModal(
+        'إشعارات تليجرام',
+        'إشعاراتك مفعّلة حالياً. هل تريد إيقاف الإشعارات الخاصة؟',
+        'إيقاف الإشعارات'
+      );
+      if (!unlink) return;
+      btn.disabled = true;
+      fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminUnlinkTg', pin: adminPinCache }) })
+        .then(r => r.json())
+        .then(d => {
+          btn.disabled = false;
+          if (d.ok) { updateAdminTgBtn(true, false); alert('تم إيقاف إشعارات تليجرام'); }
+        })
+        .catch(() => { btn.disabled = false; });
+      return;
+    }
+
+    btn.disabled = true;
+    fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminGetTgLink', pin: adminPinCache }) })
+      .then(r => r.json())
+      .then(d => {
+        btn.disabled = false;
+        if (!d.ok || !d.url) { alert(d.error || 'تعذر إنشاء الرابط'); return; }
+        const w = window.open(d.url, '_blank');
+        if (!w) window.location.href = d.url;
+      })
+      .catch(() => { btn.disabled = false; alert('خطأ في الاتصال بالانترنت'); });
+  };
+}
+
 function saveAdminCache(adminName) {
   try {
     localStorage.setItem('admin_bundle_v1_' + currentCohort, JSON.stringify({
       adminName: adminName || $('admin-name-lbl').textContent || '',
+      adminTgLinked,
+      tgEnabled: $('btn-admin-tg') ? !$('btn-admin-tg').hidden : false,
       cohort: currentCohort,
       canSwitchCohort: $('admin-cohort-bar') ? !$('admin-cohort-bar').hidden : false,
       students: adminStudents,
@@ -2006,6 +2058,7 @@ function applyAdminBundle(d, switchTabDefault = false) {
   }
   }
   $('admin-name-lbl').textContent = d.adminName || '';
+  if (d.tgEnabled !== undefined) updateAdminTgBtn(d.tgEnabled, d.adminTgLinked);
   adminStudents = d.students || [];
   adminPendingItems = d.pending || [];
   adminCompletedNames = d.completed || [];
@@ -2432,7 +2485,7 @@ function openAdminStudent(s) {
           return;
         }
         s.enteredAltar = val;
-        if (typeof loadAdminOverview === 'function') loadAdminOverview();
+        if (typeof loadAdminAudit === 'function') loadAdminAudit();
         else { renderAdminList(); saveAdminCache(); }
       })
       .catch(() => {
@@ -4501,16 +4554,15 @@ function announceStatusChanges(name, changes) {
 
 function checkStatusChanges(name, history) {
   if (!name || !Array.isArray(history)) return 0;
-  const storeKey = 'notif_seen_' + currentCohort + '_' + name;
+  const storeKey = 'notif_seen_v2_' + currentCohort + '_' + name;
   let seen = null;
   try { seen = JSON.parse(localStorage.getItem(storeKey)); } catch (e) {}
 
-  // Merge with previous seen map so items outside the top-80 slice aren't forgotten
   const merged = Object.assign({}, seen || {});
   const changes = [];
 
   history.forEach(it => {
-    const k = [it.category || '', it.piece || '', it.comment || ''].join('|');
+    const k = it.id || [it.time || '', it.category || '', it.piece || ''].join('|');
     if (seen && FINAL_STATUS[it.status] && merged[k] !== it.status) {
       changes.push(it);
     }
@@ -4668,7 +4720,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeNotif
 
 function hasPendingSeen(name) {
   try {
-    const s = JSON.parse(localStorage.getItem('notif_seen_' + currentCohort + '_' + name));
+    const s = JSON.parse(localStorage.getItem('notif_seen_v2_' + currentCohort + '_' + name));
     return !!s && Object.values(s).includes('Pending');
   } catch (e) { return false; }
 }
