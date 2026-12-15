@@ -1885,7 +1885,17 @@ button.is-loading {
     margin-inline: auto;
   }
 
-  
+  /* Floating centered bottom dock instead of full-width bar */
+  .ios-bottom-bar {
+    width: min(540px, calc(100% - 32px)) !important;
+    max-width: 540px !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    bottom: 16px !important;
+    border-radius: 999px !important;
+    padding: 6px 8px !important;
+  }
 
   /* Group the cohort label + dropdown together on the right */
   #admin-cohort-bar {
@@ -1938,76 +1948,3 @@ button.is-loading {
     max-width: 460px !important;
   }
 }
-
-/* Pill-shaped vertical side rail on desktop (RTL: right side) */
-  .ios-bottom-bar:not([hidden]),
-  .ios-bottom-bar#admin-bottom-bar:not([hidden]) {
-    display: flex !important;
-    flex-direction: column !important;
-    grid-template-columns: none !important;
-    align-items: center !important;
-    justify-content: flex-start !important;
-    position: fixed !important;
-    top: 50% !important;
-    right: 18px !important;
-    left: auto !important;
-    bottom: auto !important;
-    transform: translateY(-50%) !important;
-    width: 74px !important;
-    max-width: 74px !important;
-    min-width: 74px !important;
-    height: auto !important;
-    min-height: 0 !important;
-    padding: 8px 6px !important;
-    gap: 6px !important;
-    border-radius: 999px !important;
-    z-index: 120 !important;
-  }
-
-  .ios-bottom-bar .tab-item,
-  .ios-bottom-bar#admin-bottom-bar .tab-item {
-    flex: 0 0 auto !important;
-    width: 100% !important;
-    height: auto !important;
-    min-width: 0 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    padding: 9px 4px !important;
-    border-radius: 999px !important;
-    gap: 3px !important;
-    transform: none !important;
-    box-sizing: border-box !important;
-  }
-
-  .ios-bottom-bar .tab-item.active,
-  .ios-bottom-bar#admin-bottom-bar .tab-item.active {
-    border-radius: 999px !important;
-    transform: none !important;
-  }
-
-  .ios-bottom-bar .tab-item svg,
-  .ios-bottom-bar#admin-bottom-bar .tab-item svg {
-    width: 19px !important;
-    height: 19px !important;
-    margin-bottom: 0 !important;
-    flex-shrink: 0 !important;
-  }
-
-  .ios-bottom-bar .tab-item span,
-  .ios-bottom-bar#admin-bottom-bar .tab-item span {
-    max-width: 100% !important;
-    font-size: 10.5px !important;
-    font-weight: 800 !important;
-    line-height: 1.15 !important;
-    white-space: nowrap !important;
-    overflow: hidden !important;
-    text-overflow: ellipsis !important;
-  }
-
-  /* Give right breathing room so content never sits under the side rail */
-  main {
-    padding-right: 104px !important;
-    padding-bottom: 32px !important;
-  }
