@@ -6061,7 +6061,7 @@ try {
   }
 } catch (e) {}
 
-initPullRefresh({
+
 
 initPullRefresh({
   canPull: () => {
