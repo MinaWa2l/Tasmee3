@@ -2143,6 +2143,7 @@ function loginAsAdmin(pin, isAuto = false) {
       applyAdminBundle(d, !shownFromCache);
       loadAdminDuels();
       saveAdminCache(d.adminName);
+      populateQrDates();
       if (navigator.onLine) { flushQrQueue(); flushAttQueue(); }
       
     })
@@ -3352,9 +3353,9 @@ function populateQrDates() {
     } catch (e) {}
   }
 
-  if (adminAttDatesCache.length) {
-    fillOpts(adminAttDatesCache);
-  } else if (adminPinCache && navigator.onLine) {
+  if (adminAttDatesCache.length) fillOpts(adminAttDatesCache);
+
+  if (adminPinCache && navigator.onLine) {
     fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminGetAttDates', pin: adminPinCache }) })
       .then(r => r.json())
       .then(d => {
