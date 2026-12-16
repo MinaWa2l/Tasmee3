@@ -2311,3 +2311,26 @@ button.is-loading {
     transition: none !important;
   }
 }
+#btn-admin-reset-pin,
+#qr-add-manual {
+  border-radius: 12px;
+  padding: 0 14px;
+}
+
+.qr-row {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.qr-row #qr-manual,
+.qr-row .qr-forgot-btn,
+.qr-row #qr-add-manual {
+  height: 44px;
+  margin: 0;
+  box-sizing: border-box;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
