@@ -2818,7 +2818,7 @@ if ($('btn-print-qrs')) {
     const cardsHtml = list.map(s => {
       const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=320x320&margin=2&data=' + encodeURIComponent(s.name);
       const len = s.name.length;
-      const nameSize = len > 24 ? '10.5px' : (len > 18 ? '12px' : '14px');
+      const nameSize = len > 24 ? '14px' : (len > 18 ? '16px' : '19px');
       return `
         <div class="card">
           <img class="bg" src="${bgUrl}" alt="">
