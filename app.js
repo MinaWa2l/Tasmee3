@@ -2545,6 +2545,11 @@ function openAdminStudent(s) {
       });
   };
   $('btn-admin-reset-pin').hidden = !s.hasPin;
+  if ($('admin-pin-status-lbl')) {
+    $('admin-pin-status-lbl').textContent = s.hasPin
+      ? 'يوجد رقم سري حالي — اكتب 4 أرقام لتغييره أو امسحه'
+      : 'تعيين رقم سري للشماس (4 أرقام)';
+  }
   if ($('admin-set-pin-box')) $('admin-set-pin-box').hidden = true;
   if ($('admin-set-pin-inp')) $('admin-set-pin-inp').value = '';
   let delStBtn = $('btn-admin-delete-student');
@@ -2555,8 +2560,9 @@ function openAdminStudent(s) {
     delStBtn.className = 'switch-user-btn';
     delStBtn.style.cssText = 'color:#ef4444; border-color:rgba(239,68,68,0.45);';
     delStBtn.textContent = 'حذف الشماس من الكشف';
-    $('btn-admin-reset-pin').insertAdjacentElement('afterend', delStBtn);
+    $('btn-admin-pin-mgr').insertAdjacentElement('afterend', delStBtn);
   }
+  delStBtn.hidden = false;
   delStBtn.disabled = false;
   delStBtn.onclick = async () => {
     const targetName = adminCurrentStudent;
@@ -2829,11 +2835,15 @@ $('btn-admin-reset-pin').onclick = async () => {
       }
     });
 };
-if ($('btn-admin-set-pin')) {
-  $('btn-admin-set-pin').onclick = () => {
+if ($('btn-admin-pin-mgr')) {
+  $('btn-admin-pin-mgr').onclick = () => {
+    const st = adminStudents.find(x => x.name === adminCurrentStudent);
+    $('btn-admin-reset-pin').hidden = !(st && st.hasPin);
     $('admin-set-pin-box').hidden = !$('admin-set-pin-box').hidden;
-    if (!$('admin-set-pin-box').hidden) { $('admin-set-pin-box').classList.remove('ui-anim-box'); void $('admin-set-pin-box').offsetWidth; $('admin-set-pin-box').classList.add('ui-anim-box'); }
     if (!$('admin-set-pin-box').hidden) {
+      $('admin-set-pin-box').classList.remove('ui-anim-box');
+      void $('admin-set-pin-box').offsetWidth;
+      $('admin-set-pin-box').classList.add('ui-anim-box');
       $('admin-set-pin-inp').value = '';
       $('admin-set-pin-inp').focus();
     }
@@ -6476,6 +6486,8 @@ function openSideDrawer(titleText, targetEl) {
 }
 
 function closeSideDrawer() {
+  const delStBtn = $('btn-admin-delete-student');
+  if (delStBtn) delStBtn.hidden = true;
   const backdrop = $('side-drawer-backdrop');
   const drawer = $('side-drawer');
   if (!drawer || !_drawerTargetEl) return;
