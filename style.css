@@ -2335,61 +2335,54 @@ button.is-loading {
   justify-content: center;
 }
 
-/* --- Subtle Liquid Glass (Floating Layers Only) --- */
-.ios-bottom-bar,
-.side-drawer {
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    0 10px 30px rgba(0, 0, 0, 0.35);
-}
-
-/* لمعة خفيفة جداً فوق الكارت الكبير من غير ما تغير لونه */
-.card {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-}
-
-[data-theme="light"] .ios-bottom-bar,
-[data-theme="light"] .side-drawer {
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 10px 28px rgba(15, 23, 42, 0.1);
-}
-
-[data-theme="light"] .card {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
-}
-
 /* --- Liquid Glass: Side Drawer Only --- */
 .side-drawer {
   background: linear-gradient(
     160deg,
-    rgba(16, 36, 28, 0.56) 0%,
-    rgba(8, 20, 15, 0.68) 100%
+    rgba(255, 255, 255, 0.68) 0%,
+    rgba(241, 245, 249, 0.78) 100%
   ) !important;
   backdrop-filter: blur(28px) saturate(200%);
   -webkit-backdrop-filter: blur(28px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 1),
+    0 16px 36px rgba(15, 23, 42, 0.14);
+}
+
+:root[data-theme="dark"] .side-drawer {
+  background: linear-gradient(
+    160deg,
+    rgba(12, 29, 58, 0.62) 0%,
+    rgba(2, 11, 28, 0.76) 100%
+  ) !important;
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.22),
     0 16px 40px rgba(0, 0, 0, 0.45);
 }
 
-#admin-detail-view {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-
-[data-theme="light"] .side-drawer {
+:root[data-season="christmas"][data-theme="dark"] .side-drawer {
   background: linear-gradient(
     160deg,
-    rgba(255, 255, 255, 0.68) 0%,
-    rgba(241, 245, 249, 0.78) 100%
+    rgba(16, 36, 28, 0.56) 0%,
+    rgba(8, 20, 15, 0.68) 100%
   ) !important;
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 1),
-    0 16px 36px rgba(15, 23, 42, 0.14);
+}
+
+.side-drawer-body {
+  padding: 14px 16px 28px !important;
+  background: transparent !important;
+}
+
+.side-drawer-body .section-card,
+.side-drawer-body #admin-detail-view {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
 }
