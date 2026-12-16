@@ -2165,3 +2165,149 @@ button.is-loading {
 .stats-panel:not([hidden]) {
   animation: tabFadeUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
+
+.admin-search-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.admin-search-box input {
+  padding-left: 38px;
+}
+.admin-search-clear {
+  position: absolute;
+  left: 8px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  margin: 0;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--card-solid);
+  color: var(--fg);
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.admin-chip.done-chip {
+  background: #10b981;
+  color: #fff;
+  border: none;
+}
+.admin-chip:not(.done-chip) {
+  opacity: 0.72;
+  border: 1px dashed var(--line);
+}
+@keyframes pieceChipDropIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.admin-chip.piece-drop-in {
+  animation: pieceChipDropIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes pieceChipLiftOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.9);
+  }
+}
+.admin-chip.piece-lift-out {
+  animation: pieceChipLiftOut 0.22s cubic-bezier(0.4, 0, 1, 1) both;
+  pointer-events: none;
+}
+
+/* --- Smooth UI Polish Animations --- */
+@keyframes uiPanelIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes uiBoxPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes uiRowEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes uiCouponPulse {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+
+.ui-anim-tab:not([hidden]),
+.ui-anim-panel:not([hidden]) {
+  animation: uiPanelIn 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ui-anim-box:not([hidden]),
+#chal-card:not([hidden]),
+#piece-words-box:not([hidden]) {
+  animation: uiBoxPopIn 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ui-anim-row {
+  animation: uiRowEnter 0.34s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.coupons-pulse {
+  animation: uiCouponPulse 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+#prog-bar-fill,
+#c-prog-fill,
+.curr-prog-fill {
+  transition: width 0.55s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.35s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-anim-tab,
+  .ui-anim-panel,
+  .ui-anim-box,
+  .ui-anim-row,
+  .coupons-pulse,
+  #chal-card,
+  #piece-words-box {
+    animation: none !important;
+  }
+  #prog-bar-fill,
+  #c-prog-fill,
+  .curr-prog-fill {
+    transition: none !important;
+  }
+}

@@ -293,7 +293,10 @@
             <button type="button" id="btn-cancel-add-student" class="alt" style="margin-top:0;">إلغاء</button>
           </div>
         </div>
-        <input id="admin-search" type="text" placeholder="ابحث باسم الشماس..." autocomplete="off">
+        <div class="admin-search-box">
+          <input id="admin-search" type="text" placeholder="ابحث باسم الشماس..." autocomplete="off">
+          <button type="button" id="btn-admin-search-clear" class="admin-search-clear" aria-label="مسح البحث" hidden>×</button>
+        </div>
         <div class="admin-sort-row">
           <button type="button" class="admin-sort-btn active" data-sort="name">الاسم</button>
           <button type="button" class="admin-sort-btn" data-sort="coupons">الكوبونات</button>
@@ -376,6 +379,13 @@
           </h4>
           <div id="ad-rem-marad"></div>
           <div id="ad-rem-alhan" style="margin-top:8px;"></div>
+        </div>
+        <div class="admin-subsec" id="ad-pieces-edit-sec">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+            <h4 style="margin:0;">إدارة تسميع المحفوظات</h4>
+            <button type="button" id="btn-ad-toggle-edit-pieces" class="switch-user-btn">تعديل</button>
+          </div>
+          <div id="ad-pieces-editor-list"></div>
         </div>
         <div class="admin-subsec">
           <h4>

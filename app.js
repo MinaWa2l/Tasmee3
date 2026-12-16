@@ -84,6 +84,16 @@ function renderLivesHtml(lives) {
   return SVG_ICONS.heartOn.repeat(n) + SVG_ICONS.heartOff.repeat(3 - n);
 }
 
+function staggerAnim(container, selector, stepMs = 42, maxMs = 380) {
+  if (!container) return;
+  container.querySelectorAll(selector).forEach((el, idx) => {
+    el.classList.remove('ui-anim-row');
+    void el.offsetWidth;
+    el.style.animationDelay = `${Math.min(idx * stepMs, maxMs)}ms`;
+    el.classList.add('ui-anim-row');
+  });
+}
+
 let recorder, chunks = [], blob, mime, timer, secs = 0;
 let userPiecesMap = {};
 let allNames = [];
@@ -476,6 +486,17 @@ const cleanPin = v => String(v || '')
 
 function applyLists(d) {
   userPiecesMap = d.userPieces; allNames = d.names; progressMap = d.progress || {}; closedMap = d.closedPieces || {}; expiryMap = d.expiryMap || {}; pieceCouponsMap = d.couponsMap || {}; textsMap = d.textsMap || {};
+  window._lastAllPiecesByCat = { 'مردات': [], 'ألحان': [] };
+  if (d.userPieces && d.names) {
+    ['مردات', 'ألحان'].forEach(cat => {
+      const set = new Set();
+      d.names.forEach(n => {
+        ((d.userPieces[n] && d.userPieces[n][cat]) || []).forEach(t => set.add(t));
+        ((d.closedPieces && d.closedPieces[n] && d.closedPieces[n][cat]) || []).forEach(t => set.add(t));
+      });
+      window._lastAllPiecesByCat[cat] = [...set];
+    });
+  }
   if (!listsLoaded) {
     listsLoaded = true; $('piece').replaceChildren(new Option('اختر الاسم أولاً', ''));
     $('name').disabled = false; $('name').placeholder = 'اكتب للبحث عن اسمك...';
@@ -789,9 +810,14 @@ $('send').onclick = () => {
 };
 
 function switchTab(tabId) {
-  $('recite-tab').hidden = (tabId !== 'recite');
-  $('profile-tab').hidden = (tabId !== 'profile');
-  $('games-tab').hidden = (tabId !== 'games');
+  const map = { recite: $('recite-tab'), profile: $('profile-tab'), games: $('games-tab') };
+  Object.entries(map).forEach(([k, el]) => {
+    if (!el) return;
+    const show = (k === tabId);
+    el.hidden = !show;
+    el.classList.remove('ui-anim-tab');
+    if (show) { void el.offsetWidth; el.classList.add('ui-anim-tab'); }
+  });
   document.querySelectorAll('#bottom-bar .tab-item').forEach(el => {
     el.classList.toggle('active', el.dataset.tab === tabId);
   });
@@ -1600,6 +1626,7 @@ function renderHistoryData(data) {
     if (item.comment) html += `<div class="h-comment">تعليق: ${item.comment}</div>`;
     card.innerHTML = html; $('history-list').append(card);
   });
+  staggerAnim($('history-list'), '.h-card');
 }
 
 function fetchHistory(name) {
@@ -1663,6 +1690,11 @@ function renderAttendanceData(data) {
   const records = (data && data.records) || [];
   const coupons = (data && data.coupons !== undefined) ? Number(data.coupons) : 0;
   $('coupons-box').classList.add('show');
+  if (coupons > lastDisplayedCoupons && lastDisplayedCoupons > 0) {
+    $('coupons-box').classList.remove('coupons-pulse');
+    void $('coupons-box').offsetWidth;
+    $('coupons-box').classList.add('coupons-pulse');
+  }
   animateValue($('c-val'), lastDisplayedCoupons, coupons, lastDisplayedCoupons === 0 ? 1000 : 400);
   lastDisplayedCoupons = coupons;
   const tgBtn = $('btn-link-tg');
@@ -1694,6 +1726,7 @@ function renderAttendanceData(data) {
     card.innerHTML = `<span class="att-date">${item.date}</span><div class="att-tags">${tasbehaTag}${getTag('عشية', item.vespers, item.vespersHeld)}${getTag('ألحان', item.hymns, item.hymnsHeld)}${getTag('قداس', item.liturgy, item.liturgyHeld)}</div>`;
     $('attendance-list').append(card);
   });
+  staggerAnim($('attendance-list'), '.att-card');
 }
 
 function fetchAttendance(name) {
@@ -2204,6 +2237,7 @@ $('btn-open-admin-season').onclick = () => {
   $('admin-season-msg').textContent = '';
   syncSeasonOptionBtns();
   $('admin-season-box').hidden = !$('admin-season-box').hidden;
+  if (!$('admin-season-box').hidden) { $('admin-season-box').classList.remove('ui-anim-box'); void $('admin-season-box').offsetWidth; $('admin-season-box').classList.add('ui-anim-box'); }
 };
 
 $('btn-cancel-season').onclick = () => { $('admin-season-box').hidden = true; };
@@ -2258,7 +2292,18 @@ function getChallengeStatusBadge(s) {
   return `<span class="a-badge a-ok">${SVG_ICONS.dice} لم يبدأ التحدي</span>`;
 }
 
-$('admin-search').addEventListener('input', renderAdminList);
+$('admin-search').addEventListener('input', () => {
+  if ($('btn-admin-search-clear')) $('btn-admin-search-clear').hidden = !$('admin-search').value;
+  renderAdminList();
+});
+if ($('btn-admin-search-clear')) {
+  $('btn-admin-search-clear').onclick = () => {
+    $('admin-search').value = '';
+    $('btn-admin-search-clear').hidden = true;
+    renderAdminList();
+    $('admin-search').focus();
+  };
+}
 document.querySelectorAll('.admin-sort-btn[data-sort]').forEach(btn => {
   btn.onclick = () => {
     adminSortBy = btn.dataset.sort;
@@ -2270,7 +2315,12 @@ document.querySelectorAll('.admin-sort-btn[data-sort]').forEach(btn => {
 function renderAdminList() {
   const q = norm($('admin-search').value);
   const words = q.split(' ').filter(Boolean);
-  let list = adminStudents.filter(s => words.every(w => norm(s.name).includes(w)));
+  let list = adminStudents.filter(s => {
+    if (!q) return true;
+    const n = norm(s.name);
+    if (n.includes(q)) return true;
+    return words.every(w => n.split(' ').some(part => part.startsWith(w)));
+  });
 
   if (adminSortBy === 'name') list.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
   else if (adminSortBy === 'coupons') list.sort((a, b) => b.coupons - a.coupons);
@@ -2303,6 +2353,7 @@ function renderAdminList() {
     card.onclick = () => openAdminStudent(s);
     wrap.appendChild(card);
   });
+  staggerAnim(wrap, '.admin-student-card', 20, 180);
 }
 
 function renderAdminStudentDetails(data) {
@@ -2569,6 +2620,161 @@ function openAdminStudent(s) {
 
   $('ad-rem-alhan').innerHTML = `<div style="font-size:12.5px;font-weight:800;opacity:0.8;">ألحان (${alhanRem.length}):</div>` +
     (alhanRem.length ? `<div class="admin-chips">${alhanRem.map(p => `<span class="admin-chip">${p}</span>`).join('')}</div>` : '<div style="font-size:12.5px;color:#10b981;font-weight:700;">مخلّص كل الألحان</div>');
+    const edWrap = $('ad-pieces-editor-list');
+  const edBtn = $('btn-ad-toggle-edit-pieces');
+
+  const renderEditablePieces = (editMode, justOpenedEdit = false) => {
+    edWrap.replaceChildren();
+    const categories = ['مردات', 'ألحان'];
+    let animIdx = 0;
+
+    categories.forEach(cat => {
+      const remList = (userPiecesMap[s.name] && userPiecesMap[s.name][cat]) || [];
+      const closedList = (closedMap[s.name] && closedMap[s.name][cat]) || [];
+      const allCatPieces = Array.from(new Set([...remList, ...closedList]));
+      const remSet = new Set(remList);
+
+      const knownDone = (window._lastAllPiecesByCat && window._lastAllPiecesByCat[cat])
+        ? window._lastAllPiecesByCat[cat].filter(t => !remSet.has(t) && !closedList.includes(t))
+        : [];
+      const combined = Array.from(new Set([...knownDone, ...allCatPieces]))
+        .filter(title => editMode || remSet.has(title) || closedList.includes(title));
+
+      if (!combined.length) return;
+
+      const sec = document.createElement('div');
+      sec.style.marginBottom = '10px';
+      sec.innerHTML = `<div style="font-size:12.5px;font-weight:800;opacity:0.8;margin-bottom:4px;">${cat}:</div>`;
+
+      const chips = document.createElement('div');
+      chips.className = 'admin-chips';
+
+      combined.forEach(title => {
+        const isDone = !remSet.has(title) && !closedList.includes(title);
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'admin-chip' + (isDone ? ' done-chip' : '');
+        if (isDone && justOpenedEdit) {
+          chip.classList.add('piece-drop-in');
+          chip.style.animationDelay = `${Math.min(animIdx++ * 42, 420)}ms`;
+        }
+        chip.style.cssText += ';width:auto;margin:0;padding:4px 10px;font-size:12px;line-height:1.35;cursor:' + (editMode ? 'pointer' : 'default') + ';';
+        chip.textContent = (isDone ? '✓ ' : '') + title;
+
+        if (editMode) {
+          chip.onclick = async () => {
+            const nextDone = !isDone;
+            const cVal = (pieceCouponsMap[cat] && pieceCouponsMap[cat][title]) || 0;
+            const coupMsg = cVal > 0
+              ? `<br><span style="color:#d97706;">سيتم ${nextDone ? 'إضافة +' + cVal : 'خصم -' + cVal} كوبون.</span>`
+              : '';
+
+            const ok = await showConfirmModal(
+              nextDone ? 'تأكيد إتمام التسميع' : 'تأكيد إلغاء التسميع',
+              `هل تريد ${nextDone ? 'اعتبار' : 'إلغاء إتمام'} <strong>${title}</strong> (${cat}) للشماس <strong>${s.name}</strong>؟${coupMsg}`,
+              nextDone ? 'تأكيد الإتمام' : 'إلغاء التسميع'
+            );
+            if (!ok) return;
+
+            chip.disabled = true;
+            fetch(API, {
+              method: 'POST',
+              body: JSON.stringify({
+                action: 'adminTogglePiece',
+                pin: adminPinCache,
+                name: s.name,
+                category: cat,
+                title,
+                completed: nextDone,
+                awardCoupons: true
+              })
+            })
+              .then(r => r.json())
+              .then(res => {
+                chip.disabled = false;
+                if (!res.ok) { alert(res.error || 'تعذر الحفظ'); return; }
+
+                if (nextDone) {
+                  userPiecesMap[s.name][cat] = (userPiecesMap[s.name][cat] || []).filter(x => x !== title);
+                } else {
+                  if (!userPiecesMap[s.name][cat].includes(title)) {
+                    userPiecesMap[s.name][cat].push(title);
+                  }
+                }
+
+                if (res.coupons !== undefined) {
+                  s.coupons = res.coupons;
+                  $('ad-coupons').innerHTML = `${SVG_ICONS.ticket} ${s.coupons}`;
+                }
+
+                const mLeft = (userPiecesMap[s.name]['مردات'] || []).length;
+                const aLeft = (userPiecesMap[s.name]['ألحان'] || []).length;
+                s.remMarad = mLeft;
+                s.remAlhan = aLeft;
+                const mTot = mLeft + knownDone.length;
+                if (cat === 'مردات' && mTot > 0) {
+                  s.progress = Math.round((knownDone.length / mTot) * 100);
+                  progressMap[s.name] = s.progress;
+                  $('ad-prog-text').textContent = `نسبة حفظ مردات الهيكل: ${s.progress}%`;
+                }
+
+                renderEditablePieces(true, false);
+                renderAdminList();
+                saveAdminCache();
+                if (res.couponDelta) loadAdminCouponLogs(s.name);
+              })
+              .catch(() => {
+                chip.disabled = false;
+                alert('خطأ في الاتصال بالانترنت');
+              });
+          };
+        }
+        chips.appendChild(chip);
+      });
+
+      sec.appendChild(chips);
+      edWrap.appendChild(sec);
+    });
+  };
+
+  let isPieceEditMode = false;
+  let isPieceClosing = false;
+  if (edBtn) {
+    edBtn.textContent = 'تعديل';
+    edBtn.onclick = () => {
+      if (isPieceClosing) return;
+
+      if (!isPieceEditMode) {
+        isPieceEditMode = true;
+        edBtn.textContent = 'إنهاء التعديل';
+        renderEditablePieces(true, true);
+        return;
+      }
+
+      const doneEls = [...edWrap.querySelectorAll('.admin-chip.done-chip')];
+      isPieceEditMode = false;
+      edBtn.textContent = 'تعديل';
+
+      if (!doneEls.length) {
+        renderEditablePieces(false, false);
+        return;
+      }
+
+      isPieceClosing = true;
+      doneEls.reverse().forEach((el, i) => {
+        el.style.animationDelay = `${Math.min(i * 34, 340)}ms`;
+        el.classList.remove('piece-drop-in');
+        el.classList.add('piece-lift-out');
+      });
+
+      const totalWait = 320 + Math.min(doneEls.length * 34, 340) + 60;
+      setTimeout(() => {
+        isPieceClosing = false;
+        if (!isPieceEditMode) renderEditablePieces(false, false);
+      }, totalWait);
+    };
+  }
+  renderEditablePieces(false, false);
 
   const cacheKey = 'student_bundle_' + currentCohort + '_' + s.name;
   let hadCache = false;
@@ -2626,6 +2832,7 @@ $('btn-admin-reset-pin').onclick = async () => {
 if ($('btn-admin-set-pin')) {
   $('btn-admin-set-pin').onclick = () => {
     $('admin-set-pin-box').hidden = !$('admin-set-pin-box').hidden;
+    if (!$('admin-set-pin-box').hidden) { $('admin-set-pin-box').classList.remove('ui-anim-box'); void $('admin-set-pin-box').offsetWidth; $('admin-set-pin-box').classList.add('ui-anim-box'); }
     if (!$('admin-set-pin-box').hidden) {
       $('admin-set-pin-inp').value = '';
       $('admin-set-pin-inp').focus();
@@ -2779,7 +2986,10 @@ function switchStatsTab(tab) {
     b.classList.toggle('active', b.dataset.stab === tab);
   });
   document.querySelectorAll('#stats-content .stats-panel').forEach(p => {
-    p.hidden = (p.dataset.spanel !== tab);
+    const show = (p.dataset.spanel === tab);
+    p.hidden = !show;
+    p.classList.remove('ui-anim-panel');
+    if (show) { void p.offsetWidth; p.classList.add('ui-anim-panel'); }
   });
   // Resize Chart.js canvases once their panel becomes visible
   requestAnimationFrame(() => {
@@ -3172,6 +3382,7 @@ $('btn-att-back-dates').onclick = () => {
 $('btn-open-add-att-date').onclick = () => {
   const box = $('admin-add-att-date-box');
   box.hidden = !box.hidden;
+  if (!box.hidden) { box.classList.remove('ui-anim-box'); void box.offsetWidth; box.classList.add('ui-anim-box'); }
   $('add-att-date-msg').textContent = '';
   if (!box.hidden && !$('new-att-date').value) {
     const now = new Date();
@@ -3558,6 +3769,7 @@ function renderQrList() {
     row.append(info, del);
     list.appendChild(row);
   });
+  staggerAnim(list, '.qr-log-item', 20, 150);
 }
 
 function setQrItemStatus(text, badgeText, cls) {
@@ -3799,6 +4011,10 @@ function setAdminAttMode(mode) {
   document.querySelectorAll('#admin-att-mode-switch .cat-btn').forEach(b => b.classList.toggle('active', b.dataset.attmode === mode));
   $('admin-att-qr-wrap').hidden = (mode !== 'qr');
   $('admin-att-dates-wrap').hidden = (mode !== 'dates');
+  const activeWrap = mode === 'qr' ? $('admin-att-qr-wrap') : $('admin-att-dates-wrap');
+  activeWrap.classList.remove('ui-anim-panel');
+  void activeWrap.offsetWidth;
+  activeWrap.classList.add('ui-anim-panel');
   if (mode === 'qr') {
     renderQrList();
     populateQrDates();
@@ -4177,12 +4393,21 @@ function renderAdminPieces() {
 function switchAdminTab(tab) {
   closeSideDrawer();
   if (tab !== 'att' && typeof stopQrScanner === 'function') stopQrScanner();
-  $('admin-tab-audit').hidden = (tab !== 'audit');
-  $('admin-tab-students').hidden = (tab !== 'students');
-  $('admin-tab-att').hidden = (tab !== 'att');
-  $('admin-tab-pieces').hidden = (tab !== 'pieces');
-  $('admin-tab-curr').hidden = (tab !== 'curr');
-  if ($('admin-tab-stats')) $('admin-tab-stats').hidden = (tab !== 'stats');
+  const aMap = {
+    audit: $('admin-tab-audit'),
+    students: $('admin-tab-students'),
+    att: $('admin-tab-att'),
+    pieces: $('admin-tab-pieces'),
+    curr: $('admin-tab-curr'),
+    stats: $('admin-tab-stats')
+  };
+  Object.entries(aMap).forEach(([k, el]) => {
+    if (!el) return;
+    const show = (k === tab);
+    el.hidden = !show;
+    el.classList.remove('ui-anim-tab');
+    if (show) { void el.offsetWidth; el.classList.add('ui-anim-tab'); }
+  });
   document.querySelectorAll('#admin-bottom-bar .tab-item').forEach(el => {
     el.classList.toggle('active', el.dataset.atab === tab);
   });
@@ -4197,6 +4422,7 @@ $('btn-open-admin-cpin').onclick = () => {
   $('admin-new-pin-conf').value = '';
   $('admin-cpin-msg').textContent = '';
   $('admin-change-pin-box').hidden = !$('admin-change-pin-box').hidden;
+  if (!$('admin-change-pin-box').hidden) { $('admin-change-pin-box').classList.remove('ui-anim-box'); void $('admin-change-pin-box').offsetWidth; $('admin-change-pin-box').classList.add('ui-anim-box'); }
   if (!$('admin-change-pin-box').hidden) $('admin-new-pin').focus();
 };
 
@@ -4337,6 +4563,7 @@ function renderAdminAudit() {
     c.querySelector('.btn-no-aud').onclick = () => actAdminAudit('adminReject', it.row, c, commentInput.value);
     list.appendChild(c);
   });
+  staggerAnim(list, '.audit-card');
 }
 
 function playAdminAudio(it, card, btn) {
@@ -4489,6 +4716,7 @@ function renderAdminRecents(items) {
     }
     list.appendChild(c);
   });
+  staggerAnim(list, '.audit-card');
 }
 
 /* --- Curriculum (Synced across all admins) --- */
@@ -4886,6 +5114,7 @@ $('btn-open-add-student').onclick = () => {
   $('new-student-name').value = '';
   $('add-student-msg').textContent = '';
   $('admin-add-student-box').hidden = !$('admin-add-student-box').hidden;
+  if (!$('admin-add-student-box').hidden) { $('admin-add-student-box').classList.remove('ui-anim-box'); void $('admin-add-student-box').offsetWidth; $('admin-add-student-box').classList.add('ui-anim-box'); }
   if (!$('admin-add-student-box').hidden) $('new-student-name').focus();
 };
 
@@ -6608,7 +6837,6 @@ if ($('admin-cohort-select')) {
     loadAdminAudit();
     if (!$('admin-tab-pieces').hidden) loadAdminPieces();
     if (!$('admin-tab-curr').hidden) loadAdminCurriculum();
-    if ($('admin-tab-stats') && !$('admin-tab-stats').hidden) loadAdminStats();
     if ($('admin-tab-stats') && !$('admin-tab-stats').hidden) loadAdminStats();
   };
 }
