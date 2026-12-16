@@ -2517,3 +2517,11 @@ button.is-loading {
   .ios-bottom-bar .nav-glide-pill,
   .ios-bottom-bar#admin-bottom-bar .tab-item.active { border-radius: 24px !important; }
 }
+
+/* Give the two-column layout enough room */
+@media (min-width: 860px) {
+  #recite-tab,
+  #profile-tab {
+    max-width: 880px;
+  }
+}
