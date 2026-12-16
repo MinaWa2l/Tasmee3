@@ -600,7 +600,7 @@ audio { width: 100%; margin-top: 16px; height: 44px; border-radius: 12px; }
 
 .admin-topbar { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
 .admin-sort-row { display: flex; gap: 6px; margin: 10px 0 14px; flex-wrap: wrap; }
-.admin-sort-btn { width: auto; flex: 1; min-width: 72px; padding: 7px 10px; font-size: 12px; font-weight: 800; border-radius: 99px; border: 1px solid var(--line); background: var(--input-bg); color: var(--fg); cursor: pointer; }
+.admin-sort-btn { width: auto; flex: 1 1 auto; min-width: 0; padding: 7px 6px; font-size: 12px; font-weight: 800; white-space: nowrap; border-radius: 99px; border: 1px solid var(--line); background: var(--input-bg); color: var(--fg); cursor: pointer; }
 .admin-sort-btn.active { background: var(--accent-bright); color: #fff; border-color: transparent; }
 
 .admin-student-card { background: var(--input-bg); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; cursor: pointer; transition: all 0.2s; }
@@ -2465,4 +2465,55 @@ button.is-loading {
 .ios-bottom-bar#admin-bottom-bar .nav-glide-pill {
   top: 8px;
   bottom: 8px;
+}
+
+/* The pill is now positioned fully by JS, on both axes */
+.ios-bottom-bar .nav-glide-pill,
+.ios-bottom-bar#admin-bottom-bar .nav-glide-pill {
+  top: 0;
+  bottom: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ios-bottom-bar .nav-glide-pill {
+    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+                width 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+                height 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.2s ease;
+  }
+}
+
+/* --- Side toolbar on desktop --- */
+@media (min-width: 1100px) {
+  .ios-bottom-bar:not([hidden]),
+  .ios-bottom-bar#admin-bottom-bar:not([hidden]) {
+    top: 50% !important;
+    bottom: auto !important;
+    left: auto !important;
+    right: 16px !important;
+    transform: translateY(-50%) !important;
+    width: 92px !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    padding: 8px !important;
+    border-radius: 32px !important;
+  }
+
+  .ios-bottom-bar .tab-item,
+  .ios-bottom-bar#admin-bottom-bar .tab-item {
+    box-sizing: border-box !important;
+    width: 100% !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+    padding: 10px 2px !important;
+    border-radius: 24px !important;
+  }
+
+  .ios-bottom-bar .tab-item svg { margin: 0; }
+  .ios-bottom-bar .tab-item span { font-size: 11px; }
+
+  .ios-bottom-bar .nav-glide-pill,
+  .ios-bottom-bar#admin-bottom-bar .tab-item.active { border-radius: 24px !important; }
 }

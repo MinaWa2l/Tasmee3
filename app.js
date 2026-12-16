@@ -6955,7 +6955,7 @@ initPullRefresh({
     return pill;
   }
 
-  function positionPill(bar, instant = false) {
+    function positionPill(bar, instant = false) {
     const pill = ensurePill(bar);
     const activeTab = bar.querySelector('.tab-item.active:not([hidden])');
     if (!activeTab || activeTab.offsetWidth === 0) {
@@ -6966,7 +6966,8 @@ initPullRefresh({
     if (instant) pill.style.transition = 'none';
 
     pill.style.width = `${activeTab.offsetWidth}px`;
-    pill.style.transform = `translate3d(${activeTab.offsetLeft}px, 0, 0)`;
+    pill.style.height = `${activeTab.offsetHeight}px`;
+    pill.style.transform = `translate3d(${activeTab.offsetLeft}px, ${activeTab.offsetTop}px, 0)`;
     pill.style.opacity = '1';
 
     if (instant) {
