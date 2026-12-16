@@ -833,6 +833,7 @@ function switchTab(tabId) {
       $('g-setup-msg').textContent = `أهلاً بك يا ${n}! اختار اللعبة اللي تعجبك:`;
     }
   }
+  requestAnimationFrame(() => window.syncNavGlidePill?.());
 }
 
 function backToGameSelector() {
@@ -6939,3 +6940,84 @@ initPullRefresh({
     });
   }
 });
+
+(function () {
+  const BARS = '.ios-bottom-bar';
+
+  function ensurePill(bar) {
+    let pill = bar.querySelector('.nav-glide-pill');
+    if (!pill) {
+      pill = document.createElement('span');
+      pill.className = 'nav-glide-pill';
+      pill.setAttribute('aria-hidden', 'true');
+      bar.prepend(pill);
+    }
+    return pill;
+  }
+
+  function positionPill(bar, instant = false) {
+    const pill = ensurePill(bar);
+    const activeTab = bar.querySelector('.tab-item.active:not([hidden])');
+    if (!activeTab || activeTab.offsetWidth === 0) {
+      pill.style.opacity = '0';
+      return;
+    }
+
+    if (instant) pill.style.transition = 'none';
+
+    pill.style.width = `${activeTab.offsetWidth}px`;
+    pill.style.transform = `translate3d(${activeTab.offsetLeft}px, 0, 0)`;
+    pill.style.opacity = '1';
+
+    if (instant) {
+      pill.getBoundingClientRect();
+      pill.style.transition = '';
+    }
+  }
+
+  window.syncNavGlidePill = function (instant = false) {
+    document.querySelectorAll(BARS).forEach((bar) => {
+      positionPill(bar, instant);
+      if (!bar._glideRo && typeof ResizeObserver !== 'undefined') {
+        bar._glideRo = new ResizeObserver(() => positionPill(bar, true));
+        bar._glideRo.observe(bar);
+      }
+    });
+  };
+
+  function bindTabs() {
+    document.querySelectorAll(`${BARS} .tab-item`).forEach((tab) => {
+      if (tab._glideBound) return;
+      tab._glideBound = true;
+      tab.addEventListener('click', () => {
+        const bar = tab.closest(BARS);
+        bar.querySelectorAll('.tab-item').forEach((t) => t.classList.toggle('active', t === tab));
+        requestAnimationFrame(() => window.syncNavGlidePill(false));
+      });
+    });
+  }
+
+  const observer = new MutationObserver(() => {
+    bindTabs();
+    requestAnimationFrame(() => window.syncNavGlidePill(false));
+  });
+
+  const start = () => {
+    bindTabs();
+    requestAnimationFrame(() => window.syncNavGlidePill(true));
+    document.querySelectorAll(BARS).forEach((bar) => {
+      observer.observe(bar, { attributes: true, subtree: true, attributeFilter: ['class', 'hidden', 'style'] });
+    });
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', start);
+  } else {
+    start();
+  }
+
+  window.addEventListener('resize', () => window.syncNavGlidePill(true));
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => window.syncNavGlidePill(true));
+  }
+})();
