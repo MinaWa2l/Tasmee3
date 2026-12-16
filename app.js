@@ -2612,15 +2612,7 @@ function openAdminStudent(s) {
     liveBox.textContent = 'حالة التحدي: لم يفتح صندوق التحدي هذا الأسبوع بعد.';
   }
 
-  const maradRem = (userPiecesMap[s.name] && userPiecesMap[s.name]['مردات']) || [];
-  const alhanRem = (userPiecesMap[s.name] && userPiecesMap[s.name]['ألحان']) || [];
-
-  $('ad-rem-marad').innerHTML = `<div style="font-size:12.5px;font-weight:800;opacity:0.8;">مردات (${maradRem.length}):</div>` +
-    (maradRem.length ? `<div class="admin-chips">${maradRem.map(p => `<span class="admin-chip">${p}</span>`).join('')}</div>` : '<div style="font-size:12.5px;color:#10b981;font-weight:700;">مخلّص كل المردات</div>');
-
-  $('ad-rem-alhan').innerHTML = `<div style="font-size:12.5px;font-weight:800;opacity:0.8;">ألحان (${alhanRem.length}):</div>` +
-    (alhanRem.length ? `<div class="admin-chips">${alhanRem.map(p => `<span class="admin-chip">${p}</span>`).join('')}</div>` : '<div style="font-size:12.5px;color:#10b981;font-weight:700;">مخلّص كل الألحان</div>');
-    const edWrap = $('ad-pieces-editor-list');
+  const edWrap = $('ad-pieces-editor-list');
   const edBtn = $('btn-ad-toggle-edit-pieces');
 
   const renderEditablePieces = (editMode, justOpenedEdit = false) => {
@@ -2628,11 +2620,12 @@ function openAdminStudent(s) {
     const categories = ['مردات', 'ألحان'];
     let animIdx = 0;
 
-    categories.forEach(cat => {
+    categories.forEach((cat, catIdx) => {
       const remList = (userPiecesMap[s.name] && userPiecesMap[s.name][cat]) || [];
       const closedList = (closedMap[s.name] && closedMap[s.name][cat]) || [];
       const allCatPieces = Array.from(new Set([...remList, ...closedList]));
       const remSet = new Set(remList);
+      const totalRemCount = allCatPieces.length;
 
       const knownDone = (window._lastAllPiecesByCat && window._lastAllPiecesByCat[cat])
         ? window._lastAllPiecesByCat[cat].filter(t => !remSet.has(t) && !closedList.includes(t))
@@ -2640,11 +2633,18 @@ function openAdminStudent(s) {
       const combined = Array.from(new Set([...knownDone, ...allCatPieces]))
         .filter(title => editMode || remSet.has(title) || closedList.includes(title));
 
-      if (!combined.length) return;
-
       const sec = document.createElement('div');
-      sec.style.marginBottom = '10px';
-      sec.innerHTML = `<div style="font-size:12.5px;font-weight:800;opacity:0.8;margin-bottom:4px;">${cat}:</div>`;
+      if (catIdx > 0) sec.style.marginTop = '8px';
+      sec.innerHTML = `<div style="font-size:12.5px;font-weight:800;opacity:0.8;margin-bottom:4px;">${cat} (متبقي ${totalRemCount}):</div>`;
+
+      if (!combined.length) {
+        const doneMsg = document.createElement('div');
+        doneMsg.style.cssText = 'font-size:12.5px;color:#10b981;font-weight:700;';
+        doneMsg.textContent = cat === 'مردات' ? 'مخلّص كل المردات' : 'مخلّص كل الألحان';
+        sec.appendChild(doneMsg);
+        edWrap.appendChild(sec);
+        return;
+      }
 
       const chips = document.createElement('div');
       chips.className = 'admin-chips';
