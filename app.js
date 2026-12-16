@@ -2552,16 +2552,23 @@ function openAdminStudent(s) {
   }
   if ($('admin-set-pin-box')) $('admin-set-pin-box').hidden = true;
   if ($('admin-set-pin-inp')) $('admin-set-pin-inp').value = '';
+  const drawerCloseBtn = $('side-drawer-close');
   let delStBtn = $('btn-admin-delete-student');
   if (!delStBtn) {
     delStBtn = document.createElement('button');
     delStBtn.type = 'button';
     delStBtn.id = 'btn-admin-delete-student';
     delStBtn.className = 'switch-user-btn';
-    delStBtn.style.cssText = 'color:#ef4444; border-color:rgba(239,68,68,0.45);';
-    delStBtn.textContent = 'حذف الشماس من الكشف';
-    $('btn-admin-pin-mgr').insertAdjacentElement('afterend', delStBtn);
+    delStBtn.style.cssText = 'color:#ef4444; border-color:rgba(239,68,68,0.45); padding:4px 10px; font-size:12px;';
+    delStBtn.textContent = 'حذف من الكشف';
+    if (drawerCloseBtn) {
+      drawerCloseBtn.parentElement.style.display = 'flex';
+      drawerCloseBtn.parentElement.style.alignItems = 'center';
+      drawerCloseBtn.parentElement.style.gap = '6px';
+      drawerCloseBtn.insertAdjacentElement('beforebegin', delStBtn);
+    }
   }
+  delStBtn.hidden = false;
   delStBtn.hidden = false;
   delStBtn.disabled = false;
   delStBtn.onclick = async () => {
@@ -2717,9 +2724,15 @@ function openAdminStudent(s) {
                 const aLeft = (userPiecesMap[s.name]['ألحان'] || []).length;
                 s.remMarad = mLeft;
                 s.remAlhan = aLeft;
-                const mTot = mLeft + knownDone.length;
-                if (cat === 'مردات' && mTot > 0) {
-                  s.progress = Math.round((knownDone.length / mTot) * 100);
+                const mClosed = (closedMap[s.name] && closedMap[s.name]['مردات']) || [];
+                const mAll = Array.from(new Set([
+                  ...((window._lastAllPiecesByCat && window._lastAllPiecesByCat['مردات']) || []),
+                  ...(userPiecesMap[s.name]['مردات'] || []),
+                  ...mClosed
+                ]));
+                const mDoneCount = mAll.filter(t => !(userPiecesMap[s.name]['مردات'] || []).includes(t) && !mClosed.includes(t)).length;
+                if (cat === 'مردات' && mAll.length > 0) {
+                  s.progress = Math.round((mDoneCount / mAll.length) * 100);
                   progressMap[s.name] = s.progress;
                   $('ad-prog-text').textContent = `نسبة حفظ مردات الهيكل: ${s.progress}%`;
                 }
