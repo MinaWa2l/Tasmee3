@@ -1948,3 +1948,220 @@ button.is-loading {
     max-width: 460px !important;
   }
 }
+
+/* --- Admin Statistics Dashboard (Liquid Glass) --- */
+#stats-content:not([hidden]) {
+  animation: tabFadeUp 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stats-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+@media (min-width: 768px) {
+  .stats-kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+.stat-kpi {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.38));
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px 10px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  box-shadow: var(--shadow-soft), inset 0 1px 0 var(--glass-inset);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.stat-kpi::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  inset-inline: 18%;
+  height: 2px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, transparent, var(--accent-bright), transparent);
+  opacity: 0.7;
+  pointer-events: none;
+}
+.stat-kpi:hover {
+  transform: translateY(-3px);
+  border-color: var(--accent-bright);
+  box-shadow: 0 14px 28px -6px rgba(37, 99, 235, 0.18), inset 0 1px 0 var(--glass-inset);
+}
+:root[data-theme="dark"] .stat-kpi {
+  background: linear-gradient(155deg, rgba(15, 35, 70, 0.72), rgba(6, 18, 40, 0.52));
+}
+.stat-kpi b {
+  font-size: 24px;
+  font-weight: 900;
+  color: var(--accent-bright);
+  line-height: 1.15;
+  text-shadow: 0 2px 10px var(--accent-light);
+}
+.stat-kpi span { font-size: 12.5px; font-weight: 800; color: var(--fg); }
+.stat-kpi small { font-size: 10.5px; opacity: 0.72; font-weight: 700; }
+
+.stats-sec {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 20px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0.24));
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 var(--glass-inset);
+}
+:root[data-theme="dark"] .stats-sec {
+  background: linear-gradient(160deg, rgba(12, 29, 58, 0.55), rgba(4, 15, 34, 0.35));
+}
+:root[data-season="christmas"] .stats-sec,
+:root[data-season="christmas"] .stat-kpi {
+  border-color: rgba(217, 119, 6, 0.26);
+}
+
+.stats-sec-title {
+  margin: 0 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--line);
+  font-size: 14.5px;
+  font-weight: 900;
+  color: var(--accent);
+}
+
+.stats-chart-wrap {
+  position: relative;
+  height: 220px;
+  width: 100%;
+  padding: 10px;
+  box-sizing: border-box;
+  border-radius: 16px;
+  background: var(--input-bg);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 var(--glass-inset);
+}
+
+.stats-two-col {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+@media (min-width: 768px) {
+  .stats-two-col { grid-template-columns: 1fr 1fr; }
+}
+
+.stats-sub-lbl {
+  font-size: 12.5px;
+  font-weight: 900;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+.stats-mini-row, .stats-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 13px;
+  background: var(--input-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 var(--glass-inset);
+  margin-bottom: 7px;
+  font-size: 12.5px;
+  font-weight: 700;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+}
+.stats-mini-row:hover, .stats-row:hover {
+  transform: translateX(-2px);
+  border-color: var(--accent-bright);
+}
+
+.stats-piece-card {
+  background: var(--input-bg);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 11px 13px;
+  margin-bottom: 9px;
+  box-shadow: inset 0 1px 0 var(--glass-inset);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+}
+.stats-piece-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-bright);
+  box-shadow: var(--shadow-soft), inset 0 1px 0 var(--glass-inset);
+}
+
+.stats-empty {
+  text-align: center;
+  opacity: 0.65;
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 12px 0;
+}
+
+/* --- Stats Sub-Tabs (Liquid Glass Pill Bar) --- */
+.stats-tabs-bar {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 5px;
+  margin-bottom: 14px;
+  border-radius: 18px;
+  background: var(--input-bg);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 var(--glass-inset);
+}
+
+.stats-tab-btn {
+  width: 100%;
+  padding: 8px 4px;
+  margin: 0;
+  border-radius: 13px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--fg);
+  opacity: 0.78;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.stats-tab-btn:hover:not(.active) {
+  opacity: 1;
+  background: var(--accent-light);
+}
+
+.stats-tab-btn.active {
+  opacity: 1;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-bright) 100%);
+  border-color: rgba(255, 255, 255, 0.28);
+  box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+}
+
+:root[data-season="christmas"] .stats-tab-btn.active {
+  background: linear-gradient(135deg, #166534 0%, #b91c1c 100%);
+  box-shadow: 0 6px 16px rgba(185, 28, 28, 0.28), inset 0 1px 1px rgba(255, 255, 255, 0.35);
+}
+
+.stats-panel:not([hidden]) {
+  animation: tabFadeUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}

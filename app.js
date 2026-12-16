@@ -2059,6 +2059,12 @@ function applyAdminBundle(d, switchTabDefault = false) {
     syncCustomSelect('admin-cohort-select');
   }
   }
+  if ($('btn-open-admin-season')) {
+    $('btn-open-admin-season').hidden = !d.canSwitchCohort;
+  }
+  if ($('stats-scope-wrap')) {
+    $('stats-scope-wrap').hidden = !d.canSwitchCohort;
+  }
   $('admin-name-lbl').textContent = d.adminName || '';
   if (d.tgEnabled !== undefined) updateAdminTgBtn(d.tgEnabled, d.adminTgLinked);
   adminStudents = d.students || [];
@@ -2184,53 +2190,46 @@ document.querySelectorAll('.btn-admin-exit-all').forEach(btn => {
 
 
 
-/* --- Secret-Code Seasonal Theme Controls (Global) --- */
+/* --- Superadmin Seasonal Theme Controls (Direct Options) --- */
+function syncSeasonOptionBtns() {
+  const cur = document.documentElement.getAttribute('data-season') === 'christmas' ? 'christmas' : 'default';
+  $('season-status-lbl').textContent = cur === 'christmas' ? 'ثيم الكريسماس' : 'التصميم العادي';
+  document.querySelectorAll('#season-options-switch .cat-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.seasonOpt === cur);
+  });
+}
+
 $('btn-open-admin-season').onclick = () => {
   $('admin-change-pin-box').hidden = true;
-  $('admin-season-code').value = '';
   $('admin-season-msg').textContent = '';
-  $('season-status-lbl').textContent =
-    document.documentElement.getAttribute('data-season') === 'christmas' ? 'ثيم الكريسماس' : 'التصميم العادي';
+  syncSeasonOptionBtns();
   $('admin-season-box').hidden = !$('admin-season-box').hidden;
-  if (!$('admin-season-box').hidden) $('admin-season-code').focus();
 };
 
 $('btn-cancel-season').onclick = () => { $('admin-season-box').hidden = true; };
 
-$('admin-season-code').addEventListener('keydown', e => {
-  if (e.key === 'Enter') { e.preventDefault(); $('btn-toggle-season').click(); }
+document.querySelectorAll('#season-options-switch .cat-btn').forEach(btn => {
+  btn.onclick = () => {
+    const next = btn.dataset.seasonOpt;
+    $('admin-season-msg').textContent = '';
+    const allBtns = document.querySelectorAll('#season-options-switch .cat-btn');
+    allBtns.forEach(b => b.disabled = true);
+
+    fetch(API, { method: 'POST', body: JSON.stringify({ action: 'setSeason', pin: adminPinCache, season: next }) })
+      .then(r => r.json())
+      .then(d => {
+        allBtns.forEach(b => b.disabled = false);
+        if (!d.ok) { $('admin-season-msg').textContent = d.error || 'غير مصرح'; return; }
+        applySeason(d.season);
+        syncSeasonOptionBtns();
+        if (d.season === 'christmas') launchConfetti();
+      })
+      .catch(() => {
+        allBtns.forEach(b => b.disabled = false);
+        $('admin-season-msg').textContent = 'خطأ في الاتصال بالانترنت';
+      });
+  };
 });
-
-$('btn-toggle-season').onclick = () => {
-  const code = String($('admin-season-code').value || '').trim();
-  $('admin-season-msg').textContent = '';
-  if (!code) { $('admin-season-msg').textContent = 'اكتب الكود السري'; return; }
-
-  const next = document.documentElement.getAttribute('data-season') === 'christmas' ? 'default' : 'christmas';
-  $('btn-toggle-season').disabled = true;
-  $('btn-toggle-season').textContent = 'جارٍ التبديل...';
-
-  fetch(API, { method: 'POST', body: JSON.stringify({ action: 'setSeason', code, season: next }) })
-    .then(r => r.json())
-    .then(d => {
-      $('btn-toggle-season').disabled = false;
-      $('btn-toggle-season').textContent = 'تبديل الثيم';
-      if (!d.ok) {
-        $('admin-season-msg').textContent = d.error || 'الكود السري غير صحيح';
-        $('admin-season-code').classList.add('wrong-anim');
-        setTimeout(() => $('admin-season-code').classList.remove('wrong-anim'), 500);
-        return;
-      }
-      applySeason(d.season);
-      $('admin-season-box').hidden = true;
-      if (d.season === 'christmas') launchConfetti();
-    })
-    .catch(() => {
-      $('btn-toggle-season').disabled = false;
-      $('btn-toggle-season').textContent = 'تبديل الثيم';
-      $('admin-season-msg').textContent = 'خطأ في الاتصال بالانترنت';
-    });
-};
 
 function showAdminStudentsSubView(view) {
   $('admin-list-view').hidden = (view !== 'list');
@@ -2731,11 +2730,256 @@ let adminAttDatesCache = [];
 let adminAttCurrentDay = null;
 let adminAttDayStudents = [];
 
-if ($('btn-open-att-mgr')) {
-  $('btn-open-att-mgr').onclick = () => {
-    switchAdminTab('att');
-    setAdminAttMode('dates');
+/* --- Admin Statistics Dashboard --- */
+let statsScope = 'CURRENT';
+let statsDays = 0;
+let statsActiveTab = 'overview';
+
+function switchStatsTab(tab) {
+  statsActiveTab = tab;
+  document.querySelectorAll('#stats-tabs-bar .stats-tab-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.stab === tab);
+  });
+  document.querySelectorAll('#stats-content .stats-panel').forEach(p => {
+    p.hidden = (p.dataset.spanel !== tab);
+  });
+  // Resize Chart.js canvases once their panel becomes visible
+  requestAnimationFrame(() => {
+    if (tab === 'att' && statsAttChart) statsAttChart.resize();
+    if (tab === 'subs' && statsSubChart) statsSubChart.resize();
+    if (tab === 'games' && statsCoupChart) statsCoupChart.resize();
+  });
+}
+
+document.querySelectorAll('#stats-tabs-bar .stats-tab-btn').forEach(btn => {
+  btn.onclick = () => switchStatsTab(btn.dataset.stab);
+});
+let statsPieceCat = 'مردات';
+let statsPieceSort = 'subs';
+let statsDataCache = null;
+let statsAttChart = null, statsSubChart = null, statsCoupChart = null;
+
+if ($('btn-open-stats')) {
+  $('btn-open-stats').onclick = () => {
+    switchAdminTab('stats');
+    loadAdminStats();
   };
+}
+if ($('btn-stats-back')) $('btn-stats-back').onclick = () => switchAdminTab('students');
+if ($('btn-stats-refresh')) $('btn-stats-refresh').onclick = () => loadAdminStats();
+
+document.querySelectorAll('#stats-scope-wrap .cat-btn').forEach(btn => {
+  btn.onclick = () => {
+    statsScope = btn.dataset.sscope;
+    document.querySelectorAll('#stats-scope-wrap .cat-btn').forEach(b => b.classList.toggle('active', b === btn));
+    loadAdminStats();
+  };
+});
+document.querySelectorAll('#stats-days-row .admin-sort-btn').forEach(btn => {
+  btn.onclick = () => {
+    statsDays = Number(btn.dataset.sdays) || 0;
+    document.querySelectorAll('#stats-days-row .admin-sort-btn').forEach(b => b.classList.toggle('active', b === btn));
+    loadAdminStats();
+  };
+});
+document.querySelectorAll('#stats-piece-cat-switch .cat-btn').forEach(btn => {
+  btn.onclick = () => {
+    statsPieceCat = btn.dataset.spcat;
+    document.querySelectorAll('#stats-piece-cat-switch .cat-btn').forEach(b => b.classList.toggle('active', b === btn));
+    renderStatsPieces();
+  };
+});
+document.querySelectorAll('#stats-piece-sort-row .admin-sort-btn').forEach(btn => {
+  btn.onclick = () => {
+    statsPieceSort = btn.dataset.spsort;
+    document.querySelectorAll('#stats-piece-sort-row .admin-sort-btn').forEach(b => b.classList.toggle('active', b === btn));
+    renderStatsPieces();
+  };
+});
+
+function loadAdminStats() {
+  if (!adminPinCache) return;
+  $('stats-loader').hidden = false;
+  $('stats-content').hidden = true;
+  fetch(API, {
+    method: 'POST',
+    body: JSON.stringify({ action: 'adminStats', pin: adminPinCache, scope: statsScope, days: statsDays })
+  })
+    .then(r => r.json())
+    .then(d => {
+      $('stats-loader').hidden = true;
+      if (!d.ok) { alert(d.error || 'تعذر تحميل الإحصائيات'); return; }
+      statsDataCache = d;
+      $('stats-content').hidden = false;
+      renderAdminStats(d);
+      switchStatsTab(statsActiveTab);
+    })
+    .catch(() => {
+      $('stats-loader').hidden = true;
+      alert('خطأ في الاتصال بالانترنت');
+    });
+}
+
+function renderAdminStats(d) {
+  const k = d.kpi;
+  $('stats-filter-note').textContent =
+    `الشمامسة النشطون: ${k.activeStudents} من ${k.totalRoster} (تم استبعاد ${k.excludedCount} حضروا 0 أو 1 مرة فقط)`;
+
+  const sub = d.submissions.summary;
+  const appRate = sub.total > 0 ? Math.round((sub.approved / sub.total) * 100) : 0;
+  $('stats-kpi-grid').innerHTML = `
+    <div class="stat-kpi"><b>${k.activeStudents}</b><span>شماس نشط</span><small>تليجرام: ${k.tgLinked} • PIN: ${k.hasPin}</small></div>
+    <div class="stat-kpi"><b>${k.avgAttPct}%</b><span>متوسط الحضور</span><small>للشمامسة النشطين</small></div>
+    <div class="stat-kpi"><b>${sub.total}</b><span>إجمالي التسجيلات</span><small>نسبة القبول: ${appRate}%</small></div>
+    <div class="stat-kpi"><b>${k.marad100}</b><span>أتموا مردات الهيكل</span><small>دخل الهيكل: ${k.enteredAltar}</small></div>
+  `;
+
+  // Cohort comparison (Superadmin + ALL)
+  const cmpSec = $('stats-cohort-cmp-sec');
+  if (d.cohortComparison && d.cohortComparison.length) {
+    cmpSec.hidden = false;
+    $('stats-cohort-cmp-list').innerHTML = d.cohortComparison.map(c => `
+      <div class="stats-row">
+        <strong>${c.label}</strong>
+        <div class="admin-st-badges">
+          <span class="a-badge a-ok">نشط: ${c.active}</span>
+          <span class="a-badge a-purple">تسجيلات: ${c.subs}</span>
+          <span class="a-badge a-prog">مردات: ${c.avgMarad}%</span>
+        </div>
+      </div>
+    `).join('');
+  } else {
+    cmpSec.hidden = true;
+  }
+
+  // Attendance badges + chart
+  const sa = d.attendance.sessionAvg;
+  $('stats-sess-badges').innerHTML = `
+    <span class="a-badge a-ok">قداس: ${sa['قداس'] || 0}%</span>
+    <span class="a-badge a-prog">ألحان: ${sa['ألحان'] || 0}%</span>
+    <span class="a-badge a-gold">عشية: ${sa['عشية'] || 0}%</span>
+    <span class="a-badge a-purple">تسبحة: ${sa['تسبحة'] || 0}%</span>
+  `;
+
+  if (statsAttChart) statsAttChart.destroy();
+  const tr = d.attendance.trend || [];
+  statsAttChart = new Chart($('statsAttChart').getContext('2d'), {
+    type: 'line',
+    data: {
+      labels: tr.map(x => x.date.slice(0, 5)),
+      datasets: [
+        { label: 'قداس', data: tr.map(x => x['قداس']), borderColor: '#3b82f6', tension: 0.3, borderWidth: 2 },
+        { label: 'ألحان', data: tr.map(x => x['ألحان']), borderColor: '#10b981', tension: 0.3, borderWidth: 2 },
+        { label: 'عشية', data: tr.map(x => x['عشية']), borderColor: '#f59e0b', tension: 0.3, borderWidth: 2 },
+        { label: 'تسبحة', data: tr.map(x => x['تسبحة']), borderColor: '#8b5cf6', tension: 0.3, borderWidth: 2 }
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { font: { family: 'Cairo', size: 11 } } } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+
+  $('stats-top-att').innerHTML = (d.attendance.topAttendees || []).map((x, i) =>
+    `<div class="stats-mini-row"><span>${i + 1}. ${x.name}</span><span class="a-badge a-prog">${x.days} أيام</span></div>`
+  ).join('') || '<div class="stats-empty">لا توجد بيانات</div>';
+
+  $('stats-absences').innerHTML = (d.attendance.recentAbsences || []).map(x =>
+    `<div class="stats-mini-row"><span>${x.name}</span><span class="a-badge a-rem">غاب ${x.missed}</span></div>`
+  ).join('') || '<div class="stats-empty">لا يوجد غياب متكرر</div>';
+
+  // Submissions badges + weekly bar chart
+  $('stats-sub-badges').innerHTML = `
+    <span class="a-badge a-prog">مقبول: ${sub.approved}</span>
+    <span class="a-badge a-rem">مرفوض: ${sub.rejected}</span>
+    <span class="a-badge a-gold">منتظر: ${sub.pending}</span>
+    <span class="a-badge a-ok">مردات: ${sub.byCat['مردات']}</span>
+    <span class="a-badge a-purple">ألحان: ${sub.byCat['ألحان']}</span>
+    <span class="a-badge a-gold">تحدي: ${sub.byCat['تحدي المردات']}</span>
+  `;
+
+  if (statsSubChart) statsSubChart.destroy();
+  const wk = d.submissions.weekly || [];
+  statsSubChart = new Chart($('statsSubChart').getContext('2d'), {
+    type: 'bar',
+    data: {
+      labels: wk.map(x => x.week),
+      datasets: [{ label: 'التسجيلات الأسبوعية', data: wk.map(x => x.count), backgroundColor: '#3b82f6', borderRadius: 6 }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+
+  renderStatsPieces();
+
+  // Games & Duels
+  const gm = d.games;
+  $('stats-games-box').innerHTML = `
+    <div class="admin-st-badges" style="margin-bottom:8px;">
+      <span class="a-badge a-gold">مواجهات: ${gm.duels.total} (تسميع ${gm.duels.audio} • كلمات ${gm.duels.sort})</span>
+      <span class="a-badge a-prog">مكتملة: ${gm.duels.done}</span>
+      <span class="a-badge a-ok">لعبة الكلمات: ${gm.wordSort.wins}/${gm.wordSort.total} (${gm.wordSort.winRate}%)</span>
+      <span class="a-badge a-purple">تحدي الأسبوع: ${gm.chalThisWeek}</span>
+    </div>
+    ${gm.topDuelWinners.length ? '<div class="stats-sub-lbl">أكثر الفائزين في المواجهات</div>' + gm.topDuelWinners.map((w, i) => `<div class="stats-mini-row"><span>${i + 1}. ${w.name}</span><span class="a-badge a-gold">${w.wins} فوز</span></div>`).join('') : ''}
+  `;
+
+  // Coupons Doughnut + Top 5
+  const cs = d.coupons.sources;
+  if (statsCoupChart) statsCoupChart.destroy();
+  statsCoupChart = new Chart($('statsCoupChart').getContext('2d'), {
+    type: 'doughnut',
+    data: {
+      labels: ['الحضور', 'التسميع', 'التحدي', 'الألعاب', 'المواجهات', 'يدوي'],
+      datasets: [{ data: [cs.attendance, cs.recitation, cs.challenge, cs.game, cs.duel, cs.manual], backgroundColor: ['#3b82f6', '#10b981', '#8b5cf6', '#f59e0b', '#ec4899', '#64748b'] }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { font: { family: 'Cairo', size: 10 }, boxWidth: 10 } } } }
+  });
+  $('stats-top-coupons').innerHTML = (d.coupons.topCoupons || []).map((x, i) =>
+    `<div class="stats-mini-row"><span>${i + 1}. ${x.name}</span><span class="a-badge a-gold">${x.coupons}</span></div>`
+  ).join('') || '<div class="stats-empty">لا توجد بيانات</div>';
+
+  // Admin Activity
+  $('stats-admins-list').innerHTML = (d.adminActivity || []).map(a =>
+    `<div class="stats-mini-row"><strong>${a.name}</strong><div class="admin-st-badges"><span class="a-badge a-ok">تسجيلات: ${a.subs}</span><span class="a-badge a-gold">مواجهات: ${a.duels}</span></div></div>`
+  ).join('') || '<div class="stats-empty">لا توجد مراجعات مسجلة</div>';
+
+  // R2 Storage (Superadmin only)
+  if (d.r2) {
+    $('stats-r2-sec').hidden = false;
+    const usedMB = (d.r2.usedBytes / (1024 * 1024)).toFixed(1);
+    const maxGB = (d.r2.maxBytes / (1024 * 1024 * 1024)).toFixed(0);
+    const pct = Math.min(100, Math.round((d.r2.usedBytes / d.r2.maxBytes) * 100));
+    $('stats-r2-bar').innerHTML = `
+      <div style="display:flex; justify-content:space-between; font-size:12.5px; font-weight:800; margin-bottom:6px;">
+        <span>المستخدم: ${usedMB} MB</span><span>الحد: ${maxGB} GB (${pct}%)</span>
+      </div>
+      <div class="curr-prog-bg"><div class="curr-prog-fill" style="width:${pct}%"></div></div>
+    `;
+  } else {
+    $('stats-r2-sec').hidden = true;
+  }
+}
+
+function renderStatsPieces() {
+  if (!statsDataCache) return;
+  let list = (statsDataCache.submissions.pieces || []).filter(p => p.category === statsPieceCat);
+  if (statsPieceSort === 'subs') list.sort((a, b) => b.doneActive - a.doneActive || b.pct - a.pct);
+  else if (statsPieceSort === 'least') list.sort((a, b) => a.doneActive - b.doneActive || a.pct - b.pct);
+  else list.sort((a, b) => a.title.localeCompare(b.title, 'ar'));
+
+  $('stats-pieces-list').innerHTML = list.map(p => `
+    <div class="stats-piece-card">
+      <div class="admin-st-top" style="margin-bottom:4px;">
+        <span style="font-weight:800; font-size:13.5px;">${p.title}</span>
+        <span class="a-badge ${p.pct >= 70 ? 'a-prog' : 'a-rem'}">${p.doneActive}/${p.totalActive} (${p.pct}%)</span>
+      </div>
+      <div class="curr-prog-bg" style="height:5px; margin-bottom:6px;"><div class="curr-prog-fill" style="width:${p.pct}%"></div></div>
+      <div class="admin-st-badges">
+        <span class="a-badge a-ok">الكل: ${p.totalSubs}</span>
+        <span class="a-badge a-prog">مقبول: ${p.approved}</span>
+        <span class="a-badge a-rem">مرفوض: ${p.rejected}</span>
+        ${p.pending ? `<span class="a-badge a-gold">منتظر: ${p.pending}</span>` : ''}
+        ${p.avgScore !== null ? `<span class="a-badge a-purple">متوسط التقييم: ${p.avgScore}%</span>` : ''}
+      </div>
+    </div>
+  `).join('') || '<div class="stats-empty">لا توجد محفوظات</div>';
 }
 $('btn-att-dates-refresh').onclick = () => loadAdminAttDates();
 $('btn-att-back-dates').onclick = () => {
@@ -3755,6 +3999,7 @@ function switchAdminTab(tab) {
   $('admin-tab-att').hidden = (tab !== 'att');
   $('admin-tab-pieces').hidden = (tab !== 'pieces');
   $('admin-tab-curr').hidden = (tab !== 'curr');
+  if ($('admin-tab-stats')) $('admin-tab-stats').hidden = (tab !== 'stats');
   document.querySelectorAll('#admin-bottom-bar .tab-item').forEach(el => {
     el.classList.toggle('active', el.dataset.atab === tab);
   });
@@ -6179,6 +6424,7 @@ if ($('admin-cohort-select')) {
     loadAdminAudit();
     if (!$('admin-tab-pieces').hidden) loadAdminPieces();
     if (!$('admin-tab-curr').hidden) loadAdminCurriculum();
+    if ($('admin-tab-stats') && !$('admin-tab-stats').hidden) loadAdminStats();
   };
 }
 
