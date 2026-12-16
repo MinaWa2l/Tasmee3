@@ -2875,15 +2875,15 @@ if ($('btn-print-qrs')) {
     .class-id {
       position: absolute;
       top: 1.5%;
-      left: 4%;
+      left: 3.5%;
       z-index: 2;
       direction: ltr;
       font-family: 'Kalam', 'Cairo', cursive;
-      font-size: 20px;
+      font-size: 33px;
       font-weight: 700;
       color: #0d3b4c;
       line-height: 1;
-      letter-spacing: 0.5px;
+      letter-spacing: 1px;
     }
     .name-bar {
       position: absolute;
