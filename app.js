@@ -2803,7 +2803,7 @@ function openAdminStudent(s) {
     .catch(() => {});
 }
 
-$('btn-admin-back').onclick = () => { closeSideDrawer(); };
+
 
 $('btn-admin-reset-pin').onclick = async () => {
   const ok = await showConfirmModal(
