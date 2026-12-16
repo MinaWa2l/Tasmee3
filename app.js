@@ -1,6 +1,6 @@
 const API = 'https://tasmee3-api.minawa2l.workers.dev';
 const MAX_SECONDS = 180;
-const VERSION = 'v5.1';
+const VERSION = 'v5.2';
 
 const $ = id => document.getElementById(id);
 $('ver').textContent = VERSION;
@@ -2878,7 +2878,7 @@ function renderAdminStats(d) {
   });
 
   $('stats-top-att').innerHTML = (d.attendance.topAttendees || []).map((x, i) =>
-    `<div class="stats-mini-row"><span>${i + 1}. ${x.name}</span><span class="a-badge a-prog">${x.days} أيام</span></div>`
+    `<div class="stats-mini-row"><span>${i + 1}. ${x.name}</span><span class="a-badge a-prog">${x.sessions} حضور (${x.days} يوم)</span></div>`
   ).join('') || '<div class="stats-empty">لا توجد بيانات</div>';
 
   $('stats-absences').innerHTML = (d.attendance.recentAbsences || []).map(x =>
