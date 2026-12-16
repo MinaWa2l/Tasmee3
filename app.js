@@ -2494,13 +2494,15 @@ function openAdminStudent(s) {
       });
   };
   $('btn-admin-reset-pin').hidden = !s.hasPin;
+  if ($('admin-set-pin-box')) $('admin-set-pin-box').hidden = true;
+  if ($('admin-set-pin-inp')) $('admin-set-pin-inp').value = '';
   let delStBtn = $('btn-admin-delete-student');
   if (!delStBtn) {
     delStBtn = document.createElement('button');
     delStBtn.type = 'button';
     delStBtn.id = 'btn-admin-delete-student';
     delStBtn.className = 'switch-user-btn';
-    delStBtn.style.cssText = 'color:#ef4444; border-color:rgba(239,68,68,0.45); margin-top:8px;';
+    delStBtn.style.cssText = 'color:#ef4444; border-color:rgba(239,68,68,0.45);';
     delStBtn.textContent = 'حذف الشماس من الكشف';
     $('btn-admin-reset-pin').insertAdjacentElement('afterend', delStBtn);
   }
@@ -2621,7 +2623,43 @@ $('btn-admin-reset-pin').onclick = async () => {
       }
     });
 };
-
+if ($('btn-admin-set-pin')) {
+  $('btn-admin-set-pin').onclick = () => {
+    $('admin-set-pin-box').hidden = !$('admin-set-pin-box').hidden;
+    if (!$('admin-set-pin-box').hidden) {
+      $('admin-set-pin-inp').value = '';
+      $('admin-set-pin-inp').focus();
+    }
+  };
+}
+if ($('btn-admin-set-pin-cancel')) {
+  $('btn-admin-set-pin-cancel').onclick = () => { $('admin-set-pin-box').hidden = true; };
+}
+if ($('btn-admin-set-pin-save')) {
+  $('btn-admin-set-pin-save').onclick = () => {
+    const newPin = cleanPin($('admin-set-pin-inp').value);
+    if (newPin.length !== 4) { alert('اكتب 4 أرقام فقط'); $('admin-set-pin-inp').focus(); return; }
+    const btn = $('btn-admin-set-pin-save');
+    btn.disabled = true;
+    fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminSetPin', pin: adminPinCache, name: adminCurrentStudent, newPin }) })
+      .then(r => r.json())
+      .then(d => {
+        btn.disabled = false;
+        if (!d.ok) { alert(d.error || 'تعذر الحفظ'); return; }
+        const st = adminStudents.find(x => x.name === adminCurrentStudent);
+        if (st) st.hasPin = true;
+        $('btn-admin-reset-pin').hidden = false;
+        $('admin-set-pin-box').hidden = true;
+        renderAdminList();
+        saveAdminCache();
+        alert(`تم تعيين الرقم السري (${newPin}) بنجاح`);
+      })
+      .catch(() => {
+        btn.disabled = false;
+        alert('خطأ في الاتصال بالانترنت');
+      });
+  };
+}
 $('ad-hist-list').addEventListener('click', e => {
   const btn = e.target.closest('.mini-play'); if (!btn) return;
   const idMatch = btn.dataset.url.match(/[-\w]{25,}/); if (!idMatch) return;
@@ -2758,6 +2796,151 @@ let statsPieceCat = 'مردات';
 let statsPieceSort = 'subs';
 let statsDataCache = null;
 let statsAttChart = null, statsSubChart = null, statsCoupChart = null;
+/* --- Bulk Printable QR Cards (Custom Template) --- */
+if ($('btn-print-qrs')) {
+  $('btn-print-qrs').onclick = () => {
+    if (!adminStudents || !adminStudents.length) {
+      alert('لا يوجد شمامسة في هذه الدفعة');
+      return;
+    }
+    const list = [...adminStudents].sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    const cohObj = COHORTS_LIST.find(c => c.key === currentCohort);
+    const cohLabel = cohObj ? cohObj.label : currentCohort;
+    const bgUrl = new URL('qr_bg.jpg', location.href).href;
+
+    const w = window.open('', '_blank');
+    if (!w) {
+      alert('اسمح بفتح النوافذ المنبثقة (Pop-ups) لطباعة الكروت');
+      return;
+    }
+
+    const esc = s => String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    const cardsHtml = list.map(s => {
+      const qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=320x320&margin=2&data=' + encodeURIComponent(s.name);
+      const len = s.name.length;
+      const nameSize = len > 24 ? '10.5px' : (len > 18 ? '12px' : '14px');
+      return `
+        <div class="card">
+          <img class="bg" src="${bgUrl}" alt="">
+          <div class="class-id">${esc(currentCohort)}</div>
+          <div class="name-bar"><span style="font-size:${nameSize};">${esc(s.name)}</span></div>
+          <div class="qr-box"><img class="qr" src="${qrUrl}" alt="QR"></div>
+        </div>
+      `;
+    }).join('');
+
+    w.document.write(`<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8">
+  <title>كروت الحضور - ${esc(cohLabel)}</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@800;900&family=Kalam:wght@700&display=swap" rel="stylesheet">
+  <style>
+    @page { size: A4; margin: 7mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { font-family: 'Cairo', Tahoma, Arial, sans-serif; margin: 0; padding: 12px; background: #e2e8f0; color: #0d3b4c; }
+    .toolbar {
+      position: sticky; top: 0; z-index: 20; display: flex; justify-content: space-between; align-items: center;
+      background: #0f2d59; color: #fff; padding: 10px 16px; border-radius: 12px; margin-bottom: 14px;
+    }
+    .toolbar button {
+      background: #10b981; color: #fff; border: none; padding: 8px 18px; border-radius: 8px;
+      font: inherit; font-weight: 800; cursor: pointer;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 62mm);
+      justify-content: center;
+      gap: 4mm;
+    }
+    .card {
+      position: relative;
+      width: 62mm;
+      height: 88mm;
+      border-radius: 3mm;
+      overflow: hidden;
+      border: 0.4mm dashed #94a3b8;
+      break-inside: avoid;
+      page-break-inside: avoid;
+      background: #fff;
+    }
+    .card .bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 1;
+    }
+    .class-id {
+      position: absolute;
+      top: 1.5%;
+      left: 4%;
+      z-index: 2;
+      direction: ltr;
+      font-family: 'Kalam', 'Cairo', cursive;
+      font-size: 20px;
+      font-weight: 700;
+      color: #0d3b4c;
+      line-height: 1;
+      letter-spacing: 0.5px;
+    }
+    .name-bar {
+      position: absolute;
+      top: 18%;
+      left: 5%;
+      right: 5%;
+      height: 11.5%;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 0 6px;
+    }
+    .name-bar span {
+      font-weight: 900;
+      color: #0d3b4c;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .qr-box {
+      position: absolute;
+      top: 34.5%;
+      left: 12.5%;
+      width: 75%;
+      height: 52.5%;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2mm;
+    }
+    .qr-box .qr {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .toolbar { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <span>كروت الحضور — ${esc(cohLabel)} (${esc(currentCohort)}) • ${list.length} شماس</span>
+    <button onclick="window.print()">🖨️ طباعة / حفظ PDF</button>
+  </div>
+  <div class="grid">${cardsHtml}</div>
+</body>
+</html>`);
+    w.document.close();
+  };
+}
 
 if ($('btn-open-stats')) {
   $('btn-open-stats').onclick = () => {
@@ -4710,23 +4893,23 @@ $('btn-cancel-add-student').onclick = () => {
   $('admin-add-student-box').hidden = true;
 };
 
-$('new-student-name').addEventListener('keydown', e => {
-  if (e.key === 'Enter') { e.preventDefault(); $('btn-save-add-student').click(); }
-});
-
 $('btn-save-add-student').onclick = () => {
-  const name = $('new-student-name').value.trim();
+  const names = $('new-student-name').value
+    .split(/\r?\n/)
+    .map(s => s.replace(/\s+/g, ' ').trim())
+    .filter(s => s.length >= 3);
+
   $('add-student-msg').textContent = '';
-  if (name.length < 3) {
-    $('add-student-msg').textContent = 'اكتب اسم الشماس بالكامل';
+  if (!names.length) {
+    $('add-student-msg').textContent = 'اكتب اسم شماس واحد على الأقل (3 أحرف فأكثر)';
     $('new-student-name').focus();
     return;
   }
 
   $('btn-save-add-student').disabled = true;
-  $('btn-save-add-student').textContent = 'جارٍ الإضافة...';
+  $('btn-save-add-student').textContent = `جارٍ إضافة ${names.length}...`;
 
-  fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminAddStudent', pin: adminPinCache, name }) })
+  fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminAddStudent', pin: adminPinCache, names }) })
     .then(r => r.json())
     .then(d => {
       $('btn-save-add-student').disabled = false;
@@ -4738,7 +4921,8 @@ $('btn-save-add-student').onclick = () => {
       $('admin-add-student-box').hidden = true;
       refreshLists().catch(() => {});
       loadAdminAudit();
-      alert(`تمت إضافة (${name}) بنجاح في الـ 3 شيتات`);
+      const skipTxt = d.skipped ? ` (تم تجاهل ${d.skipped} مكرر)` : '';
+      alert(`تمت إضافة ${d.added} شماس بنجاح${skipTxt}`);
     })
     .catch(() => {
       $('btn-save-add-student').disabled = false;
@@ -6424,6 +6608,7 @@ if ($('admin-cohort-select')) {
     loadAdminAudit();
     if (!$('admin-tab-pieces').hidden) loadAdminPieces();
     if (!$('admin-tab-curr').hidden) loadAdminCurriculum();
+    if ($('admin-tab-stats') && !$('admin-tab-stats').hidden) loadAdminStats();
     if ($('admin-tab-stats') && !$('admin-tab-stats').hidden) loadAdminStats();
   };
 }

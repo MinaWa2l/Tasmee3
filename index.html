@@ -273,6 +273,10 @@
               <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/></svg>
               إحصائيات
             </button>
+            <button type="button" id="btn-print-qrs" class="switch-user-btn">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3 11h8V3H3v8zm2-6h4v4H5V5zm8-2v8h8V3h-8zm6 6h-4V5h4v4zM3 21h8v-8H3v8zm2-6h4v4H5v-4zm13-2h-2v3h-3v2h3v3h2v-3h3v-2h-3v-3z"/></svg>
+              كروت QR
+            </button>
             <button type="button" id="btn-open-add-student" class="switch-user-btn" style="background:var(--accent-bright); color:#fff; border-color:transparent;">
               <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
               إضافة
@@ -281,8 +285,8 @@
           </div>
         </div>
         <div id="admin-add-student-box" class="piece-form-box" hidden>
-          <div style="font-size:15px; font-weight:900; color:var(--accent);">إضافة شماس جديد</div>
-          <input id="new-student-name" type="text" placeholder="اكتب اسم الشماس ثلاثي..." autocomplete="off">
+          <div style="font-size:15px; font-weight:900; color:var(--accent);">إضافة شمامسة للكشف</div>
+          <textarea id="new-student-name" rows="5" placeholder="اكتب اسم الشماس (أو الصق قائمة أسماء — كل اسم في سطر)..."></textarea>
           <div id="add-student-msg" class="pin-error" style="margin:0;"></div>
           <div style="display:flex; gap:8px;">
             <button type="button" id="btn-save-add-student" class="send-btn" style="margin-top:0;">إضافة للكشف</button>
@@ -304,10 +308,23 @@
             <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg>
             رجوع للقائمة
           </button>
-          <button type="button" id="btn-admin-reset-pin" class="switch-user-btn" style="color:#ef4444;">
-            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h1.9c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm0 12H6V10h12v10z"/></svg>
-            مسح الرقم السري
-          </button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" id="btn-admin-set-pin" class="switch-user-btn" style="color:var(--accent-bright);">
+              تعيين رقم سري
+            </button>
+            <button type="button" id="btn-admin-reset-pin" class="switch-user-btn" style="color:#ef4444;">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h1.9c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm0 12H6V10h12v10z"/></svg>
+              مسح الرقم السري
+            </button>
+          </div>
+        </div>
+        <div id="admin-set-pin-box" class="piece-form-box" hidden style="margin-bottom:10px; padding:10px;">
+          <div style="font-size:12.5px; font-weight:800; color:var(--accent);">تعيين رقم سري للشماس (4 أرقام)</div>
+          <div style="display:flex; gap:6px;">
+            <input id="admin-set-pin-inp" type="text" inputmode="numeric" maxlength="4" dir="ltr" placeholder="1234" style="flex:1; text-align:center; font-weight:900; letter-spacing:4px;">
+            <button type="button" id="btn-admin-set-pin-save" class="send-btn" style="margin:0; width:auto; padding:0 16px;">حفظ</button>
+            <button type="button" id="btn-admin-set-pin-cancel" class="alt" style="margin:0; width:auto; padding:0 12px;">إلغاء</button>
+          </div>
         </div>
         <div class="admin-st-top" style="margin-bottom:10px;">
           <div id="ad-name" style="font-size:19px; font-weight:900; color:var(--accent);"></div>
