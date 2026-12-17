@@ -4897,6 +4897,129 @@ function renderAdminAudit() {
   staggerAnim(list, '.audit-card');
 }
 
+let _activeCustomAudios = [];
+
+function mountCustomAudioPlayer(container, src, autoplay = true) {
+  container.replaceChildren();
+  const au = new Audio();
+  au.preload = 'metadata';
+  au.src = src;
+  _activeCustomAudios.push(au);
+
+  const player = document.createElement('div');
+  player.className = 'g-audio-player';
+
+  const mainRow = document.createElement('div');
+  mainRow.className = 'g-ap-main';
+
+  const playBtn = document.createElement('button');
+  playBtn.type = 'button';
+  playBtn.className = 'g-ap-play';
+  playBtn.setAttribute('aria-label', 'تشغيل أو إيقاف');
+  playBtn.innerHTML = iconPlay;
+
+  const trackWrap = document.createElement('div');
+  trackWrap.className = 'g-ap-track-wrap';
+
+  const seek = document.createElement('input');
+  seek.type = 'range';
+  seek.className = 'g-ap-seek';
+  seek.min = '0';
+  seek.max = '100';
+  seek.step = '0.1';
+  seek.value = '0';
+
+  const times = document.createElement('div');
+  times.className = 'g-ap-times';
+  const curLbl = document.createElement('span');
+  curLbl.textContent = '0:00';
+  const durLbl = document.createElement('span');
+  durLbl.textContent = '0:00';
+  times.append(curLbl, durLbl);
+
+  trackWrap.append(seek, times);
+
+  const muteBtn = document.createElement('button');
+  muteBtn.type = 'button';
+  muteBtn.className = 'g-ap-mute';
+  muteBtn.setAttribute('aria-label', 'كتم الصوت');
+  muteBtn.innerHTML = '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>';
+
+  mainRow.append(playBtn, trackWrap, muteBtn);
+
+  const spWrap = document.createElement('div');
+  spWrap.className = 'speed-controls';
+  spWrap.style.margin = '0';
+  [1, 1.5, 2].forEach(sp => {
+    const spBtn = document.createElement('button');
+    spBtn.type = 'button';
+    spBtn.className = 'speed-btn' + (sp === 1 ? ' active' : '');
+    spBtn.textContent = sp + 'x';
+    spBtn.onclick = () => {
+      au.playbackRate = sp;
+      spWrap.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
+      spBtn.classList.add('active');
+    };
+    spWrap.appendChild(spBtn);
+  });
+
+  player.append(mainRow, spWrap);
+  container.appendChild(player);
+
+  const syncDuration = () => {
+    if (Number.isFinite(au.duration) && au.duration > 0) {
+      durLbl.textContent = fmt(Math.floor(au.duration));
+    }
+  };
+  au.addEventListener('loadedmetadata', syncDuration);
+  au.addEventListener('durationchange', syncDuration);
+
+  let seeking = false;
+  au.addEventListener('timeupdate', () => {
+    if (!Number.isFinite(au.duration) || au.duration <= 0) return;
+    curLbl.textContent = fmt(Math.floor(au.currentTime));
+    if (!seeking) seek.value = String((au.currentTime / au.duration) * 100);
+  });
+
+  seek.addEventListener('input', () => {
+    seeking = true;
+    if (Number.isFinite(au.duration) && au.duration > 0) {
+      curLbl.textContent = fmt(Math.floor((Number(seek.value) / 100) * au.duration));
+    }
+  });
+  const commitSeek = () => {
+    if (Number.isFinite(au.duration) && au.duration > 0) {
+      au.currentTime = (Number(seek.value) / 100) * au.duration;
+    }
+    seeking = false;
+  };
+  seek.addEventListener('change', commitSeek);
+  seek.addEventListener('pointerup', commitSeek);
+
+  playBtn.onclick = () => {
+    if (au.paused) {
+      _activeCustomAudios.forEach(other => { if (other !== au) other.pause(); });
+      au.play().catch(() => {});
+    } else {
+      au.pause();
+    }
+  };
+  au.addEventListener('play', () => { playBtn.innerHTML = iconPause; });
+  au.addEventListener('pause', () => { playBtn.innerHTML = iconPlay; });
+  au.addEventListener('ended', () => { playBtn.innerHTML = iconPlay; seek.value = '0'; curLbl.textContent = '0:00'; });
+
+  muteBtn.onclick = () => {
+    au.muted = !au.muted;
+    muteBtn.classList.toggle('muted', au.muted);
+  };
+
+  if (autoplay) {
+    _activeCustomAudios.forEach(other => { if (other !== au) other.pause(); });
+    au.play().catch(() => {});
+  }
+  return au;
+}
+
 function playAdminAudio(it, card, btn) {
   if (!navigator.onLine) { alert('تحتاج إلى اتصال بالإنترنت'); return; }
   btn.disabled = true; btn.innerHTML = `${SVG_ICONS.load} جارٍ...`;
@@ -4905,26 +5028,7 @@ function playAdminAudio(it, card, btn) {
     .then(a => {
       if (!a.ok) throw new Error(a.error || 'خطأ');
       const slot = card.querySelector('.audit-slot');
-      slot.replaceChildren();
-      const au = document.createElement('audio');
-      au.controls = true; au.autoplay = true;
-      au.src = 'data:' + a.mime + ';base64,' + a.data;
-
-      const spWrap = document.createElement('div');
-      spWrap.className = 'speed-controls';
-      [1, 1.5, 2].forEach(sp => {
-        const spBtn = document.createElement('button');
-        spBtn.type = 'button';
-        spBtn.className = 'speed-btn' + (sp === 1 ? ' active' : '');
-        spBtn.textContent = sp + 'x';
-        spBtn.onclick = () => {
-          au.playbackRate = sp;
-          spWrap.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
-          spBtn.classList.add('active');
-        };
-        spWrap.appendChild(spBtn);
-      });
-      slot.append(au, spWrap);
+      mountCustomAudioPlayer(slot, 'data:' + a.mime + ';base64,' + a.data, true);
       btn.remove();
       runAdminComparison(it, card, a.data);
     })
@@ -6734,25 +6838,7 @@ function loadAdminDuels() {
               .then(r => r.json())
               .then(a => {
                 if (!a.ok) throw new Error(a.error || 'خطأ');
-                slot.replaceChildren();
-                const au = document.createElement('audio');
-                au.controls = true; au.autoplay = true;
-                au.src = 'data:' + a.mime + ';base64,' + a.data;
-                const spWrap = document.createElement('div');
-                spWrap.className = 'speed-controls';
-                [1, 1.5, 2].forEach(sp => {
-                  const spBtn = document.createElement('button');
-                  spBtn.type = 'button';
-                  spBtn.className = 'speed-btn' + (sp === 1 ? ' active' : '');
-                  spBtn.textContent = sp + 'x';
-                  spBtn.onclick = () => {
-                    au.playbackRate = sp;
-                    spWrap.querySelectorAll('.speed-btn').forEach(b => b.classList.remove('active'));
-                    spBtn.classList.add('active');
-                  };
-                  spWrap.appendChild(spBtn);
-                });
-                slot.append(au, spWrap);
+                mountCustomAudioPlayer(slot, 'data:' + a.mime + ';base64,' + a.data, true);
               })
               .catch(e => { alert(e.message); btn.disabled = false; btn.innerHTML = `${SVG_ICONS.play} تشغيل صوت ${playerName}`; });
           };
@@ -7259,6 +7345,7 @@ const pullRefresh = initPullRefresh({
     if (!$('admin-dashboard').hidden) {
       return $('side-drawer').hidden &&
         [...document.querySelectorAll('#admin-dashboard audio')].every(a => a.paused) &&
+        _activeCustomAudios.every(a => a.paused) &&
         [...document.querySelectorAll('.audit-comment')].every(i => !i.value);
     }
     // شاشة الدخول (اختيار الاسم)
