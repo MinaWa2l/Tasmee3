@@ -1983,12 +1983,10 @@ function applySeason(season) {
 
 applySeason(document.documentElement.getAttribute('data-season') === 'christmas' ? 'christmas' : 'default');
 
-setTimeout(() => {
-  fetch(API + '?action=getSeason&t=' + Date.now())
-    .then(r => r.json())
-    .then(d => { if (d && d.ok && d.season) applySeason(d.season); })
-    .catch(() => {});
-}, 1500);
+fetch(API + '?action=getSeason&t=' + Date.now())
+  .then(r => r.json())
+  .then(d => { if (d && d.ok && d.season) applySeason(d.season); })
+  .catch(() => {});
 
 /* ==================================================
    Admin Dashboard (Review + Students + Attendance + Pieces + Curriculum)
@@ -7152,12 +7150,10 @@ try {
   const cachedCoh = JSON.parse(localStorage.getItem('cohorts_list_v1'));
   if (cachedCoh) applyCohortsList(cachedCoh);
 } catch (e) {}
-if (!localStorage.getItem('saved_admin_pin')) {
-  fetch(API + '?action=cohorts&t=' + Date.now())
-    .then(r => r.json())
-    .then(d => { if (d && d.ok && d.cohorts) applyCohortsList(d.cohorts); })
-    .catch(() => {});
-}
+fetch(API + '?action=cohorts&t=' + Date.now())
+  .then(r => r.json())
+  .then(d => { if (d && d.ok && d.cohorts) applyCohortsList(d.cohorts); })
+  .catch(() => {});
 
 if ($('cohort-select')) {
   $('cohort-select').onchange = () => {
