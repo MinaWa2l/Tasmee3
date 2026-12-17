@@ -1518,7 +1518,7 @@ function loadQuiz() {
         return;
       }
 
-      $('q-situation').textContent = d.situation || 'مردات القداس';
+      $('q-situation').textContent = d.situation || 'اختبر معلوماتك';
       $('q-priest').textContent = d.priest;
       currentQuizAnswer = d.correctAnswer;
 
@@ -4336,6 +4336,107 @@ document.querySelectorAll('#admin-pieces-switch .cat-btn').forEach(btn => {
 
 $('btn-pieces-refresh').onclick = () => loadAdminPieces();
 
+/* --- Admin Quiz Manager (Cohort-Scoped) --- */
+let adminQuizItems = [];
+
+function renderAdminQuiz() {
+  $('qz-count').textContent = adminQuizItems.length;
+  const wrap = $('admin-quiz-list');
+  wrap.replaceChildren();
+  if (!adminQuizItems.length) {
+    wrap.innerHTML = '<div style="text-align:center; opacity:0.65; font-size:13px; font-weight:700; padding:14px 0;">لا توجد أسئلة لهذه الدفعة بعد (تحتاج 3 أسئلة على الأقل لتشغيل اللعبة)</div>';
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  adminQuizItems.forEach(q => {
+    const card = document.createElement('div');
+    card.className = 'piece-mgr-card';
+    card.style.cssText = 'padding:10px 12px; gap:4px;';
+    card.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+        <div style="flex:1; min-width:0;">
+          ${q.situation ? `<div style="font-size:11.5px; color:#8b5cf6; font-weight:800;">${q.situation}</div>` : ''}
+          <div style="font-size:13.5px; font-weight:800;">${q.priest}</div>
+          <div style="font-size:13px; color:#10b981; font-weight:700; margin-top:2px;">↳ ${q.answer}</div>
+        </div>
+        <button type="button" class="switch-user-btn btn-del-qz" style="color:#ef4444; padding:3px 9px; font-size:12px;">حذف</button>
+      </div>
+    `;
+    card.querySelector('.btn-del-qz').onclick = async () => {
+      const ok = await showConfirmModal('حذف سؤال', `حذف السؤال <strong>${q.priest}</strong>؟`, 'حذف');
+      if (!ok) return;
+      fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminDeleteQuiz', pin: adminPinCache, id: q.id }) })
+        .then(r => r.json())
+        .then(d => {
+          if (!d.ok) { alert(d.error || 'تعذر الحذف'); return; }
+          adminQuizItems = adminQuizItems.filter(x => x.id !== q.id);
+          renderAdminQuiz();
+        })
+        .catch(() => alert('خطأ في الاتصال بالانترنت'));
+    };
+    frag.appendChild(card);
+  });
+  wrap.appendChild(frag);
+}
+
+function loadAdminQuiz() {
+  const wrap = $('admin-quiz-list');
+  wrap.innerHTML = '<div class="skel-row"></div><div class="skel-row"></div>';
+  fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminGetQuiz', pin: adminPinCache }) })
+    .then(r => r.json())
+    .then(d => {
+      if (!d.ok) { wrap.textContent = d.error || 'تعذر التحميل'; return; }
+      adminQuizItems = d.items || [];
+      renderAdminQuiz();
+    })
+    .catch(() => { wrap.textContent = 'خطأ في الاتصال بالانترنت'; });
+}
+
+if ($('btn-open-quiz-mgr')) {
+  $('btn-open-quiz-mgr').onclick = () => {
+    $('qz-situation').value = '';
+    $('qz-priest').value = '';
+    $('qz-answer').value = '';
+    $('qz-error').textContent = '';
+    openSideDrawer('أسئلة اختبر معلوماتك', $('admin-quiz-box'));
+    loadAdminQuiz();
+  };
+}
+
+if ($('btn-qz-save')) {
+  $('btn-qz-save').onclick = () => {
+    const situation = $('qz-situation').value.trim();
+    const priest = $('qz-priest').value.trim();
+    const answer = $('qz-answer').value.trim();
+    $('qz-error').textContent = '';
+    if (!priest || !answer) {
+      $('qz-error').textContent = 'اكتب السؤال والإجابة الصحيحة';
+      return;
+    }
+    const btn = $('btn-qz-save');
+    btn.disabled = true;
+    btn.textContent = 'جارٍ الإضافة...';
+    fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminAddQuiz', pin: adminPinCache, situation, priest, answer }) })
+      .then(r => r.json())
+      .then(d => {
+        btn.disabled = false;
+        btn.textContent = 'إضافة السؤال';
+        if (!d.ok) { $('qz-error').textContent = d.error || 'تعذر الإضافة'; return; }
+        adminQuizItems.unshift(d.item);
+        $('qz-situation').value = '';
+        $('qz-priest').value = '';
+        $('qz-answer').value = '';
+        renderAdminQuiz();
+        $('qz-priest').focus();
+      })
+      .catch(() => {
+        btn.disabled = false;
+        btn.textContent = 'إضافة السؤال';
+        $('qz-error').textContent = 'خطأ في الاتصال بالانترنت';
+      });
+  };
+}
+
 function toLocalDatetimeValue(ms) {
   const dt = new Date(ms);
   const pad = n => String(n).padStart(2, '0');
@@ -6850,6 +6951,36 @@ function loadSuperManager() {
             };
           };
           actions.appendChild(renBtn);
+
+          const delCohBtn = document.createElement('button');
+          delCohBtn.type = 'button';
+          delCohBtn.className = 'switch-user-btn';
+          delCohBtn.style.cssText = 'color:#ef4444; border-color:rgba(239,68,68,0.4);';
+          delCohBtn.textContent = 'حذف الدفعة';
+          delCohBtn.onclick = async () => {
+            const ok = await showConfirmModal(
+              'حذف دفعة',
+              `هل أنت متأكد من حذف دفعة <strong>${g.label}</strong> (${g.key})؟<br>لن يتم الحذف إلا إذا كانت فارغة تماماً.`,
+              'حذف'
+            );
+            if (!ok) return;
+            delCohBtn.disabled = true;
+            fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminDeleteCohort', pin: adminPinCache, key: g.key }) })
+              .then(r => r.json())
+              .then(res => {
+                delCohBtn.disabled = false;
+                if (!res.ok) { alert(res.error || 'تعذر الحذف'); return; }
+                if (res.cohorts) applyCohortsList(res.cohorts);
+                if (currentCohort === g.key && res.cohorts && res.cohorts.length) {
+                  setCohortUI(res.cohorts[0].key);
+                  loadAdminAudit();
+                }
+                loadSuperManager();
+                alert('تم حذف الدفعة بنجاح');
+              })
+              .catch(() => { delCohBtn.disabled = false; alert('خطأ في الاتصال بالانترنت'); });
+          };
+          actions.appendChild(delCohBtn);
         }
 
         addAdmBtn.onclick = () => {
