@@ -3449,6 +3449,119 @@ $('btn-save-add-att-date').onclick = () => {
       $('add-att-date-msg').textContent = 'خطأ في الاتصال بالانترنت';
     });
 };
+if ($('btn-edit-att-day')) {
+  $('btn-edit-att-day').onclick = () => {
+    if (!adminAttCurrentDay) return;
+    const box = $('admin-edit-att-day-box');
+    box.hidden = !box.hidden;
+    $('edit-att-day-msg').textContent = '';
+    if (!box.hidden) {
+      const activeMap = {
+        'قداس': !!adminAttCurrentDay.liturgyCol,
+        'ألحان': !!adminAttCurrentDay.hymnsCol,
+        'عشية': !!adminAttCurrentDay.vespersCol,
+        'تسبحة': !!adminAttCurrentDay.tasbehaCol
+      };
+      document.querySelectorAll('.edit-att-sess-cb').forEach(cb => {
+        cb.checked = !!activeMap[cb.value];
+      });
+      box.classList.remove('ui-anim-box');
+      void box.offsetWidth;
+      box.classList.add('ui-anim-box');
+    }
+  };
+}
+
+if ($('btn-cancel-edit-att-day')) {
+  $('btn-cancel-edit-att-day').onclick = () => {
+    $('admin-edit-att-day-box').hidden = true;
+  };
+}
+
+if ($('btn-save-edit-att-day')) {
+  $('btn-save-edit-att-day').onclick = async () => {
+    if (!adminAttCurrentDay) return;
+    if (!navigator.onLine) {
+      $('edit-att-day-msg').textContent = 'تحتاج إلى اتصال بالإنترنت';
+      return;
+    }
+
+    const sessions = [...document.querySelectorAll('.edit-att-sess-cb:checked')].map(cb => cb.value);
+    $('edit-att-day-msg').textContent = '';
+    if (!sessions.length) {
+      $('edit-att-day-msg').textContent = 'اختر نشاط واحد على الأقل (أو احذف التاريخ من القائمة)';
+      return;
+    }
+
+    const sessMeta = [
+      { label: 'قداس', colKey: 'liturgyCol', stKey: 'liturgy' },
+      { label: 'ألحان', colKey: 'hymnsCol', stKey: 'hymns' },
+      { label: 'عشية', colKey: 'vespersCol', stKey: 'vespers' },
+      { label: 'تسبحة', colKey: 'tasbehaCol', stKey: 'tasbeha' }
+    ];
+
+    const removedWithData = sessMeta.filter(
+      m => adminAttCurrentDay[m.colKey] && !sessions.includes(m.label) && adminAttDayStudents.some(s => s[m.stKey])
+    );
+
+    if (removedWithData.length) {
+      const names = removedWithData.map(m => m.label).join('، ');
+      const ok = await showConfirmModal(
+        'حذف نشاط به حضور',
+        `سيتم حذف نشاط (<strong>${names}</strong>) ومسح حضوره وخصم كوبوناته من الشمامسة. متأكد؟`,
+        'تأكيد'
+      );
+      if (!ok) return;
+    }
+
+    const btn = $('btn-save-edit-att-day');
+    btn.disabled = true;
+    btn.textContent = 'جارٍ الحفظ...';
+
+    fetch(API, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'adminUpdateAttDate',
+        pin: adminPinCache,
+        date: adminAttCurrentDay.date,
+        sessions
+      })
+    })
+      .then(r => r.json())
+      .then(d => {
+        btn.disabled = false;
+        btn.textContent = 'حفظ';
+        if (!d.ok) {
+          $('edit-att-day-msg').textContent = d.error || 'تعذر الحفظ';
+          return;
+        }
+
+        const dt = adminAttCurrentDay.date;
+        sessMeta.forEach(m => {
+          const has = sessions.includes(m.label);
+          adminAttCurrentDay[m.colKey] = has ? `${dt}|${m.label}` : 0;
+          if (!has) {
+            adminAttDayStudents.forEach(s => { s[m.stKey] = false; });
+          }
+        });
+
+        try {
+          localStorage.setItem('admin_att_day_' + currentCohort + '_' + dt, JSON.stringify(adminAttDayStudents));
+          localStorage.setItem('admin_att_dates_' + currentCohort, JSON.stringify(adminAttDatesCache));
+        } catch (e) {}
+
+        $('admin-edit-att-day-box').hidden = true;
+        renderAdminAttDay();
+        if (d.removed && d.removed.length && typeof loadAdminAudit === 'function') loadAdminAudit();
+        alert('تم تحديث أنشطة اليوم بنجاح');
+      })
+      .catch(() => {
+        btn.disabled = false;
+        btn.textContent = 'حفظ';
+        $('edit-att-day-msg').textContent = 'خطأ في الاتصال بالانترنت';
+      });
+  };
+}
 
 
 function loadAdminAttDates() {
@@ -3544,6 +3657,7 @@ function openAdminAttDay(dayObj) {
   showAdminAttSubView('day');
   $('att-day-title').textContent = dayObj.date;
   $('att-day-search').value = '';
+  if ($('admin-edit-att-day-box')) $('admin-edit-att-day-box').hidden = true;
   const wrap = $('admin-att-day-list');
   const dayCacheKey = 'admin_att_day_' + currentCohort + '_' + dayObj.date;
 

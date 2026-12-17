@@ -572,7 +572,26 @@
               رجوع للتواريخ
             </button>
             <span id="att-day-title" style="font-size:15px; font-weight:900; color:var(--accent);"></span>
+            <button type="button" id="btn-edit-att-day" class="switch-user-btn" style="background:var(--accent-bright); color:#fff; border-color:transparent;">
+              تعديل الأنشطة
+            </button>
           </div>
+
+          <div id="admin-edit-att-day-box" class="piece-form-box" hidden style="margin-bottom:12px;">
+            <div style="font-size:14.5px; font-weight:900; color:var(--accent);">تعديل أنشطة اليوم</div>
+            <div style="display:flex; flex-wrap:wrap; gap:12px;">
+              <label class="toggle-switch"><input type="checkbox" class="edit-att-sess-cb" value="قداس"><span class="toggle-track"></span><span>قداس</span></label>
+              <label class="toggle-switch"><input type="checkbox" class="edit-att-sess-cb" value="ألحان"><span class="toggle-track"></span><span>ألحان</span></label>
+              <label class="toggle-switch"><input type="checkbox" class="edit-att-sess-cb" value="عشية"><span class="toggle-track"></span><span>عشية</span></label>
+              <label class="toggle-switch"><input type="checkbox" class="edit-att-sess-cb" value="تسبحة"><span class="toggle-track"></span><span>تسبحة</span></label>
+            </div>
+            <div id="edit-att-day-msg" class="pin-error" style="margin:0;"></div>
+            <div style="display:flex; gap:8px;">
+              <button type="button" id="btn-save-edit-att-day" class="send-btn" style="margin-top:0;">حفظ</button>
+              <button type="button" id="btn-cancel-edit-att-day" class="alt" style="margin-top:0;">إلغاء</button>
+            </div>
+          </div>
+
           <div id="att-day-summary" class="admin-st-badges" style="margin-bottom:10px;"></div>
           <input id="att-day-search" type="text" placeholder="ابحث باسم الشماس..." autocomplete="off" style="margin-bottom:12px;">
           <div id="admin-att-day-list"></div>
