@@ -499,6 +499,8 @@ function applyLists(d) {
   }
   if (!listsLoaded) {
     listsLoaded = true; $('piece').replaceChildren(new Option('اختر الاسم أولاً', ''));
+    if ($('name-skel')) $('name-skel').hidden = true;
+    $('name').hidden = false;
     $('name').disabled = false; $('name').placeholder = 'اكتب للبحث عن اسمك...';
   }
   const typed = $('name').value;
@@ -545,6 +547,8 @@ try { cachedLists = JSON.parse(localStorage.getItem('lists_v1_' + currentCohort)
 if (cachedLists && cachedLists.userPieces) applyLists(cachedLists);
 refreshLists().catch(() => {
   if (listsLoaded) return;
+  if ($('name-skel')) $('name-skel').hidden = true;
+  $('name').hidden = false;
   $('name').placeholder = 'تعذّر التحميل'; say('تعذّر تحميل القوائم', 'err', 'تأكد من الإنترنت.');
 });
 
@@ -7168,13 +7172,21 @@ if ($('cohort-select')) {
     textsMap = {};
     $('name').value = '';
     $('name').disabled = true;
-    $('name').placeholder = 'جارٍ التحميل...';
     $('names').hidden = true;
     let cached = null;
     try { cached = JSON.parse(localStorage.getItem('lists_v1_' + currentCohort)); } catch (e) {}
-    if (cached && cached.userPieces) applyLists(cached);
+    if (!cached || !cached.userPieces) {
+      $('name').hidden = true;
+      if ($('name-skel')) $('name-skel').hidden = false;
+    } else {
+      applyLists(cached);
+    }
     refreshLists().catch(() => {
-      if (!listsLoaded) $('name').placeholder = 'تعذّر التحميل';
+      if (!listsLoaded) {
+        if ($('name-skel')) $('name-skel').hidden = true;
+        $('name').hidden = false;
+        $('name').placeholder = 'تعذّر التحميل';
+      }
     });
     loadLinksForCohort();
   };
@@ -7247,14 +7259,27 @@ initPullRefresh({
         [...document.querySelectorAll('#admin-dashboard audio')].every(a => a.paused) &&
         [...document.querySelectorAll('.audit-comment')].every(i => !i.value);
     }
+    // شاشة الدخول (اختيار الاسم)
+    if (!$('login-screen').hidden) {
+      return !$('login-step-name').hidden && $('login-step-pin').hidden && $('login-step-admin').hidden && window.scrollY <= 2;
+    }
     // الشماس
-    return $('login-screen').hidden && !$('bottom-bar').hidden && $('games-tab').hidden &&
+    return !$('bottom-bar').hidden && $('games-tab').hidden &&
       $('after').hidden && recorder?.state !== 'recording' &&
       $('notif-overlay').hidden && $('cert-modal').hidden;
   },
   onRefresh: () => {
     if('serviceWorker' in navigator){
       navigator.serviceWorker.getRegistration().then(reg => reg && reg.update()).catch(() => {});
+    }
+    if (!$('login-screen').hidden) {
+      return Promise.all([
+        refreshLists(),
+        fetch(API + '?action=cohorts&t=' + Date.now())
+          .then(r => r.json())
+          .then(d => { if (d && d.ok && d.cohorts) applyCohortsList(d.cohorts); })
+          .catch(() => {})
+      ]);
     }
     if ($('admin-dashboard').hidden) {
       fetchStudentBundle($('name').value);
