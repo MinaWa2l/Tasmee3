@@ -193,6 +193,41 @@ function initPullRefresh({ image = 'deacon.webp', depth = 'deacon-depth.png', ta
     busy = false;
   }
 
+    // نفس الأنيميشن، بس طول ما في حاجة بتحمّل
+  async function playWhile(task, delay = 400) {
+    let settled = false;
+    const job = Promise.race([
+      Promise.resolve(task),
+      wait(15000).then(() => { throw new Error('timeout'); })
+    ]);
+    job.then(() => { settled = true; }, () => { settled = true; });
+
+    await wait(delay); // لو خلص بسرعة متظهرش حاجة
+    if (settled || busy) return;
+
+    busy = true;
+    startY = null; dist = 0;
+    box.className = 'sing';
+    stage.style.transform = '';
+    setStatus('spin', 'جاري التحميل…');
+    move(HOLD, true);
+    animate();
+
+    try {
+      await Promise.all([job, wait(1200)]); // عشان متظهرش وتختفي في لحظة
+      box.className = 'done';
+      setStatus('done', 'جاهز');
+    } catch (e) {
+      box.className = '';
+      setStatus('spin', 'النت بطيء، اسحب وحاول تاني');
+    }
+    await wait(600);
+    move(0, true);
+    await wait(380);
+    box.className = '';
+    busy = false;
+  }
+
   function start(x, y, el) {
     if (busy || window.scrollY > 0 || !canPull()) return;
     // سيب القوايم اللي ليها سكرول لوحدها
@@ -231,5 +266,5 @@ function initPullRefresh({ image = 'deacon.webp', depth = 'deacon-depth.png', ta
   addEventListener('touchend', end);
   addEventListener('touchcancel', end);
 
-  return { refresh };
+    return { refresh, playWhile };
 }

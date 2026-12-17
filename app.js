@@ -78,6 +78,10 @@ const SVG_ICONS = {
   link: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>',
   calendar: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg>'
 };
+const iconPlay = SVG_ICONS.play;
+const iconPause = SVG_ICONS.pause;
+const iconLoad = SVG_ICONS.load;
+let attChart = null;
 
 function renderLivesHtml(lives) {
   const n = Math.max(0, Math.min(3, lives));
@@ -1602,9 +1606,7 @@ $('chal-open').onclick = () => doRoll(); $('chal-reroll').onclick = () => doRoll
 $('chal-rec-btn').onclick = () => { isChallengeRec = true; $('regular-inputs').hidden = true; $('chal-card').style.border = '2px solid #10b981'; say('تحدي المردات: ' + chalPiece, 'ok', 'اضغط على الميكروفون للتسجيل.'); };
 
 /* --- History & Attendance --- */
-const iconPlay = SVG_ICONS.play;
-const iconPause = SVG_ICONS.pause;
-const iconLoad = SVG_ICONS.load;
+
 
 function renderHistoryData(data) {
   $('history').hidden = false;
@@ -1657,7 +1659,7 @@ function animateValue(obj, start, end, duration) {
     if (progress < 1) window.requestAnimationFrame(step); else obj.textContent = end;
   }; window.requestAnimationFrame(step);
 }
-let attChart = null;
+
 function updateChart(records) {
   const chronological = [...records].reverse(), labels = chronological.map(r => r.date);
   const hasTasbeha = chronological.some(r => r.hasTasbeha);
@@ -7250,7 +7252,7 @@ try {
 
 
 
-initPullRefresh({
+const pullRefresh = initPullRefresh({
   canPull: () => {
     if (!$('confirm-modal').hidden) return false;
     // الخادم
@@ -7296,7 +7298,18 @@ initPullRefresh({
     });
   }
 });
+let autoLogin = false;
+try { autoLogin = !!(localStorage.getItem('saved_deacon_name') || localStorage.getItem('saved_admin_pin')); } catch (e) {}
 
+if (autoLogin) {
+  pullRefresh.playWhile(new Promise(done => {
+    let quiet = 0;
+    const check = setInterval(() => {
+      quiet = _activeReqs ? 0 : quiet + 1; // العداد بتاع top-loader
+      if (quiet >= 3) { clearInterval(check); done(); }
+    }, 100);
+  }));
+}
 (function () {
   const BARS = '.ios-bottom-bar';
 
