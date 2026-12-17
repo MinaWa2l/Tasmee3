@@ -461,7 +461,24 @@
             <svg viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg>
             إدارة الحضور
           </div>
-          <button type="button" class="switch-user-btn btn-admin-exit-all">خروج</button>
+          <div style="display:flex; gap:6px;">
+            <button type="button" id="btn-edit-att-coupons" class="switch-user-btn">🎟️ الكوبونات</button>
+            <button type="button" class="switch-user-btn btn-admin-exit-all">خروج</button>
+          </div>
+        </div>
+
+        <div id="admin-att-coupons-box" class="piece-form-box" hidden style="margin-bottom:12px;">
+          <div style="font-size:14.5px; font-weight:900; color:var(--accent);">تعديل كوبونات الحضور</div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div><label for="ac-liturgy">قداس</label><input id="ac-liturgy" type="number" min="0" step="1" dir="ltr"></div>
+            <div><label for="ac-hymns">ألحان</label><input id="ac-hymns" type="number" min="0" step="1" dir="ltr"></div>
+            <div><label for="ac-vespers">عشية</label><input id="ac-vespers" type="number" min="0" step="1" dir="ltr"></div>
+            <div><label for="ac-tasbeha">تسبحة</label><input id="ac-tasbeha" type="number" min="0" step="1" dir="ltr"></div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" id="btn-save-att-coupons" class="send-btn" style="margin-top:0;">حفظ</button>
+            <button type="button" id="btn-cancel-att-coupons" class="alt" style="margin-top:0;">إلغاء</button>
+          </div>
         </div>
 
         <div class="cat-switch" id="admin-att-mode-switch">

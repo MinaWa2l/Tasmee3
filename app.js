@@ -2100,6 +2100,10 @@ function applyAdminBundle(d, switchTabDefault = false) {
     $('stats-scope-wrap').hidden = !d.canSwitchCohort;
   }
   $('admin-name-lbl').textContent = d.adminName || '';
+  if (d.attCoupons) {
+    adminAttCoupons = d.attCoupons;
+    syncQrSessionLabels();
+  }
   if (d.tgEnabled !== undefined) updateAdminTgBtn(d.tgEnabled, d.adminTgLinked);
   adminStudents = d.students || [];
   adminPendingItems = d.pending || [];
@@ -2359,25 +2363,28 @@ function renderAdminList() {
 
 function renderAdminStudentDetails(data) {
   const records = (data.attendance && data.attendance.records) || [];
-  $('ad-att-list').replaceChildren();
+  const attEl = $('ad-att-list');
   if (!records.length) {
-    $('ad-att-list').textContent = 'لا يوجد سجل حضور';
+    attEl.textContent = 'لا يوجد سجل حضور';
   } else {
+    const frag = document.createDocumentFragment();
     records.forEach(item => {
       const card = document.createElement('div');
       card.className = 'att-card';
       const tag = (lbl, ok, held) => `<span class="att-tag ${held === false ? 'att-na' : (ok ? 'att-yes' : 'att-no')}">${lbl}</span>`;
       const tasbehaTag = item.hasTasbeha ? tag('تسبحة', item.tasbeha, item.tasbehaHeld) : '';
       card.innerHTML = `<span class="att-date">${item.date}</span><div class="att-tags">${tasbehaTag}${tag('عشية', item.vespers, item.vespersHeld)}${tag('ألحان', item.hymns, item.hymnsHeld)}${tag('قداس', item.liturgy, item.liturgyHeld)}</div>`;
-      $('ad-att-list').appendChild(card);
+      frag.appendChild(card);
     });
+    attEl.replaceChildren(frag);
   }
 
   const hist = data.history || [];
-  $('ad-hist-list').replaceChildren();
+  const histEl = $('ad-hist-list');
   if (!hist.length) {
-    $('ad-hist-list').textContent = 'لا يوجد سجل تسميع';
+    histEl.textContent = 'لا يوجد سجل تسميع';
   } else {
+    const frag = document.createDocumentFragment();
     hist.forEach(item => {
       const card = document.createElement('div');
       card.className = 'h-card';
@@ -2387,8 +2394,9 @@ function renderAdminStudentDetails(data) {
       const playBtn = item.url ? `<button class="mini-play" data-url="${item.url}">${iconPlay}</button>` : '';
       card.innerHTML = `<div class="h-title"><div style="display:flex;align-items:center;gap:6px;">${playBtn}<span>${item.category} - ${item.piece}</span></div><span class="${cls}">${st}</span></div>` +
         (item.comment ? `<div class="h-comment">تعليق: ${item.comment}</div>` : '');
-      $('ad-hist-list').appendChild(card);
+      frag.appendChild(card);
     });
+    histEl.replaceChildren(frag);
   }
 }
 
@@ -2430,11 +2438,17 @@ function renderAdminCouponLogs(data) {
   });
 
   const listEl = $('ad-coupon-list');
-  listEl.replaceChildren();
   const items = (data && data.items) || [];
-  if (!items.length) {
-    listEl.innerHTML = '<div style="text-align:center;opacity:0.65;font-size:12.5px;padding:8px 0;">لا يوجد سجل عمليات بعد</div>';
-  } else {
+  let listRendered = false;
+
+  const renderLogItems = () => {
+    if (listRendered) return;
+    listRendered = true;
+    if (!items.length) {
+      listEl.innerHTML = '<div style="text-align:center;opacity:0.65;font-size:12.5px;padding:8px 0;">لا يوجد سجل عمليات بعد</div>';
+      return;
+    }
+    const frag = document.createDocumentFragment();
     items.forEach(it => {
       const row = document.createElement('div');
       row.className = 'att-card';
@@ -2443,13 +2457,18 @@ function renderAdminCouponLogs(data) {
       const badge = `<span class="a-badge ${pos ? 'a-prog' : 'a-rem'}" dir="ltr">${pos ? '+' + it.delta : it.delta}</span>`;
       const tm = it.time ? `<div style="font-size:10.5px;opacity:0.65;">${it.time}</div>` : '';
       row.innerHTML = `<div style="min-width:0;"><div style="font-weight:700;font-size:12.5px;">${it.note || it.source}</div>${tm}</div>${badge}`;
-      listEl.appendChild(row);
+      frag.appendChild(row);
     });
-  }
+    listEl.replaceChildren(frag);
+  };
+
+  if (!listEl.hidden) renderLogItems();
+  else listEl.replaceChildren();
 
   const tBtn = $('btn-ad-toggle-clogs');
   tBtn.onclick = () => {
     const show = listEl.hidden;
+    if (show) renderLogItems();
     listEl.hidden = !show;
     tBtn.textContent = show ? 'إخفاء السجل' : 'عرض السجل';
   };
@@ -2796,31 +2815,33 @@ function openAdminStudent(s) {
   }
   renderEditablePieces(false, false);
 
-  const cacheKey = 'student_bundle_' + currentCohort + '_' + s.name;
-  let hadCache = false;
-  try {
-    const cached = JSON.parse(localStorage.getItem(cacheKey));
-    if (cached && cached.attendance) {
-      hadCache = true;
-      renderAdminStudentDetails(cached);
-    }
-  } catch (e) {}
-
-  if (!hadCache) {
-    $('ad-att-list').innerHTML = '<div class="skel-row"></div><div class="skel-row"></div>';
-    $('ad-hist-list').innerHTML = '<div class="skel-row"></div><div class="skel-row"></div>';
+  $('ad-att-list').innerHTML = '<div class="skel-row"></div><div class="skel-row"></div>';
+  $('ad-hist-list').innerHTML = '<div class="skel-row"></div><div class="skel-row"></div>';
+  if ($('ad-coupon-list')) {
+    $('ad-coupon-list').hidden = true;
+    $('ad-coupon-list').replaceChildren();
+    if ($('btn-ad-toggle-clogs')) $('btn-ad-toggle-clogs').textContent = 'عرض السجل';
   }
 
-  loadAdminCouponLogs(s.name);
-  fetch(API + '?action=studentBundle&noChal=1&name=' + encodeURIComponent(s.name) + '&t=' + Date.now())
-    .then(r => r.json())
-    .then(b => {
-      if (!b || b.error) return;
-      try { localStorage.setItem(cacheKey, JSON.stringify(b)); } catch (e) {}
-      if (adminCurrentStudent !== s.name) return;
-      renderAdminStudentDetails(b);
-    })
-    .catch(() => {});
+  const cacheKey = 'student_bundle_' + currentCohort + '_' + s.name;
+  setTimeout(() => {
+    if (adminCurrentStudent !== s.name) return;
+    try {
+      const cached = JSON.parse(localStorage.getItem(cacheKey));
+      if (cached && cached.attendance) renderAdminStudentDetails(cached);
+    } catch (e) {}
+
+    loadAdminCouponLogs(s.name);
+    fetch(API + '?action=studentBundle&noChal=1&name=' + encodeURIComponent(s.name) + '&t=' + Date.now())
+      .then(r => r.json())
+      .then(b => {
+        if (!b || b.error) return;
+        try { localStorage.setItem(cacheKey, JSON.stringify(b)); } catch (e) {}
+        if (adminCurrentStudent !== s.name) return;
+        renderAdminStudentDetails(b);
+      })
+      .catch(() => {});
+  }, 220);
 }
 
 
@@ -2995,6 +3016,67 @@ window.addEventListener('online', () => {
   flushAttQueue();
 });
 /* --- Admin Manual Attendance Editor --- */
+let adminAttCoupons = { 'قداس': 50, 'ألحان': 30, 'عشية': 20, 'تسبحة': 25 };
+
+function syncQrSessionLabels() {
+  const sel = $('qr-session-select');
+  if (!sel) return;
+  [...sel.options].forEach(o => {
+    const val = adminAttCoupons[o.value];
+    if (val !== undefined) o.textContent = `${o.value} (+${val})`;
+  });
+}
+
+if ($('btn-edit-att-coupons')) {
+  $('btn-edit-att-coupons').onclick = () => {
+    const box = $('admin-att-coupons-box');
+    box.hidden = !box.hidden;
+    if (!box.hidden) {
+      $('ac-liturgy').value = adminAttCoupons['قداس'] ?? 50;
+      $('ac-hymns').value = adminAttCoupons['ألحان'] ?? 30;
+      $('ac-vespers').value = adminAttCoupons['عشية'] ?? 20;
+      $('ac-tasbeha').value = adminAttCoupons['تسبحة'] ?? 25;
+      box.classList.remove('ui-anim-box');
+      void box.offsetWidth;
+      box.classList.add('ui-anim-box');
+    }
+  };
+}
+
+if ($('btn-cancel-att-coupons')) {
+  $('btn-cancel-att-coupons').onclick = () => { $('admin-att-coupons-box').hidden = true; };
+}
+
+if ($('btn-save-att-coupons')) {
+  $('btn-save-att-coupons').onclick = () => {
+    const coupons = {
+      'قداس': Math.max(0, Math.trunc(Number($('ac-liturgy').value) || 0)),
+      'ألحان': Math.max(0, Math.trunc(Number($('ac-hymns').value) || 0)),
+      'عشية': Math.max(0, Math.trunc(Number($('ac-vespers').value) || 0)),
+      'تسبحة': Math.max(0, Math.trunc(Number($('ac-tasbeha').value) || 0))
+    };
+    const btn = $('btn-save-att-coupons');
+    btn.disabled = true;
+    btn.textContent = 'جارٍ الحفظ...';
+    fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminSaveAttCoupons', pin: adminPinCache, coupons }) })
+      .then(r => r.json())
+      .then(d => {
+        btn.disabled = false;
+        btn.textContent = 'حفظ';
+        if (!d.ok) { alert(d.error || 'تعذر الحفظ'); return; }
+        adminAttCoupons = d.attCoupons || coupons;
+        syncQrSessionLabels();
+        $('admin-att-coupons-box').hidden = true;
+        alert('تم حفظ كوبونات الحضور بنجاح');
+      })
+      .catch(() => {
+        btn.disabled = false;
+        btn.textContent = 'حفظ';
+        alert('خطأ في الاتصال بالانترنت');
+      });
+  };
+}
+
 let adminAttDatesCache = [];
 let adminAttCurrentDay = null;
 let adminAttDayStudents = [];
@@ -3589,6 +3671,10 @@ function loadAdminAttDates() {
     .then(r => r.json())
     .then(d => {
       if (!d.ok) { if (!hadCache) wrap.textContent = d.error || 'تعذر التحميل'; return; }
+      if (d.attCoupons) {
+        adminAttCoupons = d.attCoupons;
+        syncQrSessionLabels();
+      }
       adminAttDatesCache = d.dates || [];
       try { localStorage.setItem(cacheKey, JSON.stringify(adminAttDatesCache)); } catch (e) {}
       renderAdminAttDates();
