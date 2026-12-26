@@ -120,6 +120,7 @@ let progressMap = {};
 let closedMap = {};
 let expiryMap = {};
 let pieceCouponsMap = {};
+let allPiecesMap = { 'مردات': [], 'ألحان': [] };
 let pendingDuelInvites = [];
 let expiryTicker = null;
 let isChallengeRec = false;
@@ -331,8 +332,9 @@ if ($('pw-toggle')) {
 
 function showLink() {
   const cat = $('category').value, p = $('piece').value;
-  const u = linksMap[cat] && linksMap[cat][p];
-  const pdf = linksMap._pdf && linksMap._pdf[cat] && linksMap._pdf[cat][p];
+  const meta = (allPiecesMap && allPiecesMap[cat] || []).find(x => x.title === p);
+  const u = (linksMap[cat] && linksMap[cat][p]) || (meta && meta.url) || '';
+  const pdf = (linksMap._pdf && linksMap._pdf[cat] && linksMap._pdf[cat][p]) || (meta && meta.pdfUrl) || '';
   const bar = $('piece-media-bar');
 
   $('plink').hidden = !u;
@@ -524,6 +526,8 @@ const cleanPin = v => String(v || '')
 
 function applyLists(d) {
   userPiecesMap = d.userPieces; allNames = d.names; progressMap = d.progress || {}; closedMap = d.closedPieces || {}; expiryMap = d.expiryMap || {}; pieceCouponsMap = d.couponsMap || {}; textsMap = d.textsMap || {};
+  allPiecesMap = d.allPieces || { 'مردات': [], 'ألحان': [] };
+  if ($('library-tab') && !$('library-tab').hidden) renderStudentLibrary();
   window._lastAllPiecesByCat = { 'مردات': [], 'ألحان': [] };
   if (d.userPieces && d.names) {
     ['مردات', 'ألحان'].forEach(cat => {
@@ -751,6 +755,7 @@ function logoutUser() {
   $('profile-name-display').textContent = '---';
   $('my-qr-card').hidden = true;
   $('recite-tab').hidden = true;
+  if ($('library-tab')) $('library-tab').hidden = true;
   $('profile-tab').hidden = true;
   $('games-tab').hidden = true;
   if ($('btn-duel-game')) $('btn-duel-game').disabled = true;
@@ -852,7 +857,7 @@ $('send').onclick = () => {
 };
 
 function switchTab(tabId) {
-  const map = { recite: $('recite-tab'), profile: $('profile-tab'), games: $('games-tab') };
+  const map = { recite: $('recite-tab'), library: $('library-tab'), profile: $('profile-tab'), games: $('games-tab') };
   Object.entries(map).forEach(([k, el]) => {
     if (!el) return;
     const show = (k === tabId);
@@ -864,6 +869,7 @@ function switchTab(tabId) {
     el.classList.toggle('active', el.dataset.tab === tabId);
   });
 
+  if (tabId === 'library') renderStudentLibrary();
   if (tabId === 'profile' && attChart) setTimeout(() => attChart.resize(), 40);
   if (tabId === 'games') {
     const n = $('name').value;
@@ -876,6 +882,199 @@ function switchTab(tabId) {
     }
   }
   requestAnimationFrame(() => window.syncNavGlidePill?.());
+}
+
+let libCatFilter = 'ALL';
+let libSortBy = 'order';
+
+document.querySelectorAll('#lib-cat-switch .cat-btn').forEach(btn => {
+  btn.onclick = () => {
+    libCatFilter = btn.dataset.lcat;
+    document.querySelectorAll('#lib-cat-switch .cat-btn').forEach(b => b.classList.toggle('active', b === btn));
+    renderStudentLibrary();
+  };
+});
+
+document.querySelectorAll('#lib-sort-row .admin-sort-btn').forEach(btn => {
+  btn.onclick = () => {
+    libSortBy = btn.dataset.lsort;
+    document.querySelectorAll('#lib-sort-row .admin-sort-btn').forEach(b => b.classList.toggle('active', b === btn));
+    renderStudentLibrary();
+  };
+});
+
+if ($('lib-search')) {
+  $('lib-search').addEventListener('input', () => {
+    if ($('btn-lib-search-clear')) $('btn-lib-search-clear').hidden = !$('lib-search').value;
+    renderStudentLibrary();
+  });
+}
+if ($('btn-lib-search-clear')) {
+  $('btn-lib-search-clear').onclick = () => {
+    $('lib-search').value = '';
+    $('btn-lib-search-clear').hidden = true;
+    renderStudentLibrary();
+    $('lib-search').focus();
+  };
+}
+
+function renderStudentLibrary() {
+  const wrap = $('lib-list');
+  if (!wrap) return;
+  const studentName = $('name').value;
+  const q = norm($('lib-search') ? $('lib-search').value : '');
+  const words = q.split(' ').filter(Boolean);
+
+  const cats = libCatFilter === 'ALL' ? ['مردات', 'ألحان'] : [libCatFilter];
+  const items = [];
+
+  cats.forEach((cat, catIdx) => {
+    const remSet = new Set((studentName && userPiecesMap[studentName] && userPiecesMap[studentName][cat]) || []);
+    const closedSet = new Set((studentName && closedMap[studentName] && closedMap[studentName][cat]) || []);
+    const srcList = (allPiecesMap && allPiecesMap[cat] && allPiecesMap[cat].length)
+      ? allPiecesMap[cat]
+      : ((window._lastAllPiecesByCat && window._lastAllPiecesByCat[cat]) || []).map(title => ({
+          title,
+          url: (linksMap[cat] && linksMap[cat][title]) || '',
+          pdfUrl: (linksMap._pdf && linksMap._pdf[cat] && linksMap._pdf[cat][title]) || '',
+          coupons: (pieceCouponsMap[cat] && pieceCouponsMap[cat][title]) || 0,
+          closed: closedSet.has(title)
+        }));
+
+    srcList.forEach((p, idx) => {
+      const url = p.url || (linksMap[cat] && linksMap[cat][p.title]) || '';
+      const pdfUrl = p.pdfUrl || (linksMap._pdf && linksMap._pdf[cat] && linksMap._pdf[cat][p.title]) || '';
+      const text = (textsMap[cat] && textsMap[cat][p.title]) || '';
+      const isClosed = Boolean(p.closed || closedSet.has(p.title));
+      const isRem = remSet.has(p.title);
+      const status = isRem ? 'open' : (isClosed ? 'closed' : 'done');
+
+      items.push({
+        cat,
+        catIdx,
+        idx,
+        title: p.title,
+        url,
+        pdfUrl,
+        text,
+        coupons: Number(p.coupons) || 0,
+        status
+      });
+    });
+  });
+
+  let filtered = items.filter(it => {
+    if (!q) return true;
+    const hay = norm(it.title + ' ' + it.cat);
+    return words.every(w => hay.includes(w));
+  });
+
+  if (libSortBy === 'alpha') {
+    filtered.sort((a, b) => a.title.localeCompare(b.title, 'ar'));
+  } else if (libSortBy === 'status') {
+    const rank = { open: 0, closed: 1, done: 2 };
+    filtered.sort((a, b) => (rank[a.status] - rank[b.status]) || (a.catIdx - b.catIdx) || (a.idx - b.idx));
+  } else {
+    filtered.sort((a, b) => (a.catIdx - b.catIdx) || (a.idx - b.idx));
+  }
+
+  if ($('lib-count')) $('lib-count').textContent = filtered.length;
+  wrap.replaceChildren();
+
+  if (!filtered.length) {
+    wrap.innerHTML = '<div style="text-align:center; opacity:0.65; font-size:13.5px; font-weight:700; padding:20px 0;">لا توجد محفوظات مطابقة</div>';
+    return;
+  }
+
+  const frag = document.createDocumentFragment();
+  filtered.forEach(it => {
+    const card = document.createElement('div');
+    card.className = 'lib-card' + (it.status === 'done' ? ' is-done' : (it.status === 'closed' ? ' is-closed' : ''));
+
+    const statusBadge = it.status === 'done'
+      ? `<span class="a-badge a-prog">${SVG_ICONS.check} تم الحفظ</span>`
+      : (it.status === 'closed'
+        ? `<span class="a-badge a-rem">${SVG_ICONS.lock} مغلق</span>`
+        : `<span class="a-badge a-ok">متاح</span>`);
+
+    const catBadge = `<span class="a-badge ${it.cat === 'ألحان' ? 'a-purple' : 'a-ok'}">${it.cat}</span>`;
+    const coupBadge = it.coupons > 0 ? `<span class="a-badge a-gold">${SVG_ICONS.ticket} ${it.coupons}</span>` : '';
+
+    card.innerHTML = `
+      <div class="lib-head">
+        <div class="lib-title">${it.title}</div>
+        ${statusBadge}
+      </div>
+      <div class="admin-st-badges" style="margin-bottom:8px;">
+        ${catBadge}
+        ${coupBadge}
+      </div>
+      <div class="lib-actions"></div>
+      <div class="lib-words-panel" hidden dir="auto"></div>
+    `;
+
+    const actions = card.querySelector('.lib-actions');
+
+    if (it.url) {
+      const a = document.createElement('a');
+      a.className = 'lib-btn lib-btn-video';
+      a.href = it.url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.innerHTML = `${SVG_ICONS.play} استماع`;
+      actions.appendChild(a);
+    }
+
+    if (it.pdfUrl) {
+      const a = document.createElement('a');
+      a.className = 'lib-btn lib-btn-pdf';
+      a.href = it.pdfUrl;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.innerHTML = `${SVG_ICONS.doc} PDF`;
+      actions.appendChild(a);
+    }
+
+    if (it.text) {
+      const wBtn = document.createElement('button');
+      wBtn.type = 'button';
+      wBtn.className = 'lib-btn lib-btn-words';
+      wBtn.innerHTML = `${SVG_ICONS.doc} الكلمات`;
+      const wPanel = card.querySelector('.lib-words-panel');
+      wPanel.textContent = it.text;
+      wBtn.onclick = () => {
+        wPanel.hidden = !wPanel.hidden;
+        wBtn.classList.toggle('active', !wPanel.hidden);
+      };
+      actions.appendChild(wBtn);
+    }
+
+    if (it.status === 'open') {
+      const recBtn = document.createElement('button');
+      recBtn.type = 'button';
+      recBtn.className = 'lib-btn lib-btn-rec';
+      recBtn.innerHTML = `${SVG_ICONS.mic} تسميع`;
+      recBtn.onclick = () => {
+        if ($('category').value !== it.cat) {
+          $('category').value = it.cat;
+          $('category').dispatchEvent(new Event('change'));
+        }
+        if ([...$('piece').options].some(o => o.value === it.title)) {
+          $('piece').value = it.title;
+          $('piece').dispatchEvent(new Event('change'));
+        }
+        switchTab('recite');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      };
+      actions.appendChild(recBtn);
+    }
+
+    if (!actions.children.length) actions.remove();
+    frag.appendChild(card);
+  });
+
+  wrap.appendChild(frag);
+  staggerAnim(wrap, '.lib-card', 20, 180);
 }
 
 function backToGameSelector() {

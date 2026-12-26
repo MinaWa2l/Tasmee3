@@ -2598,3 +2598,96 @@ button.is-loading {
   border-radius: 12px;
   white-space: nowrap;
 }
+
+/* --- Student Pieces Library Tab --- */
+.lib-cat-switch {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.lib-cat-switch .cat-btn {
+  padding: 9px 8px;
+  font-size: 13.5px;
+}
+.lib-card {
+  background: var(--input-bg);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+.lib-card.is-done {
+  border-color: rgba(16, 185, 129, 0.35);
+}
+.lib-card.is-closed {
+  opacity: 0.78;
+  border-style: dashed;
+}
+.lib-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.lib-title {
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--fg);
+}
+.lib-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lib-btn {
+  width: auto !important;
+  margin: 0 !important;
+  padding: 6px 11px !important;
+  font-size: 12px !important;
+  font-weight: 800;
+  border-radius: 10px !important;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: var(--card-solid);
+  color: var(--fg);
+}
+.lib-btn-video {
+  background: linear-gradient(135deg, var(--accent), var(--accent-bright));
+  color: #fff;
+  border-color: transparent;
+}
+.lib-btn-pdf {
+  background: linear-gradient(135deg, #be123c, #e11d48);
+  color: #fff;
+  border-color: transparent;
+}
+.lib-btn-rec {
+  background: rgba(16, 185, 129, 0.14);
+  color: #10b981;
+  border-color: rgba(16, 185, 129, 0.35);
+}
+.lib-btn-words.active {
+  background: var(--accent-light);
+  color: var(--accent-bright);
+  border-color: var(--accent-bright);
+}
+.lib-words-panel {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--card-solid);
+  border: 1px dashed var(--line);
+  white-space: pre-line;
+  text-align: center;
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.9;
+  max-height: 220px;
+  overflow-y: auto;
+}
