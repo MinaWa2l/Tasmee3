@@ -36,25 +36,32 @@
 /* Star of Bethlehem radiant backdrop */
 :root[data-season="christmas"] body::before {
   background:
-    radial-gradient(circle at 50% 4%, rgba(251, 191, 36, 0.22) 0%, transparent 34%),
-    radial-gradient(circle at 15% 12%, rgba(220, 38, 38, 0.15) 0%, transparent 45%),
-    radial-gradient(circle at 85% 24%, rgba(22, 163, 74, 0.16) 0%, transparent 45%),
-    radial-gradient(circle at 50% 90%, rgba(245, 158, 11, 0.12) 0%, transparent 50%);
+    radial-gradient(circle at 50% 4%, rgba(251, 191, 36, 0.24) 0%, transparent 36%),
+    radial-gradient(circle at 15% 12%, rgba(220, 38, 38, 0.16) 0%, transparent 45%),
+    radial-gradient(circle at 85% 24%, rgba(22, 163, 74, 0.17) 0%, transparent 45%),
+    radial-gradient(circle at 50% 90%, rgba(245, 158, 11, 0.14) 0%, transparent 50%);
 }
 
 :root[data-season="christmas"][data-theme="dark"] body::before {
   background:
-    radial-gradient(circle at 50% 4%, rgba(251, 191, 36, 0.18) 0%, transparent 32%),
-    radial-gradient(circle at 15% 12%, rgba(239, 68, 68, 0.18) 0%, transparent 46%),
-    radial-gradient(circle at 85% 25%, rgba(34, 197, 94, 0.16) 0%, transparent 46%),
-    radial-gradient(circle at 50% 90%, rgba(251, 191, 36, 0.12) 0%, transparent 52%);
+    radial-gradient(circle at 50% 4%, rgba(251, 191, 36, 0.2) 0%, transparent 34%),
+    radial-gradient(circle at 15% 12%, rgba(239, 68, 68, 0.2) 0%, transparent 46%),
+    radial-gradient(circle at 85% 25%, rgba(34, 197, 94, 0.18) 0%, transparent 46%),
+    radial-gradient(circle at 50% 90%, rgba(251, 191, 36, 0.14) 0%, transparent 52%);
 }
 
-/* Header with Nativity Lights + Subtle Coptic Cross Watermark */
+/* Header with Nativity Lights + Festive Garland + Coptic Cross Watermark */
 :root[data-season="christmas"] .top-header {
   position: relative;
   overflow: hidden;
-  border-color: rgba(217, 119, 6, 0.34);
+  background: linear-gradient(155deg, rgba(255, 252, 245, 0.88), rgba(240, 250, 244, 0.78));
+  border: 1.5px solid rgba(217, 119, 6, 0.45);
+  box-shadow: 0 10px 28px rgba(185, 28, 28, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+:root[data-season="christmas"][data-theme="dark"] .top-header {
+  background: linear-gradient(155deg, rgba(16, 48, 34, 0.82), rgba(45, 14, 18, 0.72));
+  border: 1.5px solid rgba(251, 191, 36, 0.38);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(251, 191, 36, 0.22);
 }
 :root[data-season="christmas"] .top-header::before {
   content: '';
@@ -71,10 +78,10 @@
   position: absolute;
   left: 10px;
   bottom: -14px;
-  font-size: 74px;
+  font-size: 82px;
   line-height: 1;
   color: var(--coptic-gold);
-  opacity: 0.08;
+  opacity: 0.16;
   pointer-events: none;
   user-select: none;
 }
@@ -100,8 +107,8 @@
   font-weight: 800;
   white-space: nowrap;
   color: var(--coptic-gold);
-  background: rgba(245, 158, 11, 0.12);
-  border: 1px solid rgba(245, 158, 11, 0.34);
+  background: rgba(245, 158, 11, 0.14);
+  border: 1px solid rgba(245, 158, 11, 0.38);
   letter-spacing: 0.2px;
 }
 :root[data-season="christmas"] .xmas-cross {
@@ -110,23 +117,106 @@
   color: var(--accent-bright);
 }
 
-/* Subtle Coptic Cross Accent on Cards */
+/* Star of Bethlehem (Brighter + Radiant Glow) */
+.xmas-star-el {
+  display: none;
+}
+:root[data-season="christmas"] .xmas-star-el {
+  display: block;
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  width: 30px;
+  height: 30px;
+  color: #f59e0b;
+  opacity: 0.95;
+  pointer-events: none;
+  filter: drop-shadow(0 0 12px rgba(251, 191, 36, 0.85));
+  animation: xmasStarPulse 3.2s ease-in-out infinite;
+}
+:root[data-season="christmas"][data-theme="dark"] .xmas-star-el {
+  color: #fde047;
+}
+@keyframes xmasStarPulse {
+  0%, 100% { transform: scale(0.92) rotate(0deg); opacity: 0.8; }
+  50% { transform: scale(1.14) rotate(8deg); opacity: 1; }
+}
+
+/* Live Countdown to 29 Kiahk (Jan 7) */
+.xmas-countdown-pill {
+  display: none;
+}
+:root[data-season="christmas"] .xmas-countdown-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 3px 12px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #14532d;
+  background: linear-gradient(135deg, rgba(22, 163, 74, 0.16), rgba(245, 158, 11, 0.16));
+  border: 1px solid rgba(22, 163, 74, 0.35);
+  white-space: nowrap;
+}
+:root[data-season="christmas"][data-theme="dark"] .xmas-countdown-pill {
+  color: #fde68a;
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.18), rgba(251, 191, 36, 0.16));
+  border-color: rgba(251, 191, 36, 0.35);
+}
+
+/* Subtle Coptic Cross Accent + Golden Frost Top Edge on Cards */
 :root[data-season="christmas"] .section-card {
-  border-color: rgba(217, 119, 6, 0.24);
+  border-color: rgba(217, 119, 6, 0.28);
+  box-shadow: var(--shadow-soft), inset 0 2px 0 rgba(251, 191, 36, 0.28);
 }
 :root[data-season="christmas"][data-theme="dark"] .section-card {
-  border-color: rgba(251, 191, 36, 0.2);
+  border-color: rgba(251, 191, 36, 0.24);
 }
 :root[data-season="christmas"] .section-title::after {
   content: '☩';
   margin-right: auto;
   font-size: 14px;
   color: var(--coptic-gold);
-  opacity: 0.65;
+  opacity: 0.72;
 }
-/* Keep the bell aligned when both bell and title exist */
 :root[data-season="christmas"] .section-title:has(.notif-bell)::after {
   display: none;
+}
+
+/* Visible Nativity Silhouette (Login Card + Main Recite Card) */
+:root[data-season="christmas"] .login-card,
+:root[data-season="christmas"] #recite-tab > .section-card:first-of-type {
+  position: relative;
+  overflow: hidden;
+}
+:root[data-season="christmas"] .login-card::after,
+:root[data-season="christmas"] #recite-tab > .section-card:first-of-type::after {
+  content: '';
+  position: absolute;
+  bottom: -4px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 260px;
+  height: 115px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.14;
+  background-repeat: no-repeat;
+  background-position: bottom center;
+  background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 110' fill='%23b45309'%3E%3Cpath d='M120 4l3.5 11 11 3.5-11 3.5-3.5 11-3.5-11-11-3.5 11-3.5z'/%3E%3Cpath d='M32 106c7-28 24-46 48-54 12-4 24-4 40-4s28 0 40 4c24 8 41 26 48 54H32z' opacity='.28'/%3E%3Ccircle cx='90' cy='66' r='8'/%3E%3Cpath d='M78 106c0-18 6-30 14-30s14 12 14 30H78z'/%3E%3Ccircle cx='150' cy='62' r='8.5'/%3E%3Cpath d='M137 106c0-20 6-34 15-34s15 14 15 34h-30z'/%3E%3Cpath d='M108 90h24l-4 16h-16z'/%3E%3Ccircle cx='120' cy='85' r='5'/%3E%3C/svg%3E");
+}
+:root[data-season="christmas"][data-theme="dark"] .login-card::after,
+:root[data-season="christmas"][data-theme="dark"] #recite-tab > .section-card:first-of-type::after {
+  opacity: 0.18;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 110' fill='%23fbbf24'%3E%3Cpath d='M120 4l3.5 11 11 3.5-11 3.5-3.5 11-3.5-11-11-3.5 11-3.5z'/%3E%3Cpath d='M32 106c7-28 24-46 48-54 12-4 24-4 40-4s28 0 40 4c24 8 41 26 48 54H32z' opacity='.28'/%3E%3Ccircle cx='90' cy='66' r='8'/%3E%3Cpath d='M78 106c0-18 6-30 14-30s14 12 14 30H78z'/%3E%3Ccircle cx='150' cy='62' r='8.5'/%3E%3Cpath d='M137 106c0-20 6-34 15-34s15 14 15 34h-30z'/%3E%3Cpath d='M108 90h24l-4 16h-16z'/%3E%3Ccircle cx='120' cy='85' r='5'/%3E%3C/svg%3E");
+}
+:root[data-season="christmas"] #recite-tab > .section-card:first-of-type > * {
+  position: relative;
+  z-index: 1;
 }
 
 /* Bottom Navigation */
@@ -149,9 +239,23 @@
 
 /* Buttons & Interactive Accents */
 :root[data-season="christmas"] button.mic {
+  position: relative;
   background: linear-gradient(145deg, #dc2626, #991b1b);
   box-shadow: 0 10px 28px rgba(185, 28, 28, 0.38), inset 0 2px 4px rgba(255, 255, 255, 0.3);
 }
+:root[data-season="christmas"] button.mic.on::before {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  border-radius: 50%;
+  border: 2.5px dashed rgba(251, 191, 36, 0.85);
+  pointer-events: none;
+  animation: xmasHaloSpin 9s linear infinite;
+}
+@keyframes xmasHaloSpin {
+  100% { transform: rotate(360deg); }
+}
+
 :root[data-season="christmas"] button.send-btn,
 :root[data-season="christmas"] .cat-btn.active,
 :root[data-season="christmas"] .media-pill-video,
@@ -179,93 +283,6 @@
   display: none;
 }
 :root[data-season="christmas"] #snow-canvas { display: block; }
-/* --- Star of Bethlehem (Top Header) --- */
-.xmas-star-el {
-  display: none;
-}
-:root[data-season="christmas"] .xmas-star-el {
-  display: block;
-  position: absolute;
-  top: 8px;
-  left: 12px;
-  width: 22px;
-  height: 22px;
-  color: var(--coptic-gold);
-  opacity: 0.78;
-  pointer-events: none;
-  filter: drop-shadow(0 0 8px rgba(251, 191, 36, 0.65));
-  animation: xmasStarPulse 4s ease-in-out infinite;
-}
-@keyframes xmasStarPulse {
-  0%, 100% { transform: scale(0.92); opacity: 0.65; }
-  50% { transform: scale(1.08); opacity: 0.95; }
-}
-
-/* --- Live Countdown to 29 Kiahk (Jan 7) --- */
-.xmas-countdown-pill {
-  display: none;
-}
-:root[data-season="christmas"] .xmas-countdown-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  margin-top: 5px;
-  padding: 2px 10px;
-  border-radius: 99px;
-  font-size: 10.5px;
-  font-weight: 800;
-  color: var(--fg);
-  opacity: 0.82;
-  background: rgba(22, 101, 52, 0.1);
-  border: 1px solid rgba(22, 101, 52, 0.22);
-  white-space: nowrap;
-}
-:root[data-season="christmas"][data-theme="dark"] .xmas-countdown-pill {
-  background: rgba(34, 197, 94, 0.12);
-  border-color: rgba(34, 197, 94, 0.25);
-}
-
-/* --- Subtle Minimalist Nativity Silhouette on Login Card --- */
-:root[data-season="christmas"] .login-card {
-  overflow: hidden;
-}
-:root[data-season="christmas"] .login-card::after {
-  content: '';
-  position: absolute;
-  bottom: -6px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 240px;
-  height: 110px;
-  pointer-events: none;
-  opacity: 0.065;
-  background-repeat: no-repeat;
-  background-position: bottom center;
-  background-size: contain;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 110' fill='%23b45309'%3E%3Cpath d='M120 6l3 10 10 3-10 3-3 10-3-10-10-3 10-3z'/%3E%3Cpath d='M35 106c6-26 22-44 45-52 12-4 24-4 40-4s28 0 40 4c23 8 39 26 45 52H35z' opacity='.25'/%3E%3Ccircle cx='90' cy='66' r='8'/%3E%3Cpath d='M78 106c0-18 6-30 14-30s14 12 14 30H78z'/%3E%3Ccircle cx='150' cy='62' r='8.5'/%3E%3Cpath d='M137 106c0-20 6-34 15-34s15 14 15 34h-30z'/%3E%3Cpath d='M108 90h24l-4 16h-16z'/%3E%3Ccircle cx='120' cy='85' r='5'/%3E%3C/svg%3E");
-}
-:root[data-season="christmas"][data-theme="dark"] .login-card::after {
-  opacity: 0.1;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 110' fill='%23fbbf24'%3E%3Cpath d='M120 6l3 10 10 3-10 3-3 10-3-10-10-3 10-3z'/%3E%3Cpath d='M35 106c6-26 22-44 45-52 12-4 24-4 40-4s28 0 40 4c23 8 39 26 45 52H35z' opacity='.25'/%3E%3Ccircle cx='90' cy='66' r='8'/%3E%3Cpath d='M78 106c0-18 6-30 14-30s14 12 14 30H78z'/%3E%3Ccircle cx='150' cy='62' r='8.5'/%3E%3Cpath d='M137 106c0-20 6-34 15-34s15 14 15 34h-30z'/%3E%3Cpath d='M108 90h24l-4 16h-16z'/%3E%3Ccircle cx='120' cy='85' r='5'/%3E%3C/svg%3E");
-}
-
-/* --- Subtle Rotating Golden Halo while Recording --- */
-:root[data-season="christmas"] button.mic {
-  position: relative;
-}
-:root[data-season="christmas"] button.mic.on::before {
-  content: '';
-  position: absolute;
-  inset: -8px;
-  border-radius: 50%;
-  border: 2px dashed rgba(251, 191, 36, 0.75);
-  pointer-events: none;
-  animation: xmasHaloSpin 10s linear infinite;
-}
-@keyframes xmasHaloSpin {
-  100% { transform: rotate(360deg); }
-}
 
 @media (prefers-reduced-motion: reduce) {
   :root[data-season="christmas"] .xmas-star-el,

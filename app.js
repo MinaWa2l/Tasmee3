@@ -213,8 +213,9 @@ function syncCustomSelect(id) {
   });
 }
 
-['piece', 'admin-cohort-select'].forEach(id => {
+['piece', 'admin-cohort-select', 'qr-session-select', 'qr-date-select'].forEach(id => {
   const wrap = $('wrap-' + id), trig = $('trig-' + id), sel = $(id);
+  if (!wrap || !trig || !sel) return;
   trig.addEventListener('click', (e) => {
     e.stopPropagation();
     const isOpen = wrap.classList.contains('open');
@@ -3292,6 +3293,7 @@ function syncQrSessionLabels() {
     const val = adminAttCoupons[o.value];
     if (val !== undefined) o.textContent = `${o.value} (+${val})`;
   });
+  syncCustomSelect('qr-session-select');
 }
 
 if ($('btn-edit-att-coupons')) {
@@ -4653,6 +4655,7 @@ function populateQrDates() {
     );
     if (keep && [...sel.options].some(o => o.value === keep)) sel.value = keep;
     else if (dates && dates.length) sel.value = dates[0].date;
+    syncCustomSelect('qr-date-select');
   };
 
   if (!adminAttDatesCache.length) {
@@ -5431,14 +5434,43 @@ function buildDuelJudgeCard(m) {
   return card;
 }
 
+function parseAuditTs(x) {
+  const raw = Number(x.ts ?? x.created_at ?? x.createdAt);
+  if (raw > 1e11) return raw;
+  if (raw > 1e9) return raw * 1000;
+  if (x.time) {
+    const s = String(x.time)
+      .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+      .replace(/ص/g, 'AM')
+      .replace(/م/g, 'PM')
+      .trim();
+    const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})(?:[,\s]+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?)?/i);
+    if (m) {
+      let [, d, mo, y, h = '0', mi = '0', se = '0', ap = ''] = m;
+      y = y.length === 2 ? 2000 + Number(y) : Number(y);
+      let hr = Number(h);
+      if (ap) {
+        ap = ap.toUpperCase();
+        if (ap === 'PM' && hr < 12) hr += 12;
+        if (ap === 'AM' && hr === 12) hr = 0;
+      }
+      const parsed = new Date(y, Number(mo) - 1, Number(d), hr, Number(mi), Number(se)).getTime();
+      if (!Number.isNaN(parsed)) return parsed;
+    }
+    const d2 = Date.parse(s);
+    if (!Number.isNaN(d2)) return d2;
+  }
+  return Number(x.row) || 0;
+}
+
 function renderAdminAudit() {
   if ($('admin-duels-section')) $('admin-duels-section').hidden = true;
   const list = $('admin-audit-list');
   list.replaceChildren();
 
   const items = [
-    ...adminPendingItems.map(x => ({ ...x, _kind: 'sub', _ts: Number(x.ts) || Number(x.row) || 0, _who: x.name || '' })),
-    ...adminDuelsItems.map(x => ({ ...x, _kind: 'duel', _ts: Number(x.ts) || 0, _who: x.p1 || '' }))
+    ...adminPendingItems.map(x => ({ ...x, _kind: 'sub', _ts: parseAuditTs(x), _who: x.name || '' })),
+    ...adminDuelsItems.map(x => ({ ...x, _kind: 'duel', _ts: parseAuditTs(x), _who: x.p1 || '' }))
   ];
   const isExtra = it => (it._kind === 'duel' || String(it.category || '').includes('تحدي')) ? 1 : 0;
 

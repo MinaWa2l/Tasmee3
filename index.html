@@ -559,16 +559,31 @@
           </div>
 
          <div class="qr-row" style="margin-top:0; display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:center;">
-  <select id="qr-session-select" style="font-weight:800; margin:0; min-width:0;">
-    <option value="قداس">قداس (+50)</option>
-    <option value="ألحان">ألحان (+30)</option>
-    <option value="عشية">عشية (+20)</option>
-    <option value="تسبحة">تسبحة (+25)</option>
-  </select>
-  <select id="qr-date-select" style="font-weight:700; margin:0; min-width:0;">
-    <option value="">اليوم (تلقائي)</option>
-  </select>
-</div>
+            <div class="c-select-wrap" id="wrap-qr-session-select" style="min-width:0;">
+              <select id="qr-session-select" class="native-select-hidden">
+                <option value="قداس">قداس (+50)</option>
+                <option value="ألحان">ألحان (+30)</option>
+                <option value="عشية">عشية (+20)</option>
+                <option value="تسبحة">تسبحة (+25)</option>
+              </select>
+              <button type="button" class="c-select-trigger" id="trig-qr-session-select" style="padding:9px 12px; font-size:13.5px; font-weight:800;">
+                <span class="c-select-label">قداس (+50)</span>
+                <svg class="c-chevron" viewBox="0 0 24 24"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+              </button>
+              <div class="c-select-menu" id="menu-qr-session-select"></div>
+            </div>
+
+            <div class="c-select-wrap" id="wrap-qr-date-select" style="min-width:0;">
+              <select id="qr-date-select" class="native-select-hidden">
+                <option value="">اليوم (تلقائي)</option>
+              </select>
+              <button type="button" class="c-select-trigger" id="trig-qr-date-select" style="padding:9px 12px; font-size:13px; font-weight:700;">
+                <span class="c-select-label">اليوم (تلقائي)</span>
+                <svg class="c-chevron" viewBox="0 0 24 24"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+              </button>
+              <div class="c-select-menu" id="menu-qr-date-select"></div>
+            </div>
+          </div>
 
           <div class="qr-row">
             <button type="button" class="send-btn" id="qr-toggle" style="margin:0; flex:1;">تشغيل الكاميرا</button>
