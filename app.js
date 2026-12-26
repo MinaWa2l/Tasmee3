@@ -1,6 +1,6 @@
 const API = 'https://tasmee3-api.minawa2l.workers.dev';
 const MAX_SECONDS = 180;
-const VERSION = 'v5.3';
+const VERSION = 'v5.4';
 
 const $ = id => document.getElementById(id);
 $('ver').textContent = VERSION;
@@ -213,7 +213,7 @@ function syncCustomSelect(id) {
   });
 }
 
-['piece', 'admin-cohort-select', 'qr-session-select', 'qr-date-select'].forEach(id => {
+['piece', 'cohort-select', 'admin-cohort-select', 'qr-session-select', 'qr-date-select', 'duel-any-select'].forEach(id => {
   const wrap = $('wrap-' + id), trig = $('trig-' + id), sel = $(id);
   if (!wrap || !trig || !sel) return;
   trig.addEventListener('click', (e) => {
@@ -606,8 +606,8 @@ $('piece').addEventListener('change', showLink);
 
 function matches() {
   const typed = $('name').value;
-  if (allNames.includes(typed)) return allNames;
   const words = norm(typed).split(' ').filter(Boolean);
+  if (!words.length) return allNames;
   return allNames.filter(n => { const x = norm(n); return words.every(w => x.includes(w)); });
 }
 function showNames() {
@@ -781,7 +781,9 @@ $('name').addEventListener('input', () => { showNames(); });
 $('name').addEventListener('keydown', e => {
   if (e.key === 'Enter') {
     e.preventDefault();
-    const first = matches()[0];
+    const typedNorm = norm($('name').value);
+    const exact = allNames.find(n => norm(n) === typedNorm);
+    const first = exact || matches()[0];
     if (first) startPinFlow(first);
   }
 });
@@ -1022,7 +1024,7 @@ function renderStudentLibrary() {
       a.href = it.url;
       a.target = '_blank';
       a.rel = 'noopener';
-      a.innerHTML = `${SVG_ICONS.play} استماع`;
+      a.innerHTML = `${SVG_ICONS.play} فيديو`;
       actions.appendChild(a);
     }
 
@@ -1978,6 +1980,30 @@ function fetchAttendance(name) {
   fetch(API + '?action=attendance&name=' + encodeURIComponent(name)).then(r => r.json()).then(renderAttendanceData);
 }
 
+function renderStudentAnnouncement(ann) {
+  const box = $('student-announcement');
+  if (!box) return;
+  if (!ann || !ann.text) {
+    box.hidden = true;
+    return;
+  }
+  const dismissKey = 'ann_dismissed_' + currentCohort;
+  let dismissedId = '';
+  try { dismissedId = localStorage.getItem(dismissKey) || ''; } catch (e) {}
+  if (String(ann.id) === dismissedId) {
+    box.hidden = true;
+    return;
+  }
+  $('student-ann-text').textContent = ann.text;
+  box.hidden = false;
+  if ($('btn-dismiss-ann')) {
+    $('btn-dismiss-ann').onclick = () => {
+      box.hidden = true;
+      try { localStorage.setItem(dismissKey, String(ann.id)); } catch (e) {}
+    };
+  }
+}
+
 function fetchStudentBundle(name) {
   if (!name) return;
   const cacheKey = 'student_bundle_' + currentCohort + '_' + name;
@@ -1989,6 +2015,7 @@ function fetchStudentBundle(name) {
       renderHistoryData(cached.history || []);
       renderAttendanceData(cached.attendance);
       if (cached.challenge) renderChallengeData(cached.challenge);
+      renderStudentAnnouncement(cached.announcement);
     }
   } catch (e) {}
 
@@ -2009,6 +2036,7 @@ function fetchStudentBundle(name) {
       renderHistoryData(b.history || []);
       renderAttendanceData(b.attendance || { records: [], coupons: 0 });
       if (b.challenge) renderChallengeData(b.challenge);
+      renderStudentAnnouncement(b.announcement);
       checkStatusChanges(name, b.history || []);
       if (b.duelInbox) syncDuelInboxNotifs(name, b.duelInbox.incoming || []);
     })
@@ -2317,6 +2345,7 @@ function applyCohortsList(list) {
     sel.replaceChildren(...list.map(c => new Option(c.label, c.key)));
     if (list.some(c => c.key === currentCohort)) sel.value = currentCohort;
   });
+  syncCustomSelect('cohort-select');
   syncCustomSelect('admin-cohort-select');
 }
 
@@ -2349,6 +2378,10 @@ function applyAdminBundle(d, switchTabDefault = false) {
   adminStudents = d.students || [];
   adminPendingItems = d.pending || [];
   adminCompletedNames = d.completed || [];
+  adminAnnouncement = d.announcement || null;
+  if ($('btn-open-admin-ann')) {
+    $('btn-open-admin-ann').style.borderColor = adminAnnouncement ? 'rgba(245, 158, 11, 0.7)' : '';
+  }
 
   $('login-screen').hidden = true;
   $('login-step-admin').hidden = true;
@@ -2468,6 +2501,79 @@ document.querySelectorAll('.btn-admin-exit-all').forEach(btn => {
 });
 
 
+
+/* --- Admin Cohort Announcement Controls --- */
+let adminAnnouncement = null;
+
+if ($('btn-open-admin-ann')) {
+  $('btn-open-admin-ann').onclick = () => {
+    $('admin-change-pin-box').hidden = true;
+    $('admin-season-box').hidden = true;
+    $('admin-ann-msg').textContent = '';
+    $('admin-ann-input').value = (adminAnnouncement && adminAnnouncement.text) || '';
+    $('admin-ann-tg').checked = false;
+    $('btn-clear-ann').hidden = !(adminAnnouncement && adminAnnouncement.text);
+    $('admin-ann-box').hidden = !$('admin-ann-box').hidden;
+    if (!$('admin-ann-box').hidden) {
+      $('admin-ann-box').classList.remove('ui-anim-box');
+      void $('admin-ann-box').offsetWidth;
+      $('admin-ann-box').classList.add('ui-anim-box');
+      $('admin-ann-input').focus();
+    }
+  };
+}
+if ($('btn-cancel-ann')) $('btn-cancel-ann').onclick = () => { $('admin-ann-box').hidden = true; };
+
+if ($('btn-save-ann')) {
+  $('btn-save-ann').onclick = () => {
+    const text = $('admin-ann-input').value.trim();
+    const sendTelegram = $('admin-ann-tg').checked;
+    $('admin-ann-msg').textContent = '';
+    if (!text) { $('admin-ann-msg').textContent = 'اكتب نص الإعلان أولاً'; $('admin-ann-input').focus(); return; }
+    const btn = $('btn-save-ann');
+    btn.disabled = true;
+    btn.textContent = sendTelegram ? 'جارٍ النشر والإرسال...' : 'جارٍ النشر...';
+    fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminSetAnnouncement', pin: adminPinCache, text, sendTelegram }) })
+      .then(r => r.json())
+      .then(d => {
+        btn.disabled = false;
+        btn.textContent = 'نشر الإعلان';
+        if (!d.ok) { $('admin-ann-msg').textContent = d.error || 'تعذر الحفظ'; return; }
+        adminAnnouncement = d.announcement;
+        $('btn-clear-ann').hidden = !adminAnnouncement;
+        if ($('btn-open-admin-ann')) $('btn-open-admin-ann').style.borderColor = 'rgba(245, 158, 11, 0.7)';
+        $('admin-ann-box').hidden = true;
+        alert(sendTelegram ? `تم نشر الإعلان وإرساله لـ ${d.tgSent || 0} شماس على تليجرام` : 'تم نشر الإعلان بنجاح');
+      })
+      .catch(() => {
+        btn.disabled = false;
+        btn.textContent = 'نشر الإعلان';
+        $('admin-ann-msg').textContent = 'خطأ في الاتصال بالانترنت';
+      });
+  };
+}
+
+if ($('btn-clear-ann')) {
+  $('btn-clear-ann').onclick = async () => {
+    const ok = await showConfirmModal('حذف الإعلان', 'هل أنت متأكد من حذف الإعلان المثبت حالياً؟', 'حذف');
+    if (!ok) return;
+    const btn = $('btn-clear-ann');
+    btn.disabled = true;
+    fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminSetAnnouncement', pin: adminPinCache, text: '' }) })
+      .then(r => r.json())
+      .then(d => {
+        btn.disabled = false;
+        if (!d.ok) { alert(d.error || 'تعذر الحذف'); return; }
+        adminAnnouncement = null;
+        $('admin-ann-input').value = '';
+        btn.hidden = true;
+        if ($('btn-open-admin-ann')) $('btn-open-admin-ann').style.borderColor = '';
+        $('admin-ann-box').hidden = true;
+        alert('تم حذف الإعلان');
+      })
+      .catch(() => { btn.disabled = false; alert('خطأ في الاتصال بالانترنت'); });
+  };
+}
 
 /* --- Superadmin Seasonal Theme Controls (Direct Options) --- */
 function syncSeasonOptionBtns() {
@@ -5094,6 +5200,7 @@ $('btn-pf-save').onclick = async () => {
         });
         if (!up.ok) throw new Error(up.error || 'تعذر رفع المرجع');
         delete refCache[currentCohort + '|' + adminPiecesActiveSheet + '|' + title];
+        refDbDel(currentCohort + '|' + adminPiecesActiveSheet + '|' + title);
         editingPieceHasRef = true;
       } catch (e) {
         refMsg = 'تم حفظ المحفوظ لكن المرجع لم يُحفظ: ' + (e.message || e) + '\nجرّب ملف m4a أو mp3.';
@@ -6682,18 +6789,49 @@ const fileToB64 = f => new Promise((res, rej) => {
   fr.readAsDataURL(f);
 });
 
+const refDbPromise = ('indexedDB' in window)
+  ? new Promise(res => {
+      const req = indexedDB.open('tasmee3_ref_cache_v1', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('refs');
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => res(null);
+    })
+  : Promise.resolve(null);
+
+async function refDbGet(key) {
+  const db = await refDbPromise;
+  if (!db) return null;
+  return new Promise(res => {
+    const req = db.transaction('refs', 'readonly').objectStore('refs').get(key);
+    req.onsuccess = () => res(req.result || null);
+    req.onerror = () => res(null);
+  });
+}
+async function refDbSet(key, val) {
+  const db = await refDbPromise;
+  if (!db) return;
+  try { db.transaction('refs', 'readwrite').objectStore('refs').put(val, key); } catch (e) {}
+}
+async function refDbDel(key) {
+  const db = await refDbPromise;
+  if (!db) return;
+  try { db.transaction('refs', 'readwrite').objectStore('refs').delete(key); } catch (e) {}
+}
+
 function loadRefFeatures(cat, piece) {
   if (!window.Melody || !cat || !piece) return Promise.resolve(null);
   const key = currentCohort + '|' + cat + '|' + piece;
   if (refCache[key]) return refCache[key];
-  refCache[key] = fetch(API + '?action=getRef&category=' + encodeURIComponent(cat) + '&piece=' + encodeURIComponent(piece) + '&t=' + Date.now())
-    .then(r => r.json())
-    .then(d => {
-      if (d && d.none) return null;
-      if (!d || !d.ok) throw new Error('ref failed');
-      return Melody.analyze(Melody.b64ToArrayBuffer(d.data));
-    })
-    .catch(() => { delete refCache[key]; return null; });
+  refCache[key] = (async () => {
+    const cached = await refDbGet(key);
+    if (cached) return cached;
+    const d = await fetch(API + '?action=getRef&category=' + encodeURIComponent(cat) + '&piece=' + encodeURIComponent(piece) + '&t=' + Date.now()).then(r => r.json());
+    if (d && d.none) return null;
+    if (!d || !d.ok) throw new Error('ref failed');
+    const feat = await Melody.analyze(Melody.b64ToArrayBuffer(d.data));
+    if (feat) refDbSet(key, feat);
+    return feat;
+  })().catch(() => { delete refCache[key]; return null; });
   return refCache[key];
 }
 
@@ -6822,6 +6960,7 @@ $('btn-pf-ref-del').onclick = async () => {
     const d = await postJson({ action: 'adminDeleteRef', pin: adminPinCache, sheet: adminPiecesActiveSheet, title: editingPieceTitle });
     if (!d.ok) throw new Error(d.error || 'تعذر الحذف');
     delete refCache[currentCohort + '|' + adminPiecesActiveSheet + '|' + editingPieceTitle];
+    refDbDel(currentCohort + '|' + adminPiecesActiveSheet + '|' + editingPieceTitle);
     editingPieceHasRef = false;
     $('btn-pf-ref-del').hidden = true;
     $('pf-ref-status').textContent = 'لا يوجد تسجيل مرجعي بعد.';
@@ -6892,6 +7031,7 @@ function populateDuelAnySelect(me) {
   const peers = allNames.filter(x => x !== me).sort((a, b) => a.localeCompare(b, 'ar'));
   sel.replaceChildren(new Option('اختر زميلك...', ''), ...peers.map(p => new Option(p, p)));
   if (peers.includes(keep)) sel.value = keep;
+  syncCustomSelect('duel-any-select');
 }
 
 document.querySelectorAll('#duel-mode-switch .cat-btn').forEach(btn => {
@@ -7506,7 +7646,10 @@ function setCohortUI(key) {
   if (!COHORTS_LIST.some(c => c.key === key)) key = '2024S';
   currentCohort = key;
   try { localStorage.setItem('saved_cohort_key', currentCohort); } catch (e) {}
-  if ($('cohort-select')) $('cohort-select').value = currentCohort;
+  if ($('cohort-select')) {
+    $('cohort-select').value = currentCohort;
+    syncCustomSelect('cohort-select');
+  }
   if ($('admin-cohort-select')) {
     $('admin-cohort-select').value = currentCohort;
     syncCustomSelect('admin-cohort-select');
