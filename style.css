@@ -3167,3 +3167,9 @@ button.is-loading {
   text-overflow: ellipsis;
   line-height: 1.6;
 }
+
+#ad-avatar {
+  width: 88px;
+  height: 88px;
+  flex-shrink: 0;
+}
