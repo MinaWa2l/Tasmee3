@@ -3026,6 +3026,18 @@ function loadAdminCouponLogs(name) {
 }
 
 let _adminStudentOpenSeq = 0;
+let _adminStudentMotionNodes = [];
+
+function _clearAdminStudentMotion() {
+  _adminStudentMotionNodes.forEach(node => {
+    try { node.getAnimations().forEach(animation => animation.cancel()); } catch (e) {}
+    if (node._restoreTargets) {
+      node._restoreTargets.forEach(target => { target.style.visibility = ''; });
+    }
+    node.remove();
+  });
+  _adminStudentMotionNodes = [];
+}
 
 function openAdminStudent(s, sourceCard, fromTransition = false) {
   if (!fromTransition && sourceCard) {
@@ -3033,12 +3045,12 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
     const sourceName = sourceCard.querySelector('.admin-st-name span');
 
     if (sourceAvatar && sourceName) {
+      _clearAdminStudentMotion();
       const drawer = $('side-drawer');
       const backdrop = $('side-drawer-backdrop');
       const seq = ++_adminStudentOpenSeq;
 
-      // Stage 1: show the backdrop first so the background blur can settle.
-      // Keep the drawer visible but stationary during this stage.
+      // Prepare the destination content first, without starting the drawer motion.
       openAdminStudent(s, sourceCard, true);
 
       if (backdrop) backdrop.hidden = false;
@@ -3048,42 +3060,94 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
         drawer.setAttribute('aria-hidden', 'false');
       }
 
-      // Stage 2: move the drawer and its avatar/name together, after the blur.
+      // Let the backdrop blur render before moving the sheet.
       window.setTimeout(() => {
-        if (seq !== _adminStudentOpenSeq || !_drawerTargetEl) return;
+        if (seq !== _adminStudentOpenSeq || !_drawerTargetEl || !drawer) return;
 
         const destAvatar = $('ad-avatar');
         const destName = $('ad-name');
-
-        if (document.startViewTransition && destAvatar && destName) {
-          sourceAvatar.style.viewTransitionName = 'admin-student-avatar';
-          sourceName.style.viewTransitionName = 'admin-student-name';
-          document.documentElement.classList.add('admin-student-vt');
-
-          const transition = document.startViewTransition(() => {
-            sourceAvatar.style.viewTransitionName = 'none';
-            sourceName.style.viewTransitionName = 'none';
-            destAvatar.style.viewTransitionName = 'admin-student-avatar';
-            destName.style.viewTransitionName = 'admin-student-name';
-            if (drawer) drawer.classList.add('open');
-          });
-
-          const cleanup = () => {
-            document.documentElement.classList.remove('admin-student-vt');
-            sourceAvatar.style.viewTransitionName = '';
-            sourceName.style.viewTransitionName = '';
-            destAvatar.style.viewTransitionName = '';
-            destName.style.viewTransitionName = '';
-          };
-
-          transition.finished.then(cleanup, cleanup);
-          transition.ready.catch(() => {
-            if (seq === _adminStudentOpenSeq && drawer) drawer.classList.add('open');
-          });
-        } else if (drawer) {
+        if (!destAvatar || !destName) {
           drawer.classList.add('open');
+          return;
         }
-      }, 280);
+
+        const pairs = [
+          [sourceAvatar, destAvatar],
+          [sourceName, destName]
+        ];
+        const clones = [];
+
+        // Measure the destination while the sheet is closed, then compensate
+        // for its off-screen transform to get its final on-screen position.
+        const drawerRect = drawer.getBoundingClientRect();
+        const isMobile = window.matchMedia('(max-width: 640px)').matches;
+        const travelX = isMobile ? 0 : drawerRect.width;
+        const travelY = isMobile ? drawerRect.height : 0;
+
+        pairs.forEach(([source, destination]) => {
+          const from = source.getBoundingClientRect();
+          const to = destination.getBoundingClientRect();
+          if (!from.width || !from.height || !to.width || !to.height) return;
+
+          const clone = source.cloneNode(true);
+          const computed = getComputedStyle(source);
+          Object.assign(clone.style, {
+            position: 'fixed',
+            left: `${from.left}px`,
+            top: `${from.top}px`,
+            width: `${from.width}px`,
+            height: `${from.height}px`,
+            margin: '0',
+            zIndex: '2000',
+            pointerEvents: 'none',
+            transformOrigin: 'top left',
+            transition: 'none'
+          });
+
+          if (source === sourceName) {
+            clone.style.font = computed.font;
+            clone.style.color = computed.color;
+            clone.style.lineHeight = computed.lineHeight;
+            clone.style.letterSpacing = computed.letterSpacing;
+            clone.style.whiteSpace = computed.whiteSpace;
+          }
+          clone._restoreTargets = [source, destination];
+          document.body.appendChild(clone);
+          clones.push({ clone, source, destination, from, to });
+          source.style.visibility = 'hidden';
+          destination.style.visibility = 'hidden';
+        });
+
+        _adminStudentMotionNodes = clones.map(item => item.clone);
+        drawer.classList.add('open');
+
+        clones.forEach(({ clone, source, destination, from, to }) => {
+          const endX = to.left - travelX;
+          const endY = to.top - travelY;
+          const scaleX = to.width / from.width;
+          const scaleY = to.height / from.height;
+
+          const animation = clone.animate([
+            { transform: 'translate(0, 0) scale(1, 1)' },
+            { transform: `translate(${endX - from.left}px, ${endY - from.top}px) scale(${scaleX}, ${scaleY})` }
+          ], {
+            duration: 560,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            fill: 'forwards'
+          });
+
+          animation.finished.catch(() => {}).then(() => {
+            if (seq !== _adminStudentOpenSeq) return;
+            source.style.visibility = '';
+            destination.style.visibility = '';
+            clone.remove();
+            _adminStudentMotionNodes = _adminStudentMotionNodes.filter(node => node !== clone);
+          });
+        });
+
+        // If no usable source/destination geometry was available, still open normally.
+        if (!clones.length) drawer.classList.add('open');
+      }, 180);
 
       return;
     }
@@ -7892,6 +7956,7 @@ function openSideDrawer(titleText, targetEl, deferOpenAnimation = false) {
 
 function closeSideDrawer() {
   _adminStudentOpenSeq++;
+  _clearAdminStudentMotion();
   const delStBtn = $('btn-admin-delete-student');
   if (delStBtn) delStBtn.hidden = true;
   const backdrop = $('side-drawer-backdrop');
