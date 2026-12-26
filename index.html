@@ -1163,23 +1163,23 @@
         بيانات الشماس والحضور
       </div>
       <div class="profile-row">
-        <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
-          <div class="profile-avatar-wrap" id="btn-change-avatar" role="button" tabindex="0" title="تغيير الصورة الشخصية">
-            <img id="profile-avatar-img" class="avatar-profile" src="default_avatar.png" alt="">
-            <span class="avatar-edit-badge" aria-hidden="true">
-              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 12c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm7-7h-2.59l-1.7-1.71A.996.996 0 0 0 14 3h-4c-.26 0-.52.11-.71.29L7.59 5H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-7 13c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
-            </span>
-            <input type="file" id="avatar-file-input" accept="image/*" hidden>
-          </div>
-          <div class="profile-user-info">
-            <div id="profile-name-display" class="profile-name-display">---</div>
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button type="button" id="btn-switch-user" class="switch-user-btn">
-                <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg>
-                تبديل الشماس
-              </button>
-              <button type="button" id="btn-del-my-avatar" class="switch-user-btn" style="color:#ef4444;" hidden>حذف الصورة</button>
+        <div class="profile-identity-col">
+          <div class="profile-merged-card">
+            <div class="profile-avatar-wrap" id="btn-change-avatar" role="button" tabindex="0" title="تغيير الصورة الشخصية">
+              <img id="profile-avatar-img" class="avatar-profile" src="default_avatar.png" alt="">
+              <span class="avatar-edit-badge" aria-hidden="true">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 12c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm7-7h-2.59l-1.7-1.71A.996.996 0 0 0 14 3h-4c-.26 0-.52.11-.71.29L7.59 5H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-7 13c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
+              </span>
+              <input type="file" id="avatar-file-input" accept="image/*" hidden>
             </div>
+            <div id="profile-name-display" class="profile-name-display">---</div>
+          </div>
+          <div class="profile-actions-row">
+            <button type="button" id="btn-switch-user" class="switch-user-btn">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg>
+              تبديل الشماس
+            </button>
+            <button type="button" id="btn-del-my-avatar" class="switch-user-btn" style="color:#ef4444;" hidden>حذف الصورة</button>
           </div>
         </div>
         <div class="coupons-box" id="coupons-box">
