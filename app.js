@@ -3025,7 +3025,6 @@ function loadAdminCouponLogs(name) {
 }
 
 function openAdminStudent(s, sourceCard, fromTransition = false) {
-  // Animate the clicked student's avatar and name into the profile.
   if (!fromTransition && sourceCard && document.startViewTransition) {
     const sourceAvatar = sourceCard.querySelector('.admin-st-name .avatar-sm');
     const sourceName = sourceCard.querySelector('.admin-st-name span');
@@ -3033,32 +3032,42 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
     if (sourceAvatar && sourceName) {
       sourceAvatar.style.viewTransitionName = 'admin-student-avatar';
       sourceName.style.viewTransitionName = 'admin-student-name';
+      document.documentElement.classList.add('admin-student-vt');
+
+      const drawer = $('side-drawer');
+      const backdrop = $('side-drawer-backdrop');
 
       const transition = document.startViewTransition(() => {
-        // Remove the source elements from the NEW snapshot.
         sourceAvatar.style.viewTransitionName = 'none';
         sourceName.style.viewTransitionName = 'none';
 
-        // Open the actual profile using the existing code.
         openAdminStudent(s, sourceCard, true);
 
-        // Give the destination elements matching transition names.
-        if ($('ad-avatar')) {
-          $('ad-avatar').style.viewTransitionName = 'admin-student-avatar';
+        if (backdrop) backdrop.hidden = false;
+        if (drawer) {
+          drawer.hidden = false;
+          drawer.setAttribute('aria-hidden', 'false');
+          drawer.classList.remove('open');
         }
 
-        if ($('ad-name')) {
-          $('ad-name').style.viewTransitionName = 'admin-student-name';
-        }
+        if ($('ad-avatar')) $('ad-avatar').style.viewTransitionName = 'admin-student-avatar';
+        if ($('ad-name')) $('ad-name').style.viewTransitionName = 'admin-student-name';
       });
 
-      transition.finished.finally(() => {
+      const finishSlide = () => {
+        document.documentElement.classList.remove('admin-student-vt');
         sourceAvatar.style.viewTransitionName = '';
         sourceName.style.viewTransitionName = '';
-
         if ($('ad-avatar')) $('ad-avatar').style.viewTransitionName = '';
         if ($('ad-name')) $('ad-name').style.viewTransitionName = '';
-      });
+        if (drawer) {
+          drawer.classList.remove('open');
+          void drawer.offsetHeight;
+          requestAnimationFrame(() => drawer.classList.add('open'));
+        }
+      };
+
+      transition.finished.then(finishSlide, finishSlide);
 
       return;
     }

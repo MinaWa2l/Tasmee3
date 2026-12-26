@@ -3176,10 +3176,22 @@ button.is-loading {
 
 /* --- Student Avatar + Name Shared-Element Transition --- */
 
+html.admin-student-vt .side-drawer,
+html.admin-student-vt .side-drawer-backdrop {
+  transition: none !important;
+}
+
+html.admin-student-vt .side-drawer-backdrop {
+  background: rgba(2, 11, 28, 0.35) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
 ::view-transition-group(admin-student-avatar),
 ::view-transition-group(admin-student-name) {
-  animation-duration: 560ms;
+  animation-duration: 680ms;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 2000;
 }
 
 ::view-transition-old(admin-student-avatar),
