@@ -1,6 +1,6 @@
 const API = 'https://tasmee3-api.minawa2l.workers.dev';
 const MAX_SECONDS = 180;
-const VERSION = 'v5.2';
+const VERSION = 'v5.3';
 
 const $ = id => document.getElementById(id);
 $('ver').textContent = VERSION;
