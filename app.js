@@ -2867,7 +2867,7 @@ function renderAdminList() {
 
   $('admin-count').textContent = list.length;
   const wrap = $('admin-students-list');
-  wrap.replaceChildren();
+  const fragment = document.createDocumentFragment();
 
   list.forEach(s => {
     const card = document.createElement('div');
@@ -2888,8 +2888,9 @@ function renderAdminList() {
       </div>
     `;
     card.onclick = () => openAdminStudent(s, card);
-    wrap.appendChild(card);
+    fragment.appendChild(card);
   });
+  wrap.replaceChildren(fragment);
   staggerAnim(wrap, '.admin-student-card', 20, 180);
 }
 
@@ -3442,7 +3443,12 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
       }, totalWait);
     };
   }
-  renderEditablePieces(false, false);
+  // Let the drawer's opening frame render before building the potentially large
+  // editable-pieces list. This changes no styles or animation; it moves work
+  // off the synchronous click handler so the opening interaction stays responsive.
+  requestAnimationFrame(() => {
+    if (adminCurrentStudent === s.name) renderEditablePieces(false, false);
+  });
 
   $('ad-att-list').innerHTML = '<div class="skel-row"></div><div class="skel-row"></div>';
   $('ad-hist-list').innerHTML = '<div class="skel-row"></div><div class="skel-row"></div>';
