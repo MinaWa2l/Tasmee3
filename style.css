@@ -3075,8 +3075,8 @@ button.is-loading {
   border: 1px solid var(--line);
 }
 .profile-merged-card .avatar-profile {
-  width: 48px;
-  height: 48px;
+  width: 68px;
+  height: 68px;
 }
 .profile-merged-card .profile-name-display {
   font-size: 18px;
@@ -3156,4 +3156,14 @@ button.is-loading {
     transform: none !important;
     opacity: 1 !important;
   }
+}
+
+.profile-merged-card .profile-name-display {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.6;
 }

@@ -1,6 +1,6 @@
 const API = 'https://tasmee3-api.minawa2l.workers.dev';
 const MAX_SECONDS = 180;
-const VERSION = 'v5.4';
+const VERSION = 'v5.5';
 
 const $ = id => document.getElementById(id);
 $('ver').textContent = VERSION;
@@ -876,6 +876,30 @@ function logoutUser() {
 }
 
 $('btn-switch-user').onclick = logoutUser;
+
+function setupNameFit() {
+  const name = $('profile-name-display');
+  const card = name && name.closest('.profile-merged-card');
+  if (!card) return;
+
+  const MAX = 30; // size for short names
+  const MIN = 14; // smallest size for long names
+
+  function fit() {
+    if (!name.clientWidth) return; // card is hidden
+    let size = MAX;
+    name.style.fontSize = size + 'px';
+    while (size > MIN && name.scrollWidth > name.clientWidth) {
+      size--;
+      name.style.fontSize = size + 'px';
+    }
+  }
+
+  new MutationObserver(fit).observe(name, { childList: true, characterData: true, subtree: true });
+  new ResizeObserver(fit).observe(card);
+  document.fonts.ready.then(fit);
+}
+setupNameFit();
 
 if ($('btn-change-avatar') && $('avatar-file-input')) {
   $('btn-change-avatar').onclick = () => $('avatar-file-input').click();
