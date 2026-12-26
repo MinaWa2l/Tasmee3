@@ -297,3 +297,32 @@
     animation: none !important;
   }
 }
+
+/* Smooth GPU-composited Christmas animations */
+:root[data-season="christmas"] .xmas-star-el {
+  will-change: transform, opacity;
+  transform-origin: center;
+  animation: xmasStarPulse 4.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+:root[data-season="christmas"] button.mic.on::before {
+  will-change: transform;
+  transform-origin: center;
+  animation: xmasHaloSpin 12s linear infinite;
+}
+
+@keyframes xmasStarPulse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.94) rotate(0deg);
+    opacity: 0.82;
+  }
+  50% {
+    transform: translate3d(0, 0, 0) scale(1.08) rotate(6deg);
+    opacity: 1;
+  }
+}
+
+@keyframes xmasHaloSpin {
+  0% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  100% { transform: translate3d(0, 0, 0) rotate(360deg); }
+}

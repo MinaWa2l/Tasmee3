@@ -157,6 +157,44 @@ function compressAvatarFile(file) {
   });
 }
 
+let loginAvatarSwapTimer = null;
+let loginAvatarSeq = 0;
+
+function syncLoginAvatar(name) {
+  const img = $('login-hero-avatar');
+  if (!img) return;
+
+  const nextSrc = name ? getAvatarUrl(name) : 'default_avatar.png';
+  const currentSrc = img.getAttribute('src') || '';
+  if (currentSrc === nextSrc) return;
+
+  const seq = ++loginAvatarSeq;
+  clearTimeout(loginAvatarSwapTimer);
+
+  img.classList.add('is-swapping');
+
+  loginAvatarSwapTimer = setTimeout(() => {
+    if (seq !== loginAvatarSeq) return;
+
+    const preloader = new Image();
+    const commit = (srcToUse) => {
+      if (seq !== loginAvatarSeq) return;
+      img.onerror = () => {
+        img.onerror = null;
+        img.src = 'default_avatar.png';
+      };
+      img.src = srcToUse;
+      requestAnimationFrame(() => {
+        if (seq === loginAvatarSeq) img.classList.remove('is-swapping');
+      });
+    };
+
+    preloader.onload = () => commit(nextSrc);
+    preloader.onerror = () => commit('default_avatar.png');
+    preloader.src = nextSrc;
+  }, 110);
+}
+
 function syncProfileAvatar(name) {
   const img = $('profile-avatar-img');
   if (img) {
@@ -164,6 +202,7 @@ function syncProfileAvatar(name) {
     img.src = getAvatarUrl(name);
   }
   if ($('btn-del-my-avatar')) $('btn-del-my-avatar').hidden = !(name && avatarsMap[name]);
+  syncLoginAvatar(name);
 }
 let pendingDuelInvites = [];
 let expiryTicker = null;
@@ -694,11 +733,9 @@ function startPinFlow(n) {
       pinMode = d.hasPin ? 'verify' : 'setup';
       $('login-step-name').hidden = true;
       $('login-step-pin').hidden = false;
-      const loginIc = document.querySelector('.login-icon');
-      if (loginIc) loginIc.hidden = true;
+      syncLoginAvatar(n);
       if ($('pin-avatar')) {
-        $('pin-avatar').onerror = () => { $('pin-avatar').onerror = null; $('pin-avatar').src = 'default_avatar.png'; };
-        $('pin-avatar').src = getAvatarUrl(n);
+        $('pin-avatar').hidden = true;
       }
       $('pin-input').value = '';
       $('pin-confirm').value = '';
@@ -731,8 +768,7 @@ $('pin-back-btn').onclick = () => {
   pendingLoginName = '';
   $('login-step-pin').hidden = true;
   $('login-step-name').hidden = false;
-  const loginIc = document.querySelector('.login-icon');
-  if (loginIc) loginIc.hidden = false;
+  syncLoginAvatar('');
   $('pin-error').textContent = '';
   $('name').value = '';
   $('name').focus();
@@ -832,6 +868,7 @@ function logoutUser() {
   $('login-step-pin').hidden = true;
   $('login-step-name').hidden = false;
   $('login-screen').hidden = false;
+  syncLoginAvatar('');
   updatePieces(''); fetchHistory(''); fetchAttendance('');
   $('graph-section').hidden = true;
   $('name').focus();

@@ -3104,3 +3104,56 @@ button.is-loading {
 .profile-merged-card  { grid-column: 1; grid-row: 1; }
 .profile-actions-row  { grid-column: 1; grid-row: 2; }
 .coupons-box          { grid-column: 2; grid-row: 1; }
+
+
+/* Default deacon avatar inside the login card icon slot */
+.login-icon.login-avatar-icon {
+  padding: 0;
+  overflow: hidden;
+  background: transparent !important;
+  border: 2.5px solid var(--coptic-gold, #c59b38);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
+}
+.login-icon.login-avatar-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+}
+
+.login-icon.login-avatar-icon {
+  padding: 0;
+  overflow: hidden;
+  border-radius: 22px;
+  background: transparent !important;
+  border: 2.5px solid var(--coptic-gold, #c59b38);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.25);
+}
+
+.login-icon.login-avatar-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+  display: block;
+  transform: translate3d(0, 0, 0) scale(1);
+  opacity: 1;
+  transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+              transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+
+.login-icon.login-avatar-icon img.is-swapping {
+  opacity: 0;
+  transform: translate3d(0, 2px, 0) scale(0.94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-icon.login-avatar-icon img,
+  .login-icon.login-avatar-icon img.is-swapping {
+    transition: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}
