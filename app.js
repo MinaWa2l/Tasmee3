@@ -3025,52 +3025,65 @@ function loadAdminCouponLogs(name) {
     .catch(() => {});
 }
 
+let _adminStudentOpenSeq = 0;
+
 function openAdminStudent(s, sourceCard, fromTransition = false) {
-  if (!fromTransition && sourceCard && document.startViewTransition) {
+  if (!fromTransition && sourceCard) {
     const sourceAvatar = sourceCard.querySelector('.admin-st-name .avatar-sm');
     const sourceName = sourceCard.querySelector('.admin-st-name span');
 
     if (sourceAvatar && sourceName) {
-      sourceAvatar.style.viewTransitionName = 'admin-student-avatar';
-      sourceName.style.viewTransitionName = 'admin-student-name';
-      document.documentElement.classList.add('admin-student-vt');
-
       const drawer = $('side-drawer');
       const backdrop = $('side-drawer-backdrop');
+      const seq = ++_adminStudentOpenSeq;
 
-      // Start the drawer and shared photo/name transition in the same frame.
-      const transition = document.startViewTransition(() => {
-        sourceAvatar.style.viewTransitionName = 'none';
-        sourceName.style.viewTransitionName = 'none';
+      // Stage 1: show the backdrop first so the background blur can settle.
+      // Keep the drawer visible but stationary during this stage.
+      openAdminStudent(s, sourceCard, true);
 
-        openAdminStudent(s, sourceCard, true);
+      if (backdrop) backdrop.hidden = false;
+      if (drawer) {
+        drawer.hidden = false;
+        drawer.classList.remove('open');
+        drawer.setAttribute('aria-hidden', 'false');
+      }
 
-        if (backdrop) backdrop.hidden = false;
-        if (drawer) {
-          drawer.hidden = false;
-          drawer.setAttribute('aria-hidden', 'false');
-          drawer.classList.remove('open');
+      // Stage 2: move the drawer and its avatar/name together, after the blur.
+      window.setTimeout(() => {
+        if (seq !== _adminStudentOpenSeq || !_drawerTargetEl) return;
+
+        const destAvatar = $('ad-avatar');
+        const destName = $('ad-name');
+
+        if (document.startViewTransition && destAvatar && destName) {
+          sourceAvatar.style.viewTransitionName = 'admin-student-avatar';
+          sourceName.style.viewTransitionName = 'admin-student-name';
+          document.documentElement.classList.add('admin-student-vt');
+
+          const transition = document.startViewTransition(() => {
+            sourceAvatar.style.viewTransitionName = 'none';
+            sourceName.style.viewTransitionName = 'none';
+            destAvatar.style.viewTransitionName = 'admin-student-avatar';
+            destName.style.viewTransitionName = 'admin-student-name';
+            if (drawer) drawer.classList.add('open');
+          });
+
+          const cleanup = () => {
+            document.documentElement.classList.remove('admin-student-vt');
+            sourceAvatar.style.viewTransitionName = '';
+            sourceName.style.viewTransitionName = '';
+            destAvatar.style.viewTransitionName = '';
+            destName.style.viewTransitionName = '';
+          };
+
+          transition.finished.then(cleanup, cleanup);
+          transition.ready.catch(() => {
+            if (seq === _adminStudentOpenSeq && drawer) drawer.classList.add('open');
+          });
+        } else if (drawer) {
+          drawer.classList.add('open');
         }
-
-        if ($('ad-avatar')) $('ad-avatar').style.viewTransitionName = 'admin-student-avatar';
-        if ($('ad-name')) $('ad-name').style.viewTransitionName = 'admin-student-name';
-      });
-
-      transition.ready.then(() => {
-        if (drawer) drawer.classList.add('open');
-      }).catch(() => {
-        if (drawer) drawer.classList.add('open');
-      });
-
-      const finishSlide = () => {
-        document.documentElement.classList.remove('admin-student-vt');
-        sourceAvatar.style.viewTransitionName = '';
-        sourceName.style.viewTransitionName = '';
-        if ($('ad-avatar')) $('ad-avatar').style.viewTransitionName = '';
-        if ($('ad-name')) $('ad-name').style.viewTransitionName = '';
-      };
-
-      transition.finished.then(finishSlide, finishSlide);
+      }, 280);
 
       return;
     }
@@ -7878,6 +7891,7 @@ function openSideDrawer(titleText, targetEl, deferOpenAnimation = false) {
 }
 
 function closeSideDrawer() {
+  _adminStudentOpenSeq++;
   const delStBtn = $('btn-admin-delete-student');
   if (delStBtn) delStBtn.hidden = true;
   const backdrop = $('side-drawer-backdrop');
