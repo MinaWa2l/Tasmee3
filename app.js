@@ -3055,17 +3055,18 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
         if ($('ad-name')) $('ad-name').style.viewTransitionName = 'admin-student-name';
       });
 
+      transition.ready.then(() => {
+        if (drawer) drawer.classList.add('open');
+      }).catch(() => {
+        if (drawer) drawer.classList.add('open');
+      });
+
       const finishSlide = () => {
         document.documentElement.classList.remove('admin-student-vt');
         sourceAvatar.style.viewTransitionName = '';
         sourceName.style.viewTransitionName = '';
         if ($('ad-avatar')) $('ad-avatar').style.viewTransitionName = '';
         if ($('ad-name')) $('ad-name').style.viewTransitionName = '';
-        if (drawer) {
-          drawer.classList.remove('open');
-          void drawer.offsetHeight;
-          requestAnimationFrame(() => drawer.classList.add('open'));
-        }
       };
 
       transition.finished.then(finishSlide, finishSlide);
@@ -3075,7 +3076,7 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
   }
 
   adminCurrentStudent = s.name;
-  openSideDrawer(s.name, $('admin-detail-view'));
+  openSideDrawer(s.name, $('admin-detail-view'), fromTransition);
   $('ad-name').textContent = s.name;
   if ($('ad-avatar')) {
     $('ad-avatar').onerror = () => { $('ad-avatar').onerror = null; $('ad-avatar').src = 'default_avatar.png'; };
@@ -7851,7 +7852,7 @@ let _drawerTargetEl = null;
 let _drawerHomeParent = null;
 let _drawerHomeNext = null;
 
-function openSideDrawer(titleText, targetEl) {
+function openSideDrawer(titleText, targetEl, deferOpenAnimation = false) {
   const backdrop = $('side-drawer-backdrop');
   const drawer = $('side-drawer');
   const body = $('side-drawer-body');
@@ -7870,7 +7871,9 @@ function openSideDrawer(titleText, targetEl) {
   backdrop.hidden = false;
   drawer.hidden = false;
   drawer.setAttribute('aria-hidden', 'false');
-  requestAnimationFrame(() => requestAnimationFrame(() => drawer.classList.add('open')));
+  if (!deferOpenAnimation) {
+    requestAnimationFrame(() => requestAnimationFrame(() => drawer.classList.add('open')));
+}
 }
 
 function closeSideDrawer() {
