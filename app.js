@@ -1,6 +1,6 @@
 const API = 'https://tasmee3-api.minawa2l.workers.dev';
 const MAX_SECONDS = 180;
-const VERSION = 'v5.5';
+const VERSION = 'v5.6';
 
 const $ = id => document.getElementById(id);
 $('ver').textContent = VERSION;
@@ -2887,7 +2887,7 @@ function renderAdminList() {
         ${s.hasPin ? `<span class="a-badge a-ok" title="محمي برقم سري">${SVG_ICONS.lock}</span>` : ''}
       </div>
     `;
-    card.onclick = () => openAdminStudent(s);
+    card.onclick = () => openAdminStudent(s, card);
     wrap.appendChild(card);
   });
   staggerAnim(wrap, '.admin-student-card', 20, 180);
@@ -3024,7 +3024,46 @@ function loadAdminCouponLogs(name) {
     .catch(() => {});
 }
 
-function openAdminStudent(s) {
+function openAdminStudent(s, sourceCard, fromTransition = false) {
+  // Animate the clicked student's avatar and name into the profile.
+  if (!fromTransition && sourceCard && document.startViewTransition) {
+    const sourceAvatar = sourceCard.querySelector('.admin-st-name .avatar-sm');
+    const sourceName = sourceCard.querySelector('.admin-st-name span');
+
+    if (sourceAvatar && sourceName) {
+      sourceAvatar.style.viewTransitionName = 'admin-student-avatar';
+      sourceName.style.viewTransitionName = 'admin-student-name';
+
+      const transition = document.startViewTransition(() => {
+        // Remove the source elements from the NEW snapshot.
+        sourceAvatar.style.viewTransitionName = 'none';
+        sourceName.style.viewTransitionName = 'none';
+
+        // Open the actual profile using the existing code.
+        openAdminStudent(s, sourceCard, true);
+
+        // Give the destination elements matching transition names.
+        if ($('ad-avatar')) {
+          $('ad-avatar').style.viewTransitionName = 'admin-student-avatar';
+        }
+
+        if ($('ad-name')) {
+          $('ad-name').style.viewTransitionName = 'admin-student-name';
+        }
+      });
+
+      transition.finished.finally(() => {
+        sourceAvatar.style.viewTransitionName = '';
+        sourceName.style.viewTransitionName = '';
+
+        if ($('ad-avatar')) $('ad-avatar').style.viewTransitionName = '';
+        if ($('ad-name')) $('ad-name').style.viewTransitionName = '';
+      });
+
+      return;
+    }
+  }
+
   adminCurrentStudent = s.name;
   openSideDrawer(s.name, $('admin-detail-view'));
   $('ad-name').textContent = s.name;
@@ -8315,18 +8354,7 @@ const pullRefresh = initPullRefresh({
     });
   }
 });
-let autoLogin = false;
-try { autoLogin = !!(localStorage.getItem('saved_deacon_name') || localStorage.getItem('saved_admin_pin')); } catch (e) {}
 
-if (autoLogin) {
-  pullRefresh.playWhile(new Promise(done => {
-    let quiet = 0;
-    const check = setInterval(() => {
-      quiet = _activeReqs ? 0 : quiet + 1; // العداد بتاع top-loader
-      if (quiet >= 3) { clearInterval(check); done(); }
-    }, 100);
-  }));
-}
 (function () {
   const BARS = '.ios-bottom-bar';
 
