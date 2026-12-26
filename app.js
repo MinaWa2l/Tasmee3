@@ -5632,7 +5632,21 @@ function playAdminAudio(it, card, btn) {
       const slot = card.querySelector('.audit-slot');
       mountCustomAudioPlayer(slot, 'data:' + a.mime + ';base64,' + a.data, true);
       btn.remove();
-      runAdminComparison(it, card, a.data);
+      const hasScores = it.scores && (it.scores.overall !== null || it.scores.melody !== null);
+      if (hasScores) {
+        const box = card.querySelector('.audit-cmp');
+        if (box) {
+          const cmpBtn = document.createElement('button');
+          cmpBtn.type = 'button';
+          cmpBtn.className = 'switch-user-btn';
+          cmpBtn.style.cssText = 'width:100%; justify-content:center; padding:6px 10px;';
+          cmpBtn.textContent = 'عرض رسم المقارنة مع المرجع';
+          cmpBtn.onclick = () => runAdminComparison(it, card, a.data);
+          box.replaceChildren(cmpBtn);
+        }
+      } else {
+        runAdminComparison(it, card, a.data);
+      }
     })
     .catch(e => { alert(e.message); btn.disabled = false; btn.innerHTML = `${SVG_ICONS.play} تشغيل`; });
 }
