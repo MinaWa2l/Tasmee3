@@ -76,7 +76,20 @@ const SVG_ICONS = {
   flame: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67z"/></svg>',
   edit: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>',
   link: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>',
-  calendar: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg>'
+  calendar: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg>',
+  send: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>',
+  checkCircle: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>',
+  wifiOff: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M23.64 7c-.45-.34-4.93-4-11.64-4-1.5 0-2.89.19-4.15.48L18.18 13.8 23.64 7zm-6.6 8.22L3.27 1.44 2 2.72l2.05 2.06C1.91 5.76.59 6.82.36 7L12 21.5l3.07-3.82 3.2 3.2 1.27-1.27-2.5-2.39z"/></svg>',
+  cloudUpload: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>',
+  hourglass: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M6 2v6h.01L6 8.01 10 12l-4 4 .01.01H6V22h12v-5.99h-.01L18 16l-4-4 4-3.99-.01-.01H18V2H6zm10 14.5V20H8v-3.5l4-4 4 4zm-4-5l-4-4V4h8v3.5l-4 4z"/></svg>',
+  users: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>',
+  music: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>',
+  doc: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>',
+  swords: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M6.92 5H5l9 9 1-.94m4.96 6.06-.84.84a.996.996 0 0 1-1.41 0l-3.12-3.12-2.68 2.66-1.41-1.41 1.42-1.42L3 7.75V3h4.75l8.92 8.92 1.42-1.42 1.41 1.41-2.67 2.67 3.12 3.12c.4.4.4 1.03.01 1.42M19 3h-4.75l-3.09 3.09 1.41 1.41L15.08 5H17v1.92l-2.5 2.5 1.41 1.41L19 7.75V3m-9.91 9.09-3.09 3.09-1.42-1.42-1.41 1.41 2.67 2.67-3.12 3.12a.996.996 0 0 0 0 1.41l.84.84c.39.39 1.02.39 1.41 0l3.12-3.12 2.67 2.67 1.41-1.41-1.42-1.42 3.09-3.09-1.41-1.41z"/></svg>',
+  mic: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/></svg>',
+  trophy: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94A5.01 5.01 0 0 0 11 15.9V19H7v2h10v-2h-4v-3.1a5.01 5.01 0 0 0 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>',
+  crown: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg>',
+  infinity: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M18.6 6.62c-1.44 0-2.8.56-3.77 1.53L12 10.66 10.48 12h.01L7.8 14.39c-.64.64-1.49.99-2.4.99-1.87 0-3.39-1.51-3.39-3.38S3.53 8.62 5.4 8.62c.91 0 1.76.35 2.44 1.03l1.13 1 1.51-1.34L9.22 8.2A5.37 5.37 0 0 0 5.4 6.62C2.42 6.62 0 9.04 0 12s2.42 5.38 5.4 5.38c1.44 0 2.8-.56 3.77-1.53l2.83-2.5.01.01L13.52 12h-.01l2.69-2.39c.64-.64 1.49-.99 2.4-.99 1.87 0 3.39 1.51 3.39 3.38s-1.52 3.38-3.39 3.38c-.9 0-1.76-.35-2.44-1.03l-1.14-1.01-1.51 1.34 1.27 1.12a5.386 5.386 0 0 0 3.82 1.57c2.98 0 5.4-2.41 5.4-5.38s-2.42-5.37-5.4-5.37z"/></svg>'
 };
 const iconPlay = SVG_ICONS.play;
 const iconPause = SVG_ICONS.pause;
@@ -317,9 +330,30 @@ if ($('pw-toggle')) {
 }
 
 function showLink() {
-  const cat = $('category').value, p = $('piece').value, u = linksMap[cat] && linksMap[cat][p];
+  const cat = $('category').value, p = $('piece').value;
+  const u = linksMap[cat] && linksMap[cat][p];
+  const pdf = linksMap._pdf && linksMap._pdf[cat] && linksMap._pdf[cat][p];
+  const bar = $('piece-media-bar');
+
   $('plink').hidden = !u;
   if (u) $('plink').href = u;
+
+  if ($('ppdf')) {
+    $('ppdf').hidden = !pdf;
+    if (pdf) $('ppdf').href = pdf;
+  }
+
+  if (bar) {
+    const hasAny = Boolean(u || pdf);
+    const hasBoth = Boolean(u && pdf);
+    bar.classList.toggle('is-empty', !hasAny);
+    bar.classList.toggle('is-dual', hasBoth);
+    if (hasAny) {
+      bar.classList.remove('media-swap');
+      void bar.offsetWidth;
+      bar.classList.add('media-swap');
+    }
+  }
   showPieceWords();
 }
 
@@ -1709,10 +1743,10 @@ function renderAttendanceData(data) {
     if (data && data.tgEnabled) {
       tgBtn.hidden = false;
       if (data.tgLinked) {
-        tgBtn.textContent = '✅ إشعارات تليجرام مفعّلة (إعادة ربط)';
+        tgBtn.innerHTML = `${SVG_ICONS.checkCircle} إشعارات تليجرام مفعّلة (إعادة ربط)`;
         tgBtn.style.background = 'linear-gradient(135deg, #10b981, #059669)';
       } else {
-        tgBtn.textContent = '✈️ ربط إشعارات تليجرام';
+        tgBtn.innerHTML = `${SVG_ICONS.send} ربط إشعارات تليجرام`;
         tgBtn.style.background = 'linear-gradient(135deg, #0088cc, #229ED9)';
       }
     } else {
@@ -2000,6 +2034,7 @@ fetch(API + '?action=getSeason&t=' + Date.now())
 let adminPinCache = '';
 let adminStudents = [];
 let adminPendingItems = [];
+let adminDuelsItems = [];
 let adminCompletedNames = [];
 let adminSortBy = 'name';
 let adminAuditSortBy = 'time';
@@ -2015,10 +2050,10 @@ function updateAdminTgBtn(enabled, linked) {
   adminTgLinked = Boolean(linked);
   btn.hidden = !enabled;
   if (adminTgLinked) {
-    btn.textContent = '✅ إشعاراتي';
+    btn.innerHTML = `${SVG_ICONS.checkCircle} إشعاراتي`;
     btn.style.color = '#10b981';
   } else {
-    btn.textContent = '✈️ إشعاراتي';
+    btn.innerHTML = `${SVG_ICONS.send} إشعاراتي`;
     btn.style.color = '';
   }
 }
@@ -2510,18 +2545,42 @@ function openAdminStudent(s) {
     adjBox.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;width:100%;';
     adjBox.innerHTML = `
       <button type="button" id="btn-coup-minus" class="switch-user-btn" style="padding:3px 10px;color:#ef4444;">-</button>
-      <input type="number" id="ad-coup-delta" value="5" min="1" style="width:52px;text-align:center;padding:4px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);">
+      <input type="text" id="ad-coup-delta" value="0" inputmode="numeric" dir="ltr" autocomplete="off" style="width:60px;text-align:center;padding:4px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-family:monospace;font-weight:800;">
       <button type="button" id="btn-coup-plus" class="switch-user-btn" style="padding:3px 10px;color:#10b981;">+</button>
       <input type="text" id="ad-coup-reason" placeholder="سبب التعديل (اختياري)..." style="flex:1;min-width:120px;padding:4px 8px;font-size:12px;border-radius:8px;">
     `;
     $('ad-coupons').parentElement.insertAdjacentElement('afterend', adjBox);
+    const inp = $('ad-coup-delta');
+    inp.addEventListener('input', () => {
+      inp.value = inp.value
+        .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+        .replace(/\D/g, '');
+    });
+    inp.addEventListener('focus', () => {
+      if (inp.value === '0') inp.select();
+    });
+    inp.addEventListener('blur', () => {
+      if (!inp.value.trim()) inp.value = '0';
+    });
   }
+  if ($('ad-coup-delta')) $('ad-coup-delta').value = '0';
   if ($('ad-coup-reason')) $('ad-coup-reason').value = '';
-  const applyCouponDelta = (sign) => {
-    const amt = Math.abs(Math.trunc(Number($('ad-coup-delta').value) || 0));
+  const applyCouponDelta = async (sign) => {
+    const raw = String($('ad-coup-delta').value || '')
+      .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+      .replace(/\D/g, '');
+    const amt = Math.abs(Math.trunc(Number(raw) || 0));
     if (!amt) return;
-    const delta = sign * amt;
     const reason = $('ad-coup-reason') ? $('ad-coup-reason').value.trim() : '';
+    if (sign < 0) {
+      const ok = await showConfirmModal(
+        'تأكيد خصم الكوبونات',
+        `هل أنت متأكد من خصم <strong style="color:#ef4444;">${amt} كوبون</strong> من <strong>${s.name}</strong>؟${reason ? `<br>السبب: ${reason}` : ''}`,
+        `خصم (-${amt})`
+      );
+      if (!ok) return;
+    }
+    const delta = sign * amt;
     $('btn-coup-plus').disabled = $('btn-coup-minus').disabled = true;
     fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminAdjustCoupons', pin: adminPinCache, name: s.name, delta, reason }) })
       .then(r => r.json())
@@ -2530,6 +2589,7 @@ function openAdminStudent(s) {
         if (!d.ok) { alert(d.error || 'تعذر التعديل'); return; }
         s.coupons = d.coupons;
         $('ad-coupons').innerHTML = `${SVG_ICONS.ticket} ${s.coupons}`;
+        if ($('ad-coup-delta')) $('ad-coup-delta').value = '0';
         if ($('ad-coup-reason')) $('ad-coup-reason').value = '';
         renderAdminList();
         saveAdminCache();
@@ -2969,12 +3029,12 @@ function updateAdminOfflineBar() {
   if (bar.hidden) return;
 
   if (offline) {
-    $('admin-offline-txt').textContent = pending > 0
-      ? `📡 أوفلاين — ${pending} تعديل حضور بانتظار الإنترنت`
-      : '📡 وضع الأوفلاين — الحضور والشمامسة يعملون محلياً';
+    $('admin-offline-txt').innerHTML = pending > 0
+      ? `${SVG_ICONS.wifiOff} أوفلاين — ${pending} تعديل حضور بانتظار الإنترنت`
+      : `${SVG_ICONS.wifiOff} وضع الأوفلاين — الحضور والشمامسة يعملون محلياً`;
     $('btn-admin-sync-now').hidden = true;
   } else {
-    $('admin-offline-txt').textContent = `☁️ يوجد ${pending} تعديل حضور بانتظار المزامنة`;
+    $('admin-offline-txt').innerHTML = `${SVG_ICONS.cloudUpload} يوجد ${pending} تعديل حضور بانتظار المزامنة`;
     $('btn-admin-sync-now').hidden = false;
   }
 }
@@ -3002,6 +3062,7 @@ async function flushAttQueue() {
       q.shift();
       saveAttQueue(q);
     }
+    if (typeof loadAdminAudit === 'function') loadAdminAudit();
   } catch (e) {
   } finally {
     attQueueSyncing = false;
@@ -3255,12 +3316,146 @@ if ($('btn-print-qrs')) {
 <body>
   <div class="toolbar">
     <span>كروت الحضور — ${esc(cohLabel)} (${esc(currentCohort)}) • ${list.length} شماس</span>
-    <button onclick="window.print()">🖨️ طباعة / حفظ PDF</button>
+    <button onclick="window.print()" style="display:inline-flex;align-items:center;gap:6px;"><svg style="width:16px;height:16px;fill:currentColor;" viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg> طباعة / حفظ PDF</button>
   </div>
   <div class="grid">${cardsHtml}</div>
 </body>
 </html>`);
     w.document.close();
+  };
+}
+
+/* --- Custom Activity Ranking / Trip Filter --- */
+let rankPeriodMode = 'range';
+let rankLastItems = [];
+const RANK_LABELS = {
+  'قداس': 'قداس',
+  'ألحان': 'ألحان',
+  'عشية': 'عشية',
+  'تسبحة': 'تسبحة',
+  sub_marad: 'تسميع مردات',
+  sub_alhan: 'تسميع ألحان',
+  challenge: 'تحدي',
+  games: 'ألعاب',
+  duels: 'مواجهات'
+};
+
+if ($('btn-open-ranking')) {
+  $('btn-open-ranking').onclick = () => {
+    const today = new Date();
+    const prev = new Date(today.getTime() - 30 * 86400000);
+    const fmtIso = dt => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    if (!$('rank-from').value) $('rank-from').value = fmtIso(prev);
+    if (!$('rank-to').value) $('rank-to').value = fmtIso(today);
+    $('rank-error').textContent = '';
+    openSideDrawer('ترتيب الشمامسة حسب النشاط', $('admin-ranking-box'));
+  };
+}
+
+document.querySelectorAll('#rank-period-switch .cat-btn').forEach(btn => {
+  btn.onclick = () => {
+    rankPeriodMode = btn.dataset.rperiod;
+    document.querySelectorAll('#rank-period-switch .cat-btn').forEach(b => b.classList.toggle('active', b === btn));
+    $('rank-dates-row').hidden = (rankPeriodMode === 'all');
+  };
+});
+
+if ($('btn-rank-toggle-all')) {
+  $('btn-rank-toggle-all').onclick = () => {
+    const cbs = [...document.querySelectorAll('.rank-ev-cb')];
+    const allChecked = cbs.every(c => c.checked);
+    cbs.forEach(c => { c.checked = !allChecked; });
+    $('btn-rank-toggle-all').textContent = allChecked ? 'تحديد الكل' : 'إلغاء الكل';
+  };
+}
+
+if ($('btn-rank-run')) {
+  $('btn-rank-run').onclick = () => {
+    const events = [...document.querySelectorAll('.rank-ev-cb:checked')].map(c => c.value);
+    const allTime = rankPeriodMode === 'all';
+    const fromDate = $('rank-from').value;
+    const toDate = $('rank-to').value;
+    $('rank-error').textContent = '';
+
+    if (!events.length) { $('rank-error').textContent = 'اختر نشاط واحد على الأقل'; return; }
+    if (!allTime && (!fromDate || !toDate)) { $('rank-error').textContent = 'اختر تاريخ البداية والنهاية'; return; }
+    if (!allTime && fromDate > toDate) { $('rank-error').textContent = 'تاريخ البداية لازم يكون قبل تاريخ النهاية'; return; }
+
+    const btn = $('btn-rank-run');
+    btn.disabled = true;
+    btn.textContent = 'جارٍ الحساب...';
+    $('rank-results-bar').hidden = true;
+    $('rank-results-list').innerHTML = '<div class="skel-row"></div><div class="skel-row"></div><div class="skel-row"></div>';
+
+    fetch(API, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'adminRankReport',
+        pin: adminPinCache,
+        allTime,
+        fromDate,
+        toDate,
+        events
+      })
+    })
+      .then(r => r.json())
+      .then(d => {
+        btn.disabled = false;
+        btn.textContent = 'عرض الترتيب';
+        if (!d.ok) {
+          $('rank-results-list').replaceChildren();
+          $('rank-error').textContent = d.error || 'تعذر تحميل الترتيب';
+          return;
+        }
+        rankLastItems = d.items || [];
+        const wrap = $('rank-results-list');
+        wrap.replaceChildren();
+
+        const activeCnt = rankLastItems.filter(x => x.total > 0).length;
+        $('rank-results-summary').textContent = `الإجمالي: ${rankLastItems.length} شماس (${activeCnt} لديهم نشاط)`;
+        $('rank-results-bar').hidden = rankLastItems.length === 0;
+
+        rankLastItems.forEach((it, idx) => {
+          const card = document.createElement('div');
+          card.className = 'admin-student-card';
+          card.style.cursor = 'default';
+          const medalColors = ['#f59e0b', '#94a3b8', '#b45309'];
+          const medal = (idx < 3 && it.total > 0)
+            ? `<span style="color:${medalColors[idx]}; margin-left:4px;">${SVG_ICONS.trophy}</span>`
+            : `${idx + 1}. `;
+          const chips = events
+            .filter(ev => (it.breakdown && it.breakdown[ev]) > 0)
+            .map(ev => `<span class="a-badge a-ok">${RANK_LABELS[ev] || ev}: ${it.breakdown[ev]}</span>`)
+            .join('');
+          card.innerHTML = `
+            <div class="admin-st-top" style="margin-bottom:${chips ? '6px' : '0'};">
+              <span class="admin-st-name">${medal}${it.name}</span>
+              <span class="a-badge ${it.total > 0 ? 'a-prog' : 'a-rem'}" style="font-size:13px;">${it.total}</span>
+            </div>
+            ${chips ? `<div class="admin-st-badges">${chips}</div>` : ''}
+          `;
+          wrap.appendChild(card);
+        });
+      })
+      .catch(() => {
+        btn.disabled = false;
+        btn.textContent = 'عرض الترتيب';
+        $('rank-results-list').replaceChildren();
+        $('rank-error').textContent = 'خطأ في الاتصال بالانترنت';
+      });
+  };
+}
+
+if ($('btn-rank-copy')) {
+  $('btn-rank-copy').onclick = async () => {
+    if (!rankLastItems.length) return;
+    const lines = rankLastItems.map((it, i) => `${i + 1}. ${it.name} — ${it.total}`);
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      alert(`تم نسخ ترتيب ${rankLastItems.length} شماس بنجاح`);
+    } catch (e) {
+      alert('تعذر النسخ');
+    }
   };
 }
 
@@ -3666,7 +3861,7 @@ function loadAdminAttDates() {
   } catch (e) {}
 
   if (!navigator.onLine) {
-    if (!hadCache) wrap.textContent = '📡 لا توجد تواريخ محفوظة للأوفلاين بعد';
+    if (!hadCache) wrap.innerHTML = `${SVG_ICONS.wifiOff} لا توجد تواريخ محفوظة للأوفلاين بعد`;
     return;
   }
   if (!hadCache) {
@@ -3764,7 +3959,7 @@ function openAdminAttDay(dayObj) {
   } catch (e) {}
 
   if (!navigator.onLine) {
-    if (!hadCache) wrap.textContent = '📡 افتح هذا التاريخ مرة واحدة بالإنترنت لحفظه للأوفلاين';
+    if (!hadCache) wrap.innerHTML = `${SVG_ICONS.wifiOff} افتح هذا التاريخ مرة واحدة بالإنترنت لحفظه للأوفلاين`;
     return;
   }
   if (!hadCache) {
@@ -3906,6 +4101,13 @@ function renderAdminAttDay() {
               b.classList.toggle('on', !nextVal);
               updateAttDaySummary();
               alert(res.error || 'تعذر الحفظ');
+            } else if (res.delta) {
+              const sObj = adminStudents.find(x => x.name === st.name);
+              if (sObj) {
+                sObj.coupons = Math.max(0, (sObj.coupons || 0) + Number(res.delta));
+                renderAdminList();
+                saveAdminCache();
+              }
             }
           })
           .catch(() => {
@@ -3933,20 +4135,34 @@ const qrCtx = qrCanvas.getContext('2d', { willReadFrequently: true });
 
 try { if ('BarcodeDetector' in window) qrDetector = new BarcodeDetector({ formats: ['qr_code'] }); } catch (e) {}
 
-function qrStorageKey() { return 'qr_list_v2_' + currentCohort; }
+function qrCurrentSession() {
+  return ($('qr-session-select') && $('qr-session-select').value) || 'قداس';
+}
+function qrStorageKey(session = qrCurrentSession()) {
+  return 'qr_list_v2_' + currentCohort + '_' + session;
+}
 function qrQueueKey() { return 'qr_queue_v2_' + currentCohort; }
 
-function loadQrItems() {
-  try { qrItems = JSON.parse(localStorage.getItem(qrStorageKey()) || '[]'); } catch (e) { qrItems = []; }
-  if (!Array.isArray(qrItems)) qrItems = [];
+function readQrListFor(session = qrCurrentSession()) {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(qrStorageKey(session)) || '[]'); } catch (e) { list = []; }
+  if (!Array.isArray(list)) list = [];
   const cutoff = Date.now() - 24 * 3600 * 1000;
-  const before = qrItems.length;
-  qrItems = qrItems.filter(it => !((it.bc === 'ok' || it.bc === 'already') && it.t && it.t < cutoff));
-  if (qrItems.length !== before) saveQrItems();
+  const before = list.length;
+  // Clear only already-registered items older than 24h; keep offline/unsynced items intact
+  list = list.filter(it => !((it.bc === 'ok' || it.bc === 'already') && it.t && it.t < cutoff));
+  if (list.length !== before) {
+    try { localStorage.setItem(qrStorageKey(session), JSON.stringify(list)); } catch (e) {}
+  }
+  return list;
 }
 
-function saveQrItems() {
-  try { localStorage.setItem(qrStorageKey(), JSON.stringify(qrItems)); } catch (e) {}
+function loadQrItems(session = qrCurrentSession()) {
+  qrItems = readQrListFor(session);
+}
+
+function saveQrItems(session = qrCurrentSession(), list = qrItems) {
+  try { localStorage.setItem(qrStorageKey(session), JSON.stringify(list)); } catch (e) {}
 }
 
 function setQrStatus(msg, isErr = false) {
@@ -3978,7 +4194,7 @@ function renderQrList() {
     if (it.b) {
       const b = document.createElement('span');
       b.className = 'qr-sync-badge ' + (it.bc || '');
-      b.textContent = it.b;
+      b.innerHTML = it.b;
       info.appendChild(b);
     }
     const tm = document.createElement('div');
@@ -4002,10 +4218,28 @@ function renderQrList() {
   staggerAnim(list, '.qr-log-item', 20, 150);
 }
 
-function setQrItemStatus(text, badgeText, cls) {
-  loadQrItems();
-  const it = qrItems.find(x => x.text === text);
-  if (it) { it.b = badgeText; it.bc = cls || ''; saveQrItems(); renderQrList(); }
+function setQrItemStatus(text, badgeText, cls, session = qrCurrentSession()) {
+  const list = readQrListFor(session);
+  const it = list.find(x => x.text === text);
+  if (it) {
+    it.b = badgeText;
+    it.bc = cls || '';
+    saveQrItems(session, list);
+    if (session === qrCurrentSession()) renderQrList();
+  }
+}
+
+function applyQrCouponRefresh(res) {
+  if (!res || !res.ok || res.already || !res.name) return;
+  const sObj = adminStudents.find(x => x.name === res.name);
+  if (!sObj) return;
+  if (res.coupons !== null && res.coupons !== undefined) {
+    sObj.coupons = Number(res.coupons) || 0;
+  } else if (res.delta) {
+    sObj.coupons = Math.max(0, (sObj.coupons || 0) + Number(res.delta));
+  }
+  renderAdminList();
+  saveAdminCache();
 }
 
 function playQrBeep(isErr) {
@@ -4032,9 +4266,14 @@ async function flushQrQueue() {
       const item = q[0];
       const res = await fetch(API + '?' + new URLSearchParams(item)).then(r => r.json());
       const val = item.name || item.code;
-      if (res && res.ok && res.already) setQrItemStatus(val, '✔ (مسجل مسبقاً)', 'already');
-      else if (res && res.ok) setQrItemStatus(val, '✔', 'ok');
-      else setQrItemStatus(val, '✖ (' + ((res && res.error) || 'فشل') + ')', 'err');
+      const sess = item.session || qrCurrentSession();
+      if (res && res.ok && res.already) setQrItemStatus(val, `${SVG_ICONS.check} (مسجل مسبقاً)`, 'already', sess);
+      else if (res && res.ok) {
+        setQrItemStatus(val, SVG_ICONS.check, 'ok', sess);
+        applyQrCouponRefresh(res);
+      } else {
+        setQrItemStatus(val, `${SVG_ICONS.close} (${(res && res.error) || 'فشل'})`, 'err', sess);
+      }
       q.shift();
       try { localStorage.setItem(qrQueueKey(), JSON.stringify(q)); } catch (e) {}
     }
@@ -4047,8 +4286,8 @@ async function flushQrQueue() {
 
 
 async function submitQrAttendance(text, manual, isForgot) {
-  const session = $('qr-session-select').value;
-  setQrItemStatus(text, '⌛', 'syncing');
+  const session = qrCurrentSession();
+  setQrItemStatus(text, SVG_ICONS.load, 'syncing', session);
   const params = {
     action: 'qrMark',
     pin: adminPinCache,
@@ -4064,14 +4303,15 @@ async function submitQrAttendance(text, manual, isForgot) {
     if (!navigator.onLine) throw new Error('offline');
     const r = await fetch(API + '?' + new URLSearchParams(params)).then(res => res.json());
     if (r.ok && r.already) {
-      setQrItemStatus(text, '✔ (مسجل مسبقاً)', 'already');
+      setQrItemStatus(text, `${SVG_ICONS.check} (مسجل مسبقاً)`, 'already', session);
       const cam = $('qr-cam');
       cam.classList.remove('flash-err'); void cam.offsetWidth; cam.classList.add('flash-err');
       setTimeout(() => cam.classList.remove('flash-err'), 400);
     } else if (r.ok) {
-      setQrItemStatus(text, '✔', 'ok');
+      setQrItemStatus(text, SVG_ICONS.check, 'ok', session);
+      applyQrCouponRefresh(r);
     } else {
-      setQrItemStatus(text, '✖', 'err');
+      setQrItemStatus(text, SVG_ICONS.close, 'err', session);
       setQrStatus(r.error || 'تعذر التسجيل', true);
     }
   } catch (e) {
@@ -4079,7 +4319,7 @@ async function submitQrAttendance(text, manual, isForgot) {
     try { q = JSON.parse(localStorage.getItem(qrQueueKey()) || '[]'); } catch (_) {}
     q.push(params);
     try { localStorage.setItem(qrQueueKey(), JSON.stringify(q)); } catch (_) {}
-    setQrItemStatus(text, '☁ (غير متصل)', 'syncing');
+    setQrItemStatus(text, `${SVG_ICONS.cloudUpload} (غير متصل)`, 'syncing', session);
     updateAdminOfflineBar();
   }
 }
@@ -4261,6 +4501,11 @@ document.querySelectorAll('#admin-att-mode-switch .cat-btn').forEach(btn => {
 
 $('qr-session-select').onchange = () => {
   $('qr-overlay-session').textContent = $('qr-session-select').value;
+  qrLastAddedText = '';
+  qrLastAddedTime = 0;
+  qrLastErrorText = '';
+  setQrStatus('');
+  renderQrList();
 };
 $('qr-toggle').onclick = () => { qrRunning ? stopQrScanner() : startQrScanner(); };
 $('qr-flip').onclick = () => { qrUseFront = !qrUseFront; if (qrRunning) { stopQrScanner(); startQrScanner(); } };
@@ -4314,7 +4559,7 @@ let editingPieceCol = 0;
 
 function loadAdminPieces() {
   if (!navigator.onLine) {
-    $('admin-pieces-list').innerHTML = '<div style="text-align:center; padding:24px 0; font-weight:800; opacity:0.8;">📡 هذه الصفحة تحتاج إلى اتصال بالإنترنت</div>';
+    $('admin-pieces-list').innerHTML = `<div style="text-align:center; padding:24px 0; font-weight:800; opacity:0.8;">${SVG_ICONS.wifiOff} هذه الصفحة تحتاج إلى اتصال بالإنترنت</div>`;
     return;
   }
   const wrap = $('admin-pieces-list');
@@ -4459,10 +4704,16 @@ function fmtCloseDateShort(ms) {
 function syncCloseAtVisibility() {
   const isAlhan = adminPiecesActiveSheet === 'ألحان';
   const isOpen = $('pf-closed').checked;
+  const alwaysOpen = $('pf-always-open') && $('pf-always-open').checked;
   $('pf-close-at-wrap').hidden = !(isAlhan && isOpen);
-  if (isAlhan && isOpen && !$('pf-close-at').value) {
+  if ($('pf-close-at-date-row')) $('pf-close-at-date-row').hidden = alwaysOpen;
+  if (isAlhan && isOpen && !alwaysOpen && !$('pf-close-at').value) {
     $('pf-close-at').value = toLocalDatetimeValue(Date.now() + 7 * 24 * 3600 * 1000);
   }
+}
+
+if ($('pf-always-open')) {
+  $('pf-always-open').addEventListener('change', syncCloseAtVisibility);
 }
 
 $('pf-closed').addEventListener('change', () => {
@@ -4486,6 +4737,7 @@ function openPieceForm(pieceObj) {
     : `إضافة جديد في (${adminPiecesActiveSheet})`;
   $('pf-title').value = pieceObj ? pieceObj.title : '';
   $('pf-url').value = pieceObj ? (pieceObj.url || '') : '';
+  if ($('pf-pdf-url')) $('pf-pdf-url').value = pieceObj ? (pieceObj.pdfUrl || '') : '';
   $('pf-gametext').value = pieceObj ? (pieceObj.gameText || '') : '';
   $('pf-in-game').checked = pieceObj ? !!pieceObj.inGame : false;
   $('pf-piece-coupons-lbl').textContent = isAlhan ? 'كوبونات اللحن' : 'كوبونات المرد';
@@ -4497,13 +4749,17 @@ function openPieceForm(pieceObj) {
 
   if (isAlhan) {
     if (pieceObj && pieceObj.closeAt) {
+      if ($('pf-always-open')) $('pf-always-open').checked = false;
       $('pf-close-at').value = toLocalDatetimeValue(pieceObj.closeAt);
-    } else if (!pieceObj) {
-      $('pf-close-at').value = toLocalDatetimeValue(Date.now() + 7 * 24 * 3600 * 1000);
-    } else {
+    } else if (pieceObj && !pieceObj.closed && !pieceObj.closeAt) {
+      if ($('pf-always-open')) $('pf-always-open').checked = true;
       $('pf-close-at').value = '';
+    } else {
+      if ($('pf-always-open')) $('pf-always-open').checked = false;
+      $('pf-close-at').value = toLocalDatetimeValue(Date.now() + 7 * 24 * 3600 * 1000);
     }
   } else {
+    if ($('pf-always-open')) $('pf-always-open').checked = false;
     $('pf-close-at').value = '';
   }
 
@@ -4530,12 +4786,14 @@ $('btn-pf-cancel').onclick = () => { closeSideDrawer(); };
 $('btn-pf-save').onclick = async () => {
   const title = $('pf-title').value.trim();
   const url = $('pf-url').value.trim();
+  const pdfUrl = $('pf-pdf-url') ? $('pf-pdf-url').value.trim() : '';
   const gameText = $('pf-gametext').value.trim();
   const inGame = $('pf-in-game').checked;
   const pieceCoupons = Number($('pf-piece-coupons').value) || 0;
   const challengeCoupons = Number($('pf-coupons').value) || 0;
   const closed = !$('pf-closed').checked;
-  const closeAtRaw = (adminPiecesActiveSheet === 'ألحان' && !closed) ? $('pf-close-at').value : '';
+  const alwaysOpen = adminPiecesActiveSheet === 'ألحان' && !closed && $('pf-always-open') && $('pf-always-open').checked;
+  const closeAtRaw = (adminPiecesActiveSheet === 'ألحان' && !closed && !alwaysOpen) ? $('pf-close-at').value : '';
   const closeAt = closeAtRaw ? new Date(closeAtRaw).getTime() : 0;
   const refFile = $('pf-ref-file').files && $('pf-ref-file').files[0];
 
@@ -4556,7 +4814,7 @@ $('btn-pf-save').onclick = async () => {
 
     const d = await postJson({
       action: 'adminSavePiece', pin: adminPinCache, sheet: adminPiecesActiveSheet,
-      col: editingPieceCol, title, url, gameText, inGame, pieceCoupons, challengeCoupons, closed, closeAt
+      col: editingPieceCol, title, url, pdfUrl, gameText, inGame, pieceCoupons, challengeCoupons, closed, closeAt, alwaysOpen
     });
     if (!d.ok) throw new Error(d.error || 'تعذر الحفظ');
     if (d.col) editingPieceCol = d.col;
@@ -4692,7 +4950,7 @@ function renderAdminPieces() {
     const sent = Number(p.sentCount ?? p.doneCount ?? 0);
     const pend = Number(p.pendingCount || 0);
     const tot = typeof adminPiecesTotalStudents !== 'undefined' ? adminPiecesTotalStudents : 0;
-    const sentTxt = tot > 0 ? `👥 ${sent}/${tot}` : `👥 ${sent}`;
+    const sentTxt = tot > 0 ? `${SVG_ICONS.users} ${sent}/${tot}` : `${SVG_ICONS.users} ${sent}`;
     const pendTxt = pend > 0 ? ` (+${pend})` : '';
     meta.innerHTML += `<span class="a-badge ${sent > 0 ? 'a-prog' : 'a-rem'}" style="${bStyle}">${sentTxt}${pendTxt}</span>`;
     meta.innerHTML += `<span class="a-badge a-gold" style="${bStyle}">${SVG_ICONS.ticket} ${p.pieceCoupons || 0}</span>`;
@@ -4700,19 +4958,26 @@ function renderAdminPieces() {
       meta.innerHTML += `<span class="a-badge a-purple" style="${bStyle}">${SVG_ICONS.dice} ${p.challengeCoupons || 0}</span>`;
     }
     if (p.hasRef) {
-      meta.innerHTML += `<span class="a-badge a-prog" style="${bStyle}">🎼 مرجع</span>`;
+      meta.innerHTML += `<span class="a-badge a-prog" style="${bStyle}">${SVG_ICONS.music} مرجع</span>`;
     }
     if (p.url) {
-      meta.innerHTML += `<a class="a-badge a-ok" href="${p.url}" target="_blank" rel="noopener" title="رابط" style="text-decoration:none;${bStyle}">${SVG_ICONS.link}</a>`;
+      meta.innerHTML += `<a class="a-badge a-ok" href="${p.url}" target="_blank" rel="noopener" title="رابط الاستماع" style="text-decoration:none;${bStyle}">${SVG_ICONS.link}</a>`;
+    }
+    if (p.pdfUrl) {
+      meta.innerHTML += `<a class="a-badge a-rem" href="${p.pdfUrl}" target="_blank" rel="noopener" title="ملف PDF" style="text-decoration:none;${bStyle}">${SVG_ICONS.doc} PDF</a>`;
     }
     if (p.gameText) {
-      meta.innerHTML += `<span class="a-badge a-ok" title="كلمات" style="${bStyle}">📝</span>`;
+      meta.innerHTML += `<span class="a-badge a-ok" title="كلمات" style="${bStyle}">${SVG_ICONS.doc}</span>`;
     }
     if (p.inGame) {
       meta.innerHTML += `<span class="a-badge a-purple" title="في اللعبة" style="${bStyle}">${SVG_ICONS.puzzle}</span>`;
     }
-    if (isAlhan && !p.closed && p.closeAt) {
-      meta.innerHTML += `<span class="a-badge a-rem" style="${bStyle}">⏳ ${fmtCloseDateShort(p.closeAt)}</span>`;
+    if (isAlhan && !p.closed) {
+      if (p.closeAt) {
+        meta.innerHTML += `<span class="a-badge a-rem" style="${bStyle}">${SVG_ICONS.hourglass} ${fmtCloseDateShort(p.closeAt)}</span>`;
+      } else {
+        meta.innerHTML += `<span class="a-badge a-prog" style="${bStyle}">${SVG_ICONS.infinity} مفتوح دائماً</span>`;
+      }
     }
 
     card.append(top, meta);
@@ -4837,27 +5102,106 @@ function renderAdminDone(names) {
   $('admin-done-card').hidden = names.length === 0;
 }
 
+function buildDuelJudgeCard(m) {
+  const card = document.createElement('div');
+  card.className = 'audit-card duel-judge-card';
+  card.innerHTML = `
+    <div class="duel-j-title">${SVG_ICONS.swords} ${m.p1} <span class="duel-vs-badge">VS</span> ${m.p2}</div>
+    <div class="audit-meta">${m.category} — ${m.piece} — ${m.time}</div>
+    <div class="duel-admin-box">
+      <div class="duel-admin-p">
+        <div class="duel-p-head">
+          <strong class="duel-p-name">${m.p1}</strong>
+          <div class="d-sc1 audit-score" style="margin:0;"></div>
+        </div>
+        <div class="d-slot1" style="margin-top:8px;">
+          <button type="button" class="btn-play-aud duel-play-btn">${SVG_ICONS.play} تشغيل صوت ${m.p1}</button>
+        </div>
+      </div>
+      <div class="duel-admin-p duel-p-sep">
+        <div class="duel-p-head">
+          <strong class="duel-p-name">${m.p2}</strong>
+          <div class="d-sc2 audit-score" style="margin:0;"></div>
+        </div>
+        <div class="d-slot2" style="margin-top:8px;">
+          <button type="button" class="btn-play-aud duel-play-btn">${SVG_ICONS.play} تشغيل صوت ${m.p2}</button>
+        </div>
+      </div>
+    </div>
+    <div class="duel-judge-grid">
+      <button type="button" class="btn-ok-aud duel-j-btn" data-out="P1">${SVG_ICONS.check} <span>فوز ${m.p1} <b dir="ltr">(+5)</b></span></button>
+      <button type="button" class="btn-ok-aud duel-j-btn" data-out="P2">${SVG_ICONS.check} <span>فوز ${m.p2} <b dir="ltr">(+5)</b></span></button>
+      <button type="button" class="duel-draw-btn duel-j-btn" data-out="DRAW">تعادل</button>
+      <button type="button" class="btn-no-aud duel-j-btn" data-out="CANCEL">${SVG_ICONS.close} <span>إلغاء</span></button>
+    </div>
+  `;
+  renderScoreBadges(card.querySelector('.d-sc1'), m.p1Scores);
+  renderScoreBadges(card.querySelector('.d-sc2'), m.p2Scores);
+
+  const bindPlay = (slotSel, playerKey, playerName) => {
+    const slot = card.querySelector(slotSel);
+    const btn = slot.querySelector('button');
+    btn.onclick = () => {
+      btn.disabled = true;
+      btn.innerHTML = `${SVG_ICONS.load} جارٍ...`;
+      fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminDuelAudio', pin: adminPinCache, duelId: m.duelId, player: playerKey }) })
+        .then(r => r.json())
+        .then(a => {
+          if (!a.ok) throw new Error(a.error || 'خطأ');
+          mountCustomAudioPlayer(slot, 'data:' + a.mime + ';base64,' + a.data, true);
+        })
+        .catch(e => { alert(e.message); btn.disabled = false; btn.innerHTML = `${SVG_ICONS.play} تشغيل صوت ${playerName}`; });
+    };
+  };
+  bindPlay('.d-slot1', 'P1', m.p1);
+  bindPlay('.d-slot2', 'P2', m.p2);
+
+  card.querySelectorAll('button[data-out]').forEach(b => {
+    b.onclick = () => {
+      card.querySelectorAll('button[data-out]').forEach(x => x.disabled = true);
+      fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminDuelJudge', pin: adminPinCache, duelId: m.duelId, outcome: b.dataset.out }) })
+        .then(r => r.json())
+        .then(res => {
+          if (!res.ok) { alert(res.error || 'تعذر الحفظ'); card.querySelectorAll('button[data-out]').forEach(x => x.disabled = false); return; }
+          adminDuelsItems = adminDuelsItems.filter(x => x.duelId !== m.duelId);
+          renderAdminAudit();
+        })
+        .catch(() => { alert('خطأ في الاتصال'); card.querySelectorAll('button[data-out]').forEach(x => x.disabled = false); });
+    };
+  });
+
+  return card;
+}
+
 function renderAdminAudit() {
+  if ($('admin-duels-section')) $('admin-duels-section').hidden = true;
   const list = $('admin-audit-list');
   list.replaceChildren();
 
-  const items = [...adminPendingItems];
-  const isChal = it => it.category === 'تحدي المردات' ? 1 : 0;
+  const items = [
+    ...adminPendingItems.map(x => ({ ...x, _kind: 'sub', _ts: Number(x.ts) || Number(x.row) || 0, _who: x.name || '' })),
+    ...adminDuelsItems.map(x => ({ ...x, _kind: 'duel', _ts: Number(x.ts) || 0, _who: x.p1 || '' }))
+  ];
+  const isExtra = it => (it._kind === 'duel' || String(it.category || '').includes('تحدي')) ? 1 : 0;
 
   if (adminAuditSortBy === 'time') {
-    items.sort((a, b) => a.row - b.row);
+    items.sort((a, b) => (a._ts - b._ts) || ((a.row || 0) - (b.row || 0)));
   } else if (adminAuditSortBy === 'priority') {
-    items.sort((a, b) => isChal(a) - isChal(b) || a.row - b.row);
+    items.sort((a, b) => (isExtra(a) - isExtra(b)) || (a._ts - b._ts) || ((a.row || 0) - (b.row || 0)));
   } else if (adminAuditSortBy === 'piece') {
-    items.sort((a, b) => a.piece.localeCompare(b.piece, 'ar') || a.row - b.row);
+    items.sort((a, b) => String(a.piece || '').localeCompare(String(b.piece || ''), 'ar') || (a._ts - b._ts));
   } else if (adminAuditSortBy === 'student') {
-    items.sort((a, b) => a.name.localeCompare(b.name, 'ar') || a.row - b.row);
+    items.sort((a, b) => String(a._who || '').localeCompare(String(b._who || ''), 'ar') || (a._ts - b._ts));
   }
 
   updatePendingBadge(items.length);
   $('admin-audit-empty').hidden = items.length > 0;
 
   items.forEach(it => {
+    if (it._kind === 'duel') {
+      list.appendChild(buildDuelJudgeCard(it));
+      return;
+    }
     const c = document.createElement('div');
     c.className = 'audit-card';
     c.innerHTML = `
@@ -5451,7 +5795,7 @@ function renderAdminCurriculum() {
           del.type = 'button';
           del.textContent = '×';
           del.setAttribute('aria-label', 'حذف');
-          del.style.cssText = 'background:none; border:none; color:#ef4444; font-size:17px; font-weight:900; line-height:1; padding:0 6px; cursor:pointer; margin-right:auto;';
+          del.style.cssText = 'width:auto; min-width:0; flex-shrink:0; margin:0; background:none; border:none; color:#ef4444; font-size:17px; font-weight:900; line-height:1; padding:0 4px; cursor:pointer;';
           del.onclick = async e => {
             e.stopPropagation();
             const ok = await showConfirmModal('حذف من المنهج', `حذف <strong>${item}</strong> من ${grade} (${term})؟`, 'حذف');
@@ -5500,7 +5844,7 @@ function renderAdminCurriculum() {
           const el = document.createElement('div');
           el.className = 'curr-item';
           if (isCustom) {
-            el.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:6px;';
+            el.style.cssText = 'display:inline-flex; align-items:center; gap:6px;';
             const span = document.createElement('span');
             span.textContent = item;
             el.append(span, mkDelBtn());
@@ -5834,9 +6178,9 @@ function syncDuelInboxNotifs(name, incoming) {
     if (!prevIds.has(inv.id)) {
       const mTxt = inv.mode === 'sort' ? 'سباق ترتيب الكلمات' : 'تحدي تسميع (1 ضد 1)';
       if (document.visibilityState === 'visible') {
-        showStatusToast('⚔️ دعوة تحدي جديدة', `${inv.from} يتحداك في ${mTxt}`, true);
+        showStatusToast('دعوة تحدي جديدة', `${inv.from} يتحداك في ${mTxt}`, true);
       } else {
-        showSystemNotification('⚔️ دعوة تحدي جديدة', `${inv.from} يتحداك في ${mTxt}`, 'duel-inv-' + inv.id);
+        showSystemNotification('دعوة تحدي جديدة', `${inv.from} يتحداك في ${mTxt}`, 'duel-inv-' + inv.id);
       }
     }
   });
@@ -5867,7 +6211,7 @@ function renderStatusUpdates(name) {
       ? 'سباق ترتيب الكلمات'
       : (inv.piece ? `تسميع (${inv.piece})` : 'مواجهة تسميع (1 ضد 1)');
     row.innerHTML = `
-      <div class="su-title">⚔️ ${inv.from} يتحداك في ${mTxt}</div>
+      <div class="su-title">${SVG_ICONS.swords} ${inv.from} يتحداك في ${mTxt}</div>
       <div class="su-inv-actions">
         <button type="button" class="action-btn btn-n-acc">${inv.isAudioDuel ? 'دخول وتسجيل' : 'قبول التحدي'}</button>
         <button type="button" class="alt btn-n-rej">رفض</button>
@@ -6377,7 +6721,7 @@ function duelPresenceTick(name, extra = {}, triggerBtn = null) {
         d.activeDuels.forEach(m => {
           const row = document.createElement('div');
           row.className = 'duel-peer-row';
-          row.innerHTML = `<span>${m.mode === 'sort' ? '🧩' : '🎤'} ضد ${m.opponent} — ${m.piece}</span>`;
+          row.innerHTML = `<span>${m.mode === 'sort' ? SVG_ICONS.puzzle : SVG_ICONS.mic} ضد ${m.opponent} — ${m.piece}</span>`;
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'switch-user-btn';
@@ -6400,7 +6744,7 @@ function duelPresenceTick(name, extra = {}, triggerBtn = null) {
           ? 'سباق ترتيب الكلمات'
           : (d.incoming.piece ? `تسميع (${d.incoming.piece})` : 'تحدي تسميع');
         $('duel-incoming-card').hidden = false;
-        $('duel-incoming-msg').textContent = `⚔️ ${d.incoming.from} يتحداك في ${mTxt}!`;
+        $('duel-incoming-msg').innerHTML = `${SVG_ICONS.swords} ${d.incoming.from} يتحداك في ${mTxt}!`;
         $('btn-duel-accept').textContent = d.incoming.isAudioDuel ? 'دخول وتسجيل' : 'قبول التحدي';
         $('btn-duel-accept').onclick = () => {
           if (d.incoming.isAudioDuel) {
@@ -6435,7 +6779,7 @@ function duelPresenceTick(name, extra = {}, triggerBtn = null) {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'switch-user-btn';
-          btn.textContent = duelLobbyMode === 'sort' ? '🧩 سباق كلمات' : '⚔️ تحدي تسميع';
+          btn.innerHTML = duelLobbyMode === 'sort' ? `${SVG_ICONS.puzzle} سباق كلمات` : `${SVG_ICONS.swords} تحدي تسميع`;
           btn.onclick = () => duelPresenceTick(name, { inviteTo: peer, mode: duelLobbyMode }, btn);
           row.append(nm, btn);
           list.appendChild(row);
@@ -6532,7 +6876,7 @@ if ($('duel-sort-check')) {
         $('duel-sort-check').hidden = true;
         if (d.won) {
           $('duel-sort-area').classList.add('correct-anim');
-          $('duel-sort-msg').textContent = '🏆 مبروك! خلّصت الأول وكسبت 5 كوبونات!';
+          $('duel-sort-msg').innerHTML = `${SVG_ICONS.trophy} مبروك! خلّصت الأول وكسبت 5 كوبونات!`;
           $('duel-sort-msg').style.color = '#10b981';
           playWinSound();
           launchConfetti();
@@ -6582,8 +6926,8 @@ function pollDuelArena(name) {
           $('duel-sort-check').hidden = true;
           $('duel-sort-msg').textContent = '';
           $('duel-done-box').hidden = false;
-          $('duel-done-box').textContent = d.winner === name
-            ? '🏆 مبروك! فزت بالسباق وحصلت على 5 كوبونات!'
+          $('duel-done-box').innerHTML = d.winner === name
+            ? `${SVG_ICONS.trophy} مبروك! فزت بالسباق وحصلت على 5 كوبونات!`
             : `انتهى السباق — فاز ${d.winner} هذه المرة!`;
         } else {
           $('duel-done-box').hidden = true;
@@ -6782,85 +7126,13 @@ $('duel-send').onclick = () => {
 };
 /* --- Admin Duels Judging --- */
 function loadAdminDuels() {
-  if (!adminPinCache || !$('admin-duels-section')) return;
+  if (!adminPinCache) return;
   fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminDuels', pin: adminPinCache }) })
     .then(r => r.json())
     .then(d => {
       if (!d.ok) return;
-      const items = d.items || [];
-      $('admin-duels-section').hidden = items.length === 0;
-      const box = $('admin-duels-list');
-      box.replaceChildren();
-
-      items.forEach(m => {
-        const card = document.createElement('div');
-        card.className = 'audit-card duel-judge-card';
-        card.innerHTML = `
-          <div class="duel-j-title">${m.p1} <span class="duel-vs-badge">VS</span> ${m.p2}</div>
-          <div class="audit-meta">${m.category} — ${m.piece} — ${m.time}</div>
-          <div class="duel-admin-box">
-            <div class="duel-admin-p">
-              <div class="duel-p-head">
-                <strong class="duel-p-name">${m.p1}</strong>
-                <div class="d-sc1 audit-score" style="margin:0;"></div>
-              </div>
-              <div class="d-slot1" style="margin-top:8px;">
-                <button type="button" class="btn-play-aud duel-play-btn">${SVG_ICONS.play} تشغيل صوت ${m.p1}</button>
-              </div>
-            </div>
-            <div class="duel-admin-p duel-p-sep">
-              <div class="duel-p-head">
-                <strong class="duel-p-name">${m.p2}</strong>
-                <div class="d-sc2 audit-score" style="margin:0;"></div>
-              </div>
-              <div class="d-slot2" style="margin-top:8px;">
-                <button type="button" class="btn-play-aud duel-play-btn">${SVG_ICONS.play} تشغيل صوت ${m.p2}</button>
-              </div>
-            </div>
-          </div>
-          <div class="duel-judge-grid">
-            <button type="button" class="btn-ok-aud duel-j-btn" data-out="P1">${SVG_ICONS.check} <span>فوز ${m.p1} <b dir="ltr">(+5)</b></span></button>
-            <button type="button" class="btn-ok-aud duel-j-btn" data-out="P2">${SVG_ICONS.check} <span>فوز ${m.p2} <b dir="ltr">(+5)</b></span></button>
-            <button type="button" class="duel-draw-btn duel-j-btn" data-out="DRAW">تعادل</button>
-            <button type="button" class="btn-no-aud duel-j-btn" data-out="CANCEL">${SVG_ICONS.close} <span>إلغاء</span></button>
-          </div>
-        `;
-        renderScoreBadges(card.querySelector('.d-sc1'), m.p1Scores);
-        renderScoreBadges(card.querySelector('.d-sc2'), m.p2Scores);
-
-        const bindPlay = (slotSel, playerKey, playerName) => {
-          const slot = card.querySelector(slotSel);
-          const btn = slot.querySelector('button');
-          btn.onclick = () => {
-            btn.disabled = true;
-            btn.innerHTML = `${SVG_ICONS.load} جارٍ...`;
-            fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminDuelAudio', pin: adminPinCache, duelId: m.duelId, player: playerKey }) })
-              .then(r => r.json())
-              .then(a => {
-                if (!a.ok) throw new Error(a.error || 'خطأ');
-                mountCustomAudioPlayer(slot, 'data:' + a.mime + ';base64,' + a.data, true);
-              })
-              .catch(e => { alert(e.message); btn.disabled = false; btn.innerHTML = `${SVG_ICONS.play} تشغيل صوت ${playerName}`; });
-          };
-        };
-        bindPlay('.d-slot1', 'P1', m.p1);
-        bindPlay('.d-slot2', 'P2', m.p2);
-
-        card.querySelectorAll('button[data-out]').forEach(b => {
-          b.onclick = () => {
-            card.querySelectorAll('button[data-out]').forEach(x => x.disabled = true);
-            fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminDuelJudge', pin: adminPinCache, duelId: m.duelId, outcome: b.dataset.out }) })
-              .then(r => r.json())
-              .then(res => {
-                if (!res.ok) { alert(res.error || 'تعذر الحفظ'); card.querySelectorAll('button[data-out]').forEach(x => x.disabled = false); return; }
-                loadAdminDuels();
-              })
-              .catch(() => { alert('خطأ في الاتصال'); card.querySelectorAll('button[data-out]').forEach(x => x.disabled = false); });
-          };
-        });
-
-        box.appendChild(card);
-      });
+      adminDuelsItems = d.items || [];
+      renderAdminAudit();
     })
     .catch(() => {});
 }
@@ -6977,7 +7249,7 @@ function loadSuperManager() {
         head.innerHTML = `
           <div class="year-title-row">
             <div style="display:flex; align-items:center; gap:6px; min-width:0;">
-              <h3 class="year-title" style="font-size:15px;">${g.isAll ? '👑 ' : ''}${g.label}</h3>
+              <h3 class="year-title" style="font-size:15px;">${g.isAll ? SVG_ICONS.crown + ' ' : ''}${g.label}</h3>
               ${g.isAll ? '' : `<span style="font-size:11px; opacity:0.6; font-weight:700;" dir="ltr">(${g.key})</span>`}
             </div>
             <span class="year-fraction">${gAdmins.length} خادم</span>
