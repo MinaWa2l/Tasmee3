@@ -3038,6 +3038,19 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
       const drawer = $('side-drawer');
       const backdrop = $('side-drawer-backdrop');
 
+      // Let the drawer begin moving first; then the shared photo/name follow it.
+      if (!document.getElementById('admin-student-vt-timing')) {
+        const timingStyle = document.createElement('style');
+        timingStyle.id = 'admin-student-vt-timing';
+        timingStyle.textContent = `
+          ::view-transition-group(admin-student-avatar),
+          ::view-transition-group(admin-student-name) {
+            animation-delay: 80ms;
+          }
+        `;
+        document.head.appendChild(timingStyle);
+      }
+
       const transition = document.startViewTransition(() => {
         sourceAvatar.style.viewTransitionName = 'none';
         sourceName.style.viewTransitionName = 'none';
