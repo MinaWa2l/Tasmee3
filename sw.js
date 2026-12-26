@@ -1,4 +1,4 @@
-const CACHE_NAME = 'tasmee3-v76'; // Bump on every deployment
+const CACHE_NAME = 'tasmee3-v77'; // Bump on every deployment
 const JSQR_URL = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js';
 
 const ASSETS = [
@@ -11,6 +11,7 @@ const ASSETS = [
   './melody.js',
   './pull-refresh.js',
   './xmas-la7n.js',
+  './default_avatar.png',
   './deacon.webp',
   './deacon-depth.png',
   './logo_hifz_192.png',
@@ -91,4 +92,3 @@ self.addEventListener('notificationclick', event => {
     })
   );
 });
-

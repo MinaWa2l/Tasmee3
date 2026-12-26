@@ -107,6 +107,7 @@
     </div>
 
     <div id="login-step-pin" hidden>
+      <img id="pin-avatar" class="avatar-lg" src="default_avatar.png" alt="">
       <h2 id="pin-title" class="login-title">---</h2>
       <p id="pin-sub" class="login-sub"></p>
       <input id="pin-input" class="pin-input" type="password" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="••••">
@@ -363,7 +364,13 @@
           </div>
         </div>
         <div class="admin-st-top" style="margin-bottom:10px;">
-          <div id="ad-name" style="font-size:19px; font-weight:900; color:var(--accent);"></div>
+          <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+            <img id="ad-avatar" class="avatar-md" src="default_avatar.png" alt="">
+            <div style="min-width:0;">
+              <div id="ad-name" style="font-size:19px; font-weight:900; color:var(--accent);"></div>
+              <button type="button" id="btn-admin-del-avatar" class="switch-user-btn" style="margin-top:4px; padding:2px 8px; font-size:11px; color:#ef4444;" hidden>حذف الصورة</button>
+            </div>
+          </div>
           <span id="ad-coupons" class="a-badge a-gold" style="font-size:14px;"></span>
         </div>
         <div id="ad-prog-text" style="font-size:13px; font-weight:800; margin-bottom:6px;"></div>
@@ -1156,12 +1163,24 @@
         بيانات الشماس والحضور
       </div>
       <div class="profile-row">
-        <div class="profile-user-info">
-          <div id="profile-name-display" class="profile-name-display">---</div>
-          <button type="button" id="btn-switch-user" class="switch-user-btn">
-            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg>
-            تبديل الشماس
-          </button>
+        <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
+          <div class="profile-avatar-wrap" id="btn-change-avatar" role="button" tabindex="0" title="تغيير الصورة الشخصية">
+            <img id="profile-avatar-img" class="avatar-profile" src="default_avatar.png" alt="">
+            <span class="avatar-edit-badge" aria-hidden="true">
+              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 12c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm7-7h-2.59l-1.7-1.71A.996.996 0 0 0 14 3h-4c-.26 0-.52.11-.71.29L7.59 5H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-7 13c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5z"/></svg>
+            </span>
+            <input type="file" id="avatar-file-input" accept="image/*" hidden>
+          </div>
+          <div class="profile-user-info">
+            <div id="profile-name-display" class="profile-name-display">---</div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" id="btn-switch-user" class="switch-user-btn">
+                <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg>
+                تبديل الشماس
+              </button>
+              <button type="button" id="btn-del-my-avatar" class="switch-user-btn" style="color:#ef4444;" hidden>حذف الصورة</button>
+            </div>
+          </div>
         </div>
         <div class="coupons-box" id="coupons-box">
           <span class="c-label">
@@ -1372,9 +1391,15 @@
 
         <div id="duel-arena-view" hidden>
           <div class="duel-vs-header">
-            <span id="duel-p1-lbl">---</span>
+            <div class="duel-player-chip">
+              <img id="duel-p1-av" class="avatar-sm" src="default_avatar.png" alt="">
+              <span id="duel-p1-lbl">---</span>
+            </div>
             <span class="duel-vs-badge">VS</span>
-            <span id="duel-p2-lbl">---</span>
+            <div class="duel-player-chip">
+              <img id="duel-p2-av" class="avatar-sm" src="default_avatar.png" alt="">
+              <span id="duel-p2-lbl">---</span>
+            </div>
           </div>
 
           <div class="duel-piece-box">

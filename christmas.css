@@ -187,7 +187,10 @@
 }
 
 /* Visible Nativity Silhouette (Login Card + Main Recite Card) */
-:root[data-season="christmas"] .login-card,
+:root[data-season="christmas"] .login-card {
+  position: relative;
+  overflow: visible;
+}
 :root[data-season="christmas"] #recite-tab > .section-card:first-of-type {
   position: relative;
   overflow: hidden;
@@ -214,9 +217,13 @@
   opacity: 0.18;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 110' fill='%23fbbf24'%3E%3Cpath d='M120 4l3.5 11 11 3.5-11 3.5-3.5 11-3.5-11-11-3.5 11-3.5z'/%3E%3Cpath d='M32 106c7-28 24-46 48-54 12-4 24-4 40-4s28 0 40 4c24 8 41 26 48 54H32z' opacity='.28'/%3E%3Ccircle cx='90' cy='66' r='8'/%3E%3Cpath d='M78 106c0-18 6-30 14-30s14 12 14 30H78z'/%3E%3Ccircle cx='150' cy='62' r='8.5'/%3E%3Cpath d='M137 106c0-20 6-34 15-34s15 14 15 34h-30z'/%3E%3Cpath d='M108 90h24l-4 16h-16z'/%3E%3Ccircle cx='120' cy='85' r='5'/%3E%3C/svg%3E");
 }
+:root[data-season="christmas"] .login-card > *,
 :root[data-season="christmas"] #recite-tab > .section-card:first-of-type > * {
   position: relative;
   z-index: 1;
+}
+:root[data-season="christmas"] .login-card::after {
+  bottom: 0;
 }
 
 /* Bottom Navigation */

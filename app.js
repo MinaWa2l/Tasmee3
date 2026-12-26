@@ -121,6 +121,50 @@ let closedMap = {};
 let expiryMap = {};
 let pieceCouponsMap = {};
 let allPiecesMap = { 'مردات': [], 'ألحان': [] };
+let avatarsMap = {};
+
+function getAvatarUrl(name) {
+  const key = name && avatarsMap[name];
+  return key ? `${API}?action=avatar&key=${encodeURIComponent(key)}` : 'default_avatar.png';
+}
+
+function avatarImgHtml(name, cls = 'avatar-sm') {
+  return `<img class="${cls}" src="${getAvatarUrl(name)}" alt="" loading="lazy" onerror="this.onerror=null;this.src='default_avatar.png'">`;
+}
+
+function compressAvatarFile(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const size = 256;
+      const cv = document.createElement('canvas');
+      cv.width = size;
+      cv.height = size;
+      const ctx = cv.getContext('2d');
+      const minSide = Math.min(img.width, img.height);
+      const sx = (img.width - minSide) / 2;
+      const sy = (img.height - minSide) / 2;
+      ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+      resolve(cv.toDataURL('image/jpeg', 0.82).split(',')[1]);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('تعذر قراءة الصورة'));
+    };
+    img.src = url;
+  });
+}
+
+function syncProfileAvatar(name) {
+  const img = $('profile-avatar-img');
+  if (img) {
+    img.onerror = () => { img.onerror = null; img.src = 'default_avatar.png'; };
+    img.src = getAvatarUrl(name);
+  }
+  if ($('btn-del-my-avatar')) $('btn-del-my-avatar').hidden = !(name && avatarsMap[name]);
+}
 let pendingDuelInvites = [];
 let expiryTicker = null;
 let isChallengeRec = false;
@@ -528,6 +572,8 @@ const cleanPin = v => String(v || '')
 function applyLists(d) {
   userPiecesMap = d.userPieces; allNames = d.names; progressMap = d.progress || {}; closedMap = d.closedPieces || {}; expiryMap = d.expiryMap || {}; pieceCouponsMap = d.couponsMap || {}; textsMap = d.textsMap || {};
   allPiecesMap = d.allPieces || { 'مردات': [], 'ألحان': [] };
+  if (d.avatarsMap) avatarsMap = d.avatarsMap;
+  if ($('name').value && $('login-screen').hidden) syncProfileAvatar($('name').value);
   if ($('library-tab') && !$('library-tab').hidden) renderStudentLibrary();
   window._lastAllPiecesByCat = { 'مردات': [], 'ألحان': [] };
   if (d.userPieces && d.names) {
@@ -612,8 +658,19 @@ function matches() {
 }
 function showNames() {
   if (!allNames.length) return;
-  const found = matches(), items = found.length ? found.map(n => Object.assign(document.createElement('li'), { textContent: n })) : [Object.assign(document.createElement('li'), { className: 'none', textContent: 'لا يوجد اسم مطابق' })];
-  $('names').replaceChildren(...items); $('names').hidden = false;
+  const found = matches();
+  const items = found.length
+    ? found.map(n => {
+        const li = document.createElement('li');
+        li.dataset.name = n;
+        li.className = 'name-opt-row';
+        li.innerHTML = `${avatarImgHtml(n, 'avatar-xs')}<span></span>`;
+        li.querySelector('span').textContent = n;
+        return li;
+      })
+    : [Object.assign(document.createElement('li'), { className: 'none', textContent: 'لا يوجد اسم مطابق' })];
+  $('names').replaceChildren(...items);
+  $('names').hidden = false;
 }
 
 function startPinFlow(n) {
@@ -637,6 +694,12 @@ function startPinFlow(n) {
       pinMode = d.hasPin ? 'verify' : 'setup';
       $('login-step-name').hidden = true;
       $('login-step-pin').hidden = false;
+      const loginIc = document.querySelector('.login-icon');
+      if (loginIc) loginIc.hidden = true;
+      if ($('pin-avatar')) {
+        $('pin-avatar').onerror = () => { $('pin-avatar').onerror = null; $('pin-avatar').src = 'default_avatar.png'; };
+        $('pin-avatar').src = getAvatarUrl(n);
+      }
       $('pin-input').value = '';
       $('pin-confirm').value = '';
       $('pin-error').textContent = '';
@@ -668,6 +731,8 @@ $('pin-back-btn').onclick = () => {
   pendingLoginName = '';
   $('login-step-pin').hidden = true;
   $('login-step-name').hidden = false;
+  const loginIc = document.querySelector('.login-icon');
+  if (loginIc) loginIc.hidden = false;
   $('pin-error').textContent = '';
   $('name').value = '';
   $('name').focus();
@@ -718,6 +783,9 @@ function completeLogin(n, pin) {
   lastDisplayedCoupons = 0;
   $('name').value = n; $('names').hidden = true; $('name').blur();
   $('profile-name-display').textContent = n;
+  syncProfileAvatar(n);
+  const loginIc = document.querySelector('.login-icon');
+  if (loginIc) loginIc.hidden = false;
   $('my-qr-img').src = 'https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=6&data=' + encodeURIComponent(n);
   $('my-qr-card').hidden = false;
 
@@ -772,6 +840,61 @@ function logoutUser() {
 
 $('btn-switch-user').onclick = logoutUser;
 
+if ($('btn-change-avatar') && $('avatar-file-input')) {
+  $('btn-change-avatar').onclick = () => $('avatar-file-input').click();
+  $('btn-change-avatar').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('avatar-file-input').click(); } };
+
+  $('avatar-file-input').onchange = async () => {
+    const file = $('avatar-file-input').files && $('avatar-file-input').files[0];
+    $('avatar-file-input').value = '';
+    const n = $('name').value;
+    if (!file || !n) return;
+    if (!file.type.startsWith('image/')) { alert('اختر ملف صورة صالح'); return; }
+
+    const wrap = $('btn-change-avatar');
+    wrap.classList.add('is-uploading');
+    try {
+      const b64 = await compressAvatarFile(file);
+      let pin = '';
+      try { pin = localStorage.getItem('saved_deacon_pin') || ''; } catch (e) {}
+      const d = await fetch(API, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'uploadAvatar', name: n, pin, data: b64 })
+      }).then(r => r.json());
+      if (!d.ok) throw new Error(d.error || 'تعذر رفع الصورة');
+      avatarsMap[n] = d.avatarKey;
+      syncProfileAvatar(n);
+      refreshLists().catch(() => {});
+      alert('تم تحديث صورتك الشخصية بنجاح');
+    } catch (e) {
+      alert(e.message || 'خطأ في رفع الصورة');
+    } finally {
+      wrap.classList.remove('is-uploading');
+    }
+  };
+}
+
+if ($('btn-del-my-avatar')) {
+  $('btn-del-my-avatar').onclick = async () => {
+    const n = $('name').value;
+    if (!n || !avatarsMap[n]) return;
+    const ok = await showConfirmModal('حذف الصورة', 'هل تريد حذف صورتك الشخصية والعودة للصورة الافتراضية؟', 'حذف');
+    if (!ok) return;
+    let pin = '';
+    try { pin = localStorage.getItem('saved_deacon_pin') || ''; } catch (e) {}
+    fetch(API, { method: 'POST', body: JSON.stringify({ action: 'deleteAvatar', name: n, pin }) })
+      .then(r => r.json())
+      .then(d => {
+        if (!d.ok) { alert(d.error || 'تعذر الحذف'); return; }
+        delete avatarsMap[n];
+        syncProfileAvatar(n);
+        refreshLists().catch(() => {});
+        alert('تم حذف الصورة');
+      })
+      .catch(() => alert('خطأ في الاتصال بالانترنت'));
+  };
+}
+
 $('name').addEventListener('focus', () => {
   $('name').select();
   showNames();
@@ -789,7 +912,7 @@ $('name').addEventListener('keydown', e => {
 });
 $('names').addEventListener('click', e => {
   const li = e.target.closest('li');
-  if (li && !li.classList.contains('none')) startPinFlow(li.textContent);
+  if (li && !li.classList.contains('none')) startPinFlow(li.dataset.name || li.textContent);
 });
 document.addEventListener('click', e => { if (!e.target.closest('.combo')) $('names').hidden = true; });
 
@@ -2375,6 +2498,7 @@ function applyAdminBundle(d, switchTabDefault = false) {
     syncQrSessionLabels();
   }
   if (d.tgEnabled !== undefined) updateAdminTgBtn(d.tgEnabled, d.adminTgLinked);
+  if (d.avatarsMap) avatarsMap = Object.assign({}, avatarsMap, d.avatarsMap);
   adminStudents = d.students || [];
   adminPendingItems = d.pending || [];
   adminCompletedNames = d.completed || [];
@@ -2691,7 +2815,7 @@ function renderAdminList() {
     const chalBadge = getChallengeStatusBadge(s);
     card.innerHTML = `
       <div class="admin-st-top">
-        <span class="admin-st-name">${s.name}</span>
+        <span class="admin-st-name" style="display:flex; align-items:center; gap:8px;">${avatarImgHtml(s.name, 'avatar-sm')}<span>${s.name}</span></span>
         <span class="a-badge a-gold">${SVG_ICONS.ticket} ${s.coupons}</span>
       </div>
       <div class="admin-st-badges">
@@ -2843,6 +2967,29 @@ function openAdminStudent(s) {
   adminCurrentStudent = s.name;
   openSideDrawer(s.name, $('admin-detail-view'));
   $('ad-name').textContent = s.name;
+  if ($('ad-avatar')) {
+    $('ad-avatar').onerror = () => { $('ad-avatar').onerror = null; $('ad-avatar').src = 'default_avatar.png'; };
+    $('ad-avatar').src = getAvatarUrl(s.name);
+  }
+  if ($('btn-admin-del-avatar')) {
+    $('btn-admin-del-avatar').hidden = !avatarsMap[s.name];
+    $('btn-admin-del-avatar').onclick = async () => {
+      const ok = await showConfirmModal('حذف صورة الشماس', `حذف الصورة الشخصية لـ <strong>${s.name}</strong>؟`, 'حذف');
+      if (!ok) return;
+      fetch(API, { method: 'POST', body: JSON.stringify({ action: 'deleteAvatar', name: s.name, adminPin: adminPinCache }) })
+        .then(r => r.json())
+        .then(res => {
+          if (!res.ok) { alert(res.error || 'تعذر الحذف'); return; }
+          delete avatarsMap[s.name];
+          if ($('ad-avatar')) $('ad-avatar').src = 'default_avatar.png';
+          $('btn-admin-del-avatar').hidden = true;
+          renderAdminList();
+          renderAdminAudit();
+          alert('تم حذف الصورة');
+        })
+        .catch(() => alert('خطأ في الاتصال بالانترنت'));
+    };
+  }
   $('ad-coupons').innerHTML = `${SVG_ICONS.ticket} ${s.coupons}`;
   let adjBox = $('ad-coupons-adj');
   if (!adjBox) {
@@ -5474,7 +5621,7 @@ function buildDuelJudgeCard(m) {
   const card = document.createElement('div');
   card.className = 'audit-card duel-judge-card';
   card.innerHTML = `
-    <div class="duel-j-title">${SVG_ICONS.swords} ${m.p1} <span class="duel-vs-badge">VS</span> ${m.p2}</div>
+    <div class="duel-j-title">${avatarImgHtml(m.p1, 'avatar-xs')} ${m.p1} <span class="duel-vs-badge">VS</span> ${avatarImgHtml(m.p2, 'avatar-xs')} ${m.p2}</div>
     <div class="audit-meta">${m.category} — ${m.piece} — ${m.time}</div>
     <div class="duel-admin-box">
       <div class="duel-admin-p">
@@ -5615,7 +5762,8 @@ function renderAdminAudit() {
         <button type="button" class="btn-no-aud">${SVG_ICONS.close} رفض</button>
       </div>
     `;
-    c.querySelector('.audit-who').textContent = it.name;
+    c.querySelector('.audit-who').innerHTML = `<span style="display:inline-flex; align-items:center; gap:8px;">${avatarImgHtml(it.name, 'avatar-sm')}<span></span></span>`;
+    c.querySelector('.audit-who span span').textContent = it.name;
     c.querySelector('.audit-meta').textContent = `${it.category} — ${it.piece} — ${it.time}`;
     renderScoreBadges(c.querySelector('.audit-score'), it.scores);
 
@@ -7219,7 +7367,7 @@ function duelPresenceTick(name, extra = {}, triggerBtn = null) {
           const row = document.createElement('div');
           row.className = 'duel-peer-row';
           const nm = document.createElement('span');
-          nm.innerHTML = `<span class="online-dot"></span>${peer}`;
+          nm.innerHTML = `<span style="display:inline-flex; align-items:center; gap:7px;"><span class="online-dot"></span>${avatarImgHtml(peer, 'avatar-xs')}<span>${peer}</span></span>`;
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'switch-user-btn';
@@ -7348,6 +7496,8 @@ function pollDuelArena(name) {
       if (!d.ok) return;
       $('duel-p1-lbl').textContent = d.p1;
       $('duel-p2-lbl').textContent = d.p2;
+      if ($('duel-p1-av')) { $('duel-p1-av').onerror = () => { $('duel-p1-av').src = 'default_avatar.png'; }; $('duel-p1-av').src = getAvatarUrl(d.p1); }
+      if ($('duel-p2-av')) { $('duel-p2-av').onerror = () => { $('duel-p2-av').src = 'default_avatar.png'; }; $('duel-p2-av').src = getAvatarUrl(d.p2); }
       $('duel-cat-lbl').textContent = d.category;
       $('duel-piece-lbl').textContent = d.piece;
       activeDuelMode = d.mode || 'audio';
