@@ -2771,14 +2771,15 @@ function openAdminStudent(s) {
     const amt = Math.abs(Math.trunc(Number(raw) || 0));
     if (!amt) return;
     const reason = $('ad-coup-reason') ? $('ad-coup-reason').value.trim() : '';
-    if (sign < 0) {
-      const ok = await showConfirmModal(
-        'تأكيد خصم الكوبونات',
-        `هل أنت متأكد من خصم <strong style="color:#ef4444;">${amt} كوبون</strong> من <strong>${s.name}</strong>؟${reason ? `<br>السبب: ${reason}` : ''}`,
-        `خصم (-${amt})`
-      );
-      if (!ok) return;
-    }
+    const isAdd = sign > 0;
+    const ok = await showConfirmModal(
+      isAdd ? 'تأكيد إضافة الكوبونات' : 'تأكيد خصم الكوبونات',
+      isAdd
+        ? `هل أنت متأكد من إضافة <strong style="color:#10b981;">+${amt} كوبون</strong> إلى <strong>${s.name}</strong>؟${reason ? `<br>السبب: ${reason}` : ''}`
+        : `هل أنت متأكد من خصم <strong style="color:#ef4444;">-${amt} كوبون</strong> من <strong>${s.name}</strong>؟${reason ? `<br>السبب: ${reason}` : ''}`,
+      isAdd ? `إضافة (+${amt})` : `خصم (-${amt})`
+    );
+    if (!ok) return;
     const delta = sign * amt;
     $('btn-coup-plus').disabled = $('btn-coup-minus').disabled = true;
     fetch(API, { method: 'POST', body: JSON.stringify({ action: 'adminAdjustCoupons', pin: adminPinCache, name: s.name, delta, reason }) })
@@ -4963,8 +4964,10 @@ function openPieceForm(pieceObj) {
   }
 
   $('pf-ref-file').value = '';
+  if ($('pf-ref-drop-txt')) $('pf-ref-drop-txt').textContent = 'اسحب ملف الصوت هنا أو اضغط للاختيار';
+  if ($('pf-ref-dropzone')) $('pf-ref-dropzone').classList.remove('has-file', 'is-dragover');
   $('pf-ref-status').textContent = editingPieceHasRef
-    ? 'يوجد تسجيل مرجعي محفوظ. اختر ملفاً جديداً لو عايز تستبدله.'
+    ? 'يوجد تسجيل مرجعي محفوظ. اسحب أو اختر ملفاً جديداً لو عايز تستبدله.'
     : 'لا يوجد تسجيل مرجعي بعد.';
   $('btn-pf-ref-del').hidden = !editingPieceHasRef;
 
@@ -4981,6 +4984,62 @@ function openPieceForm(pieceObj) {
 
 $('btn-piece-add-new').onclick = () => openPieceForm(null);
 $('btn-pf-cancel').onclick = () => { closeSideDrawer(); };
+
+(function initRefDropzone() {
+  const dz = $('pf-ref-dropzone');
+  const inp = $('pf-ref-file');
+  const txt = $('pf-ref-drop-txt');
+  if (!dz || !inp || !txt) return;
+
+  const setPickedFile = (file) => {
+    if (!file) return;
+    if (!file.type.startsWith('audio/') && !/\.(mp3|m4a|wav|ogg|webm|aac|flac)$/i.test(file.name)) {
+      $('pf-error').textContent = 'اختر ملف صوتي صالح (MP3, M4A, WAV, OGG)';
+      return;
+    }
+    $('pf-error').textContent = '';
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    inp.files = dt.files;
+    txt.textContent = file.name;
+    dz.classList.add('has-file');
+  };
+
+  dz.onclick = () => inp.click();
+  dz.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inp.click(); } };
+
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0];
+    if (f) {
+      txt.textContent = f.name;
+      dz.classList.add('has-file');
+    } else {
+      txt.textContent = 'اسحب ملف الصوت هنا أو اضغط للاختيار';
+      dz.classList.remove('has-file');
+    }
+  };
+
+  ['dragenter', 'dragover'].forEach(ev => {
+    dz.addEventListener(ev, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dz.classList.add('is-dragover');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach(ev => {
+    dz.addEventListener(ev, (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      dz.classList.remove('is-dragover');
+    });
+  });
+
+  dz.addEventListener('drop', (e) => {
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) setPickedFile(f);
+  });
+})();
 
 $('btn-pf-save').onclick = async () => {
   const title = $('pf-title').value.trim();

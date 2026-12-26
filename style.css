@@ -2700,3 +2700,51 @@ button.is-loading {
   max-height: 220px;
   overflow-y: auto;
 }
+
+/* --- Reference Audio Drag & Drop Zone --- */
+.ref-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 16px 12px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--line);
+  background: var(--input-bg);
+  color: var(--fg);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.18s ease;
+}
+.ref-dropzone:hover,
+.ref-dropzone.is-dragover {
+  border-color: var(--accent-bright);
+  background: var(--accent-light);
+}
+.ref-dropzone.is-dragover {
+  transform: scale(1.015);
+}
+.ref-dropzone.has-file {
+  border-style: solid;
+  border-color: #10b981;
+  background: rgba(16, 185, 129, 0.08);
+}
+.ref-dropzone svg {
+  color: var(--accent-bright);
+  opacity: 0.9;
+}
+.ref-dropzone.has-file svg {
+  color: #10b981;
+}
+.ref-drop-txt {
+  font-size: 13px;
+  font-weight: 800;
+  word-break: break-word;
+}
+.ref-drop-sub {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.65;
+  direction: ltr;
+}

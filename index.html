@@ -763,7 +763,12 @@
           </div>
                     <div id="pf-ref-wrap">
             <label for="pf-ref-file">التسجيل المرجعي للمقارنة (اختياري)</label>
-            <input id="pf-ref-file" type="file" accept="audio/*">
+            <div id="pf-ref-dropzone" class="ref-dropzone" tabindex="0" role="button">
+              <input id="pf-ref-file" type="file" accept="audio/*" hidden>
+              <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+              <div id="pf-ref-drop-txt" class="ref-drop-txt">اسحب ملف الصوت هنا أو اضغط للاختيار</div>
+              <div id="pf-ref-drop-sub" class="ref-drop-sub">MP3, M4A, WAV, OGG (حد أقصى 10MB)</div>
+            </div>
             <div id="pf-ref-status" style="font-size:12.5px; font-weight:700; margin-top:6px; opacity:0.85;"></div>
             <button type="button" id="btn-pf-ref-del" class="alt" style="margin-top:8px; color:#ef4444;" hidden>حذف المرجع الحالي</button>
           </div>
