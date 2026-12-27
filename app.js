@@ -1073,8 +1073,20 @@ function switchTab(tabId) {
 
 let libFilter = 'ALL';
 let libSortBy = 'status';
+let libYearMode = false;
+let libSelectedYear = '';
 let libSheetFontSize = 16;
 let libLastFiltered = [];
+
+const PIECE_YEARS = [
+  'أولى', 'تانية', 'تالتة', 'رابعة', 'خامسة', 'سادسة',
+  'أولى إعدادي', 'تانية إعدادي', 'تالتة إعدادي',
+  'أولى ثانوي', 'تانية ثانوي', 'تالتة ثانوي'
+];
+const yearRank = y => {
+  const i = PIECE_YEARS.indexOf(y);
+  return i === -1 ? 999 : i;
+};
 
 const LIB_SORT_MODES = [
   { key: 'status', label: 'اللي فاضل الأول' },
@@ -1169,6 +1181,7 @@ function openLibraryPieceSheet(it, dir = 0) {
 
   const chips = [
     `<span class="lib-d-chip">${it.cat}</span>`,
+    it.yearLabel ? `<span class="lib-d-chip">${it.yearLabel}</span>` : '',
     it.coupons > 0 ? `<span class="lib-d-chip is-gold">${SVG_ICONS.ticket} +${it.coupons} كوبون</span>` : '',
     it.expRem > 0 ? `<span class="lib-d-chip ${it.expRem < 86400000 ? 'is-urgent' : 'is-gold'}">${SVG_ICONS.hourglass} فاضل ${fmtShortRemaining(it.expRem)}</span>` : ''
   ].filter(Boolean).join('');
@@ -1304,6 +1317,7 @@ function renderStudentLibrary() {
         title: p.title,
         url,
         pdfUrl,
+        yearLabel: p.yearLabel || '',
         text,
         coupons: Number(p.coupons) || 0,
         status,
@@ -1365,22 +1379,76 @@ function renderStudentLibrary() {
     }
   }
 
-  // Apply filter + search + sort
+  // Render prominent Year Bar (only if at least one piece has a year)
+  const yearBar = $('lib-year-bar');
+  const presentYears = [...new Set(allItems.map(x => x.yearLabel).filter(Boolean))]
+    .sort((a, b) => yearRank(a) - yearRank(b));
+
+  if (yearBar) {
+    if (!presentYears.length) {
+      yearBar.hidden = true;
+      libYearMode = false;
+      libSelectedYear = '';
+    } else {
+      yearBar.hidden = false;
+      if (libSelectedYear && !presentYears.includes(libSelectedYear)) libSelectedYear = '';
+      yearBar.replaceChildren();
+
+      const groupBtn = document.createElement('button');
+      groupBtn.type = 'button';
+      groupBtn.className = 'lib-year-special' + (libYearMode && !libSelectedYear ? ' active' : '');
+      groupBtn.innerHTML = '<span>✦</span> عرض بالسنين';
+      groupBtn.onclick = () => {
+        if (libSelectedYear) {
+          libSelectedYear = '';
+          libYearMode = true;
+        } else {
+          libYearMode = !libYearMode;
+        }
+        renderStudentLibrary();
+      };
+      yearBar.appendChild(groupBtn);
+
+      presentYears.forEach(yr => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'lib-year-chip' + (libSelectedYear === yr ? ' active' : '');
+        chip.textContent = yr;
+        chip.onclick = () => {
+          libSelectedYear = (libSelectedYear === yr) ? '' : yr;
+          if (libSelectedYear) libYearMode = false;
+          renderStudentLibrary();
+        };
+        yearBar.appendChild(chip);
+      });
+    }
+  }
+
+  // Apply filter + year + search + sort
   let filtered = allItems.filter(it => {
     if (libFilter === 'OPEN' && it.status !== 'open') return false;
     if (libFilter === 'DONE' && it.status !== 'done') return false;
     if ((libFilter === 'مردات' || libFilter === 'ألحان') && it.cat !== libFilter) return false;
+    if (libSelectedYear && it.yearLabel !== libSelectedYear) return false;
     if (!q) return true;
-    const hay = norm(it.title + ' ' + it.cat);
+    const hay = norm(it.title + ' ' + it.cat + ' ' + (it.yearLabel || ''));
     return words.every(w => hay.includes(w));
   });
 
-  if (libSortBy === 'alpha') {
+  const statusRank = { open: 0, done: 1, closed: 2 };
+  const isGroupedByYear = libYearMode && !libSelectedYear;
+  if (isGroupedByYear) {
+    filtered.sort((a, b) =>
+      (yearRank(a.yearLabel) - yearRank(b.yearLabel)) ||
+      (statusRank[a.status] - statusRank[b.status]) ||
+      (a.catIdx - b.catIdx) ||
+      (a.idx - b.idx)
+    );
+  } else if (libSortBy === 'alpha') {
     filtered.sort((a, b) => a.title.localeCompare(b.title, 'ar'));
   } else if (libSortBy === 'status') {
-    const rank = { open: 0, done: 1, closed: 2 };
     filtered.sort((a, b) =>
-      (rank[a.status] - rank[b.status]) ||
+      (statusRank[a.status] - statusRank[b.status]) ||
       ((a.expRem ? 0 : 1) - (b.expRem ? 0 : 1)) ||
       (a.expRem - b.expRem) ||
       (a.catIdx - b.catIdx) ||
@@ -1399,8 +1467,27 @@ function renderStudentLibrary() {
     return;
   }
 
+  const yearCounts = {};
+  if (isGroupedByYear) {
+    filtered.forEach(x => {
+      const k = x.yearLabel || 'عام';
+      yearCounts[k] = (yearCounts[k] || 0) + 1;
+    });
+  }
+
   const frag = document.createDocumentFragment();
+  let lastYearGroup = null;
   filtered.forEach(it => {
+    if (isGroupedByYear) {
+      const grp = it.yearLabel || 'عام';
+      if (grp !== lastYearGroup) {
+        lastYearGroup = grp;
+        const head = document.createElement('div');
+        head.className = 'lib-year-head';
+        head.innerHTML = `<span>${grp}</span><small>${yearCounts[grp]}</small>`;
+        frag.appendChild(head);
+      }
+    }
     const tile = document.createElement('button');
     tile.type = 'button';
     tile.className = 'lib-tile' +
@@ -5401,6 +5488,8 @@ let adminPiecesTotalStudents = 0;
 let adminPiecesActiveSheet = 'ألحان';
 let adminPiecesLoaded = false;
 let editingPieceCol = 0;
+let apBulkMode = false;
+const apBulkSelected = new Set();
 
 function loadAdminPieces() {
   if (!navigator.onLine) {
@@ -5431,6 +5520,91 @@ document.querySelectorAll('#admin-pieces-switch .cat-btn').forEach(btn => {
 });
 
 $('btn-pieces-refresh').onclick = () => loadAdminPieces();
+
+function syncApBulkCount() {
+  if ($('ap-bulk-count')) $('ap-bulk-count').textContent = `محدّد: ${apBulkSelected.size}`;
+}
+
+if ($('ap-search')) {
+  $('ap-search').addEventListener('input', () => {
+    if ($('btn-ap-search-clear')) $('btn-ap-search-clear').hidden = !$('ap-search').value;
+    renderAdminPieces();
+  });
+}
+if ($('btn-ap-search-clear')) {
+  $('btn-ap-search-clear').onclick = () => {
+    $('ap-search').value = '';
+    $('btn-ap-search-clear').hidden = true;
+    renderAdminPieces();
+    $('ap-search').focus();
+  };
+}
+if ($('ap-year-filter')) $('ap-year-filter').onchange = () => renderAdminPieces();
+
+if ($('btn-ap-bulk-mode')) {
+  $('btn-ap-bulk-mode').onclick = () => {
+    apBulkMode = !apBulkMode;
+    apBulkSelected.clear();
+    syncApBulkCount();
+    if ($('ap-bulk-bar')) $('ap-bulk-bar').hidden = !apBulkMode;
+    $('btn-ap-bulk-mode').classList.toggle('active', apBulkMode);
+    renderAdminPieces();
+  };
+}
+if ($('btn-ap-bulk-cancel')) {
+  $('btn-ap-bulk-cancel').onclick = () => {
+    apBulkMode = false;
+    apBulkSelected.clear();
+    if ($('ap-bulk-bar')) $('ap-bulk-bar').hidden = true;
+    if ($('btn-ap-bulk-mode')) $('btn-ap-bulk-mode').classList.remove('active');
+    renderAdminPieces();
+  };
+}
+if ($('btn-ap-bulk-apply')) {
+  $('btn-ap-bulk-apply').onclick = async () => {
+    if (!apBulkSelected.size) { alert('اختار محفوظ واحد على الأقل'); return; }
+    const yearLabel = $('ap-bulk-year') ? $('ap-bulk-year').value : '';
+    const list = adminPiecesData[adminPiecesActiveSheet] || [];
+    const targets = list.filter(p => apBulkSelected.has(p.col));
+    const btn = $('btn-ap-bulk-apply');
+    btn.disabled = true;
+    btn.textContent = 'جارٍ...';
+    try {
+      for (const p of targets) {
+        const res = await postJson({
+          action: 'adminSavePiece',
+          pin: adminPinCache,
+          sheet: adminPiecesActiveSheet,
+          col: p.col,
+          title: p.title,
+          yearLabel,
+          url: p.url || '',
+          pdfUrl: p.pdfUrl || '',
+          gameText: p.gameText || '',
+          inGame: !!p.inGame,
+          pieceCoupons: p.pieceCoupons || 0,
+          challengeCoupons: p.challengeCoupons || 0,
+          closed: !!p.closed,
+          closeAt: p.closeAt || 0,
+          alwaysOpen: adminPiecesActiveSheet === 'ألحان' && !p.closed && !p.closeAt
+        });
+        if (res && res.ok) p.yearLabel = yearLabel;
+      }
+      apBulkMode = false;
+      apBulkSelected.clear();
+      if ($('ap-bulk-bar')) $('ap-bulk-bar').hidden = true;
+      if ($('btn-ap-bulk-mode')) $('btn-ap-bulk-mode').classList.remove('active');
+      renderAdminPieces();
+      refreshLists().catch(() => {});
+      alert(`تم تحديث سنة ${targets.length} محفوظ`);
+    } catch (e) {
+      alert('حصل خطأ أثناء التحديث');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'تطبيق';
+    }
+  };
+}
 
 /* --- Admin Quiz Manager (Cohort-Scoped) --- */
 let adminQuizItems = [];
@@ -5581,6 +5755,7 @@ function openPieceForm(pieceObj) {
     ? `تعديل (${adminPiecesActiveSheet})`
     : `إضافة جديد في (${adminPiecesActiveSheet})`;
   $('pf-title').value = pieceObj ? pieceObj.title : '';
+  if ($('pf-year')) $('pf-year').value = pieceObj ? (pieceObj.yearLabel || '') : '';
   $('pf-url').value = pieceObj ? (pieceObj.url || '') : '';
   if ($('pf-pdf-url')) $('pf-pdf-url').value = pieceObj ? (pieceObj.pdfUrl || '') : '';
   $('pf-gametext').value = pieceObj ? (pieceObj.gameText || '') : '';
@@ -5688,6 +5863,7 @@ $('btn-pf-cancel').onclick = () => { closeSideDrawer(); };
 
 $('btn-pf-save').onclick = async () => {
   const title = $('pf-title').value.trim();
+  const yearLabel = $('pf-year') ? $('pf-year').value : '';
   const url = $('pf-url').value.trim();
   const pdfUrl = $('pf-pdf-url') ? $('pf-pdf-url').value.trim() : '';
   const gameText = $('pf-gametext').value.trim();
@@ -5717,7 +5893,7 @@ $('btn-pf-save').onclick = async () => {
 
     const d = await postJson({
       action: 'adminSavePiece', pin: adminPinCache, sheet: adminPiecesActiveSheet,
-      col: editingPieceCol, title, url, pdfUrl, gameText, inGame, pieceCoupons, challengeCoupons, closed, closeAt, alwaysOpen
+      col: editingPieceCol, title, yearLabel, url, pdfUrl, gameText, inGame, pieceCoupons, challengeCoupons, closed, closeAt, alwaysOpen
     });
     if (!d.ok) throw new Error(d.error || 'تعذر الحفظ');
     if (d.col) editingPieceCol = d.col;
@@ -5760,24 +5936,46 @@ function renderAdminPieces() {
   $('ap-count-marad').textContent = (adminPiecesData['مردات'] || []).length;
 
   const isAlhan = adminPiecesActiveSheet === 'ألحان';
-  const list = adminPiecesData[adminPiecesActiveSheet] || [];
+  const rawList = adminPiecesData[adminPiecesActiveSheet] || [];
+  const q = norm($('ap-search') ? $('ap-search').value : '');
+  const words = q.split(' ').filter(Boolean);
+  const yrFilter = $('ap-year-filter') ? $('ap-year-filter').value : '';
+
+  const list = rawList.filter(p => {
+    if (yrFilter === '__NONE__' && p.yearLabel) return false;
+    if (yrFilter && yrFilter !== '__NONE__' && p.yearLabel !== yrFilter) return false;
+    if (!q) return true;
+    const hay = norm(`${p.title} ${p.yearLabel || ''}`);
+    return words.every(w => hay.includes(w));
+  });
+
   const wrap = $('admin-pieces-list');
   wrap.style.gap = '8px';
   wrap.replaceChildren();
 
   if (!list.length) {
-    wrap.textContent = 'لا توجد محفوظات في هذا القسم حالياً';
+    wrap.textContent = rawList.length ? 'لا توجد محفوظات مطابقة للفلتر' : 'لا توجد محفوظات في هذا القسم حالياً';
     return;
   }
 
   const bStyle = 'padding:2px 7px; font-size:11px; line-height:1.35;';
 
   list.forEach(p => {
+    const isPicked = apBulkSelected.has(p.col);
     const card = document.createElement('div');
-    card.className = 'piece-mgr-card' + (isAlhan && p.closed ? ' is-closed' : '');
-    card.style.cssText = 'padding:10px 12px; gap:7px;';
+    card.className = 'piece-mgr-card' + (isAlhan && p.closed ? ' is-closed' : '') + (apBulkMode && isPicked ? ' is-picked' : '');
+    card.style.cssText = 'padding:10px 12px; gap:7px;' + (apBulkMode ? ' cursor:pointer;' : '');
+    if (apBulkMode) {
+      card.onclick = (e) => {
+        if (e.target.closest('button, a, input, label')) return;
+        if (apBulkSelected.has(p.col)) apBulkSelected.delete(p.col);
+        else apBulkSelected.add(p.col);
+        syncApBulkCount();
+        renderAdminPieces();
+      };
+    }
 
-    // Row 1: Title + Toggle + Edit button
+    // Row 1: Title + Toggle / Bulk checkbox + Edit button
     const top = document.createElement('div');
     top.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px;';
 
@@ -5789,7 +5987,22 @@ function renderAdminPieces() {
     const ctrls = document.createElement('div');
     ctrls.style.cssText = 'display:flex; align-items:center; gap:6px; flex-shrink:0;';
 
-    if (isAlhan) {
+    if (apBulkMode) {
+      const pickBtn = document.createElement('button');
+      pickBtn.type = 'button';
+      pickBtn.className = 'switch-user-btn';
+      pickBtn.style.cssText = isPicked
+        ? 'padding:4px 10px; font-size:11.5px; background:#10b981; color:#fff; border-color:transparent;'
+        : 'padding:4px 10px; font-size:11.5px;';
+      pickBtn.textContent = isPicked ? '✓ محدّد' : 'اختيار';
+      pickBtn.onclick = () => {
+        if (apBulkSelected.has(p.col)) apBulkSelected.delete(p.col);
+        else apBulkSelected.add(p.col);
+        syncApBulkCount();
+        renderAdminPieces();
+      };
+      ctrls.appendChild(pickBtn);
+    } else if (isAlhan) {
       const lbl = document.createElement('label');
       lbl.className = 'toggle-switch';
       lbl.style.cssText = 'gap:4px; font-size:11px;';
@@ -5836,13 +6049,15 @@ function renderAdminPieces() {
       ctrls.appendChild(lbl);
     }
 
-    const editBtn = document.createElement('button');
-    editBtn.type = 'button';
-    editBtn.className = 'switch-user-btn';
-    editBtn.style.cssText = 'padding:4px 9px; font-size:11.5px;';
-    editBtn.innerHTML = `${SVG_ICONS.edit} تعديل`;
-    editBtn.onclick = () => openPieceForm(p);
-    ctrls.appendChild(editBtn);
+    if (!apBulkMode) {
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'switch-user-btn';
+      editBtn.style.cssText = 'padding:4px 9px; font-size:11.5px;';
+      editBtn.innerHTML = `${SVG_ICONS.edit} تعديل`;
+      editBtn.onclick = () => openPieceForm(p);
+      ctrls.appendChild(editBtn);
+    }
 
     top.append(titleEl, ctrls);
 
@@ -5856,6 +6071,9 @@ function renderAdminPieces() {
     const tot = typeof adminPiecesTotalStudents !== 'undefined' ? adminPiecesTotalStudents : 0;
     const sentTxt = tot > 0 ? `${SVG_ICONS.users} ${sent}/${tot}` : `${SVG_ICONS.users} ${sent}`;
     const pendTxt = pend > 0 ? ` (+${pend})` : '';
+    if (p.yearLabel) {
+      meta.innerHTML += `<span class="a-badge a-ok" style="${bStyle}">${p.yearLabel}</span>`;
+    }
     meta.innerHTML += `<span class="a-badge ${sent > 0 ? 'a-prog' : 'a-rem'}" style="${bStyle}">${sentTxt}${pendTxt}</span>`;
     meta.innerHTML += `<span class="a-badge a-gold" style="${bStyle}">${SVG_ICONS.ticket} ${p.pieceCoupons || 0}</span>`;
     if (!isAlhan) {

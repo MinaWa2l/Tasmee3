@@ -754,6 +754,33 @@ audio { width: 100%; margin-top: 16px; height: 44px; border-radius: 12px; }
   gap: 8px;
 }
 .piece-mgr-card.is-closed { opacity: 0.68; border-style: dashed; }
+.piece-mgr-card.is-picked { border-color: #10b981; background: rgba(16, 185, 129, 0.08); }
+
+.ap-toolbar {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.ap-year-filter {
+  width: auto !important;
+  padding: 8px 10px !important;
+  font-size: 12.5px !important;
+  font-weight: 800;
+  border-radius: 12px !important;
+}
+.ap-bulk-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  margin-bottom: 10px;
+  border-radius: 14px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+}
 .piece-mgr-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .piece-mgr-title { font-size: 15px; font-weight: 900; color: var(--fg); }
 .piece-mgr-meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 11.5px; font-weight: 700; }
@@ -2819,6 +2846,112 @@ button.is-loading {
   .lib-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 }
 
+.lib-year-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 6px;
+  margin-bottom: 12px;
+  border-radius: 15px;
+  background: var(--input-bg);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 var(--glass-inset);
+  scrollbar-width: none;
+}
+.lib-year-bar::-webkit-scrollbar { display: none; }
+:root[data-season="christmas"] .lib-year-bar {
+  border-color: rgba(217, 119, 6, 0.32);
+}
+
+.lib-year-special {
+  width: auto !important;
+  flex: 0 0 auto;
+  margin: 0 !important;
+  padding: 6px 12px !important;
+  border-radius: 11px !important;
+  font-size: 12px !important;
+  font-weight: 900;
+  border: 1px solid var(--line);
+  background: var(--accent-light);
+  color: var(--accent-bright);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.lib-year-special.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent-bright));
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.25);
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
+}
+:root[data-season="christmas"] .lib-year-special {
+  background: rgba(22, 101, 52, 0.16);
+  border-color: rgba(217, 119, 6, 0.35);
+  color: #fbbf24;
+}
+:root[data-season="christmas"] .lib-year-special.active {
+  background: linear-gradient(135deg, #166534, #b91c1c);
+  color: #ffffff;
+  border-color: rgba(254, 240, 138, 0.4);
+  box-shadow: 0 4px 14px rgba(185, 28, 28, 0.35);
+}
+
+.lib-year-chip {
+  width: auto !important;
+  flex: 0 0 auto;
+  margin: 0 !important;
+  padding: 6px 11px !important;
+  border-radius: 11px !important;
+  font-size: 11.5px !important;
+  font-weight: 800;
+  border: 1px solid var(--line);
+  background: var(--card-solid);
+  color: var(--fg);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.lib-year-chip.active {
+  background: linear-gradient(135deg, var(--accent), var(--accent-bright));
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+}
+:root[data-season="christmas"] .lib-year-chip.active {
+  background: linear-gradient(135deg, #166534, #b91c1c);
+  border-color: rgba(254, 240, 138, 0.4);
+  box-shadow: 0 4px 12px rgba(185, 28, 28, 0.32);
+}
+
+.lib-year-head {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 4px 2px 2px;
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--accent-bright);
+}
+.lib-year-head:first-child { margin-top: 0; }
+.lib-year-head::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.lib-year-head small {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--accent-light);
+  color: var(--accent-bright);
+}
+
 .lib-empty {
   grid-column: 1 / -1;
   text-align: center;
@@ -2915,6 +3048,7 @@ button.is-loading {
   font-weight: 900;
   line-height: 1.4;
   display: -webkit-box;
+  line-clamp: 2;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;

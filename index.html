@@ -759,6 +759,24 @@
             <input id="pf-title" type="text" placeholder="مثال: طاي شوري" autocomplete="off">
           </div>
           <div>
+            <label for="pf-year">السنة (للترتيب في مكتبة الشمامسة)</label>
+            <select id="pf-year">
+              <option value="">بدون سنة</option>
+              <option value="أولى">أولى</option>
+              <option value="تانية">تانية</option>
+              <option value="تالتة">تالتة</option>
+              <option value="رابعة">رابعة</option>
+              <option value="خامسة">خامسة</option>
+              <option value="سادسة">سادسة</option>
+              <option value="أولى إعدادي">أولى إعدادي</option>
+              <option value="تانية إعدادي">تانية إعدادي</option>
+              <option value="تالتة إعدادي">تالتة إعدادي</option>
+              <option value="أولى ثانوي">أولى ثانوي</option>
+              <option value="تانية ثانوي">تانية ثانوي</option>
+              <option value="تالتة ثانوي">تالتة ثانوي</option>
+            </select>
+          </div>
+          <div>
             <label for="pf-url">رابط الاستماع / الفيديو (اختياري)</label>
             <input id="pf-url" type="url" placeholder="https://..." autocomplete="off" dir="ltr">
           </div>
@@ -822,6 +840,51 @@
             <button type="button" id="btn-pf-save" class="send-btn" style="margin-top:0;">حفظ</button>
             <button type="button" id="btn-pf-cancel" class="alt" style="margin-top:0;">إلغاء</button>
           </div>
+        </div>
+
+        <div id="admin-pieces-toolbar" class="ap-toolbar">
+          <div class="admin-search-box" style="flex:1; min-width:0;">
+            <input id="ap-search" type="text" placeholder="ابحث في المحفوظات..." autocomplete="off">
+            <button type="button" id="btn-ap-search-clear" class="admin-search-clear" aria-label="مسح البحث" hidden>×</button>
+          </div>
+          <select id="ap-year-filter" class="ap-year-filter" aria-label="فلترة بالسنة">
+            <option value="">كل السنين</option>
+            <option value="__NONE__">بدون سنة</option>
+            <option value="أولى">أولى</option>
+            <option value="تانية">تانية</option>
+            <option value="تالتة">تالتة</option>
+            <option value="رابعة">رابعة</option>
+            <option value="خامسة">خامسة</option>
+            <option value="سادسة">سادسة</option>
+            <option value="أولى إعدادي">أولى إعدادي</option>
+            <option value="تانية إعدادي">تانية إعدادي</option>
+            <option value="تالتة إعدادي">تالتة إعدادي</option>
+            <option value="أولى ثانوي">أولى ثانوي</option>
+            <option value="تانية ثانوي">تانية ثانوي</option>
+            <option value="تالتة ثانوي">تالتة ثانوي</option>
+          </select>
+          <button type="button" id="btn-ap-bulk-mode" class="switch-user-btn" style="white-space:nowrap;">تحديد سنة</button>
+        </div>
+
+        <div id="ap-bulk-bar" class="ap-bulk-bar" hidden>
+          <span id="ap-bulk-count" style="font-size:12.5px; font-weight:900;">محدّد: 0</span>
+          <select id="ap-bulk-year" style="width:auto; padding:6px 10px; font-size:12.5px; font-weight:800;">
+            <option value="">بدون سنة</option>
+            <option value="أولى">أولى</option>
+            <option value="تانية">تانية</option>
+            <option value="تالتة">تالتة</option>
+            <option value="رابعة">رابعة</option>
+            <option value="خامسة">خامسة</option>
+            <option value="سادسة">سادسة</option>
+            <option value="أولى إعدادي">أولى إعدادي</option>
+            <option value="تانية إعدادي">تانية إعدادي</option>
+            <option value="تالتة إعدادي">تالتة إعدادي</option>
+            <option value="أولى ثانوي">أولى ثانوي</option>
+            <option value="تانية ثانوي">تانية ثانوي</option>
+            <option value="تالتة ثانوي">تالتة ثانوي</option>
+          </select>
+          <button type="button" id="btn-ap-bulk-apply" class="switch-user-btn" style="background:#10b981; color:#fff; border-color:transparent;">تطبيق</button>
+          <button type="button" id="btn-ap-bulk-cancel" class="switch-user-btn">إلغاء</button>
         </div>
 
         <div id="admin-pieces-list"></div>
@@ -1518,6 +1581,8 @@
         <button type="button" class="lib-pill" data-lfilter="ألحان">ألحان</button>
         <button type="button" class="lib-pill" data-lfilter="DONE">خلّصتهم</button>
       </div>
+
+      <div id="lib-year-bar" class="lib-year-bar" hidden></div>
 
       <div id="lib-list" class="lib-grid"></div>
     </div>
