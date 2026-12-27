@@ -754,7 +754,6 @@ audio { width: 100%; margin-top: 16px; height: 44px; border-radius: 12px; }
   gap: 8px;
 }
 .piece-mgr-card.is-closed { opacity: 0.68; border-style: dashed; }
-.piece-mgr-card.is-picked { border-color: #10b981; background: rgba(16, 185, 129, 0.08); }
 
 .ap-toolbar {
   display: flex;
@@ -769,17 +768,6 @@ audio { width: 100%; margin-top: 16px; height: 44px; border-radius: 12px; }
   font-size: 12.5px !important;
   font-weight: 800;
   border-radius: 12px !important;
-}
-.ap-bulk-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  padding: 9px 12px;
-  margin-bottom: 10px;
-  border-radius: 14px;
-  background: rgba(16, 185, 129, 0.12);
-  border: 1px solid rgba(16, 185, 129, 0.4);
 }
 .piece-mgr-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .piece-mgr-title { font-size: 15px; font-weight: 900; color: var(--fg); }

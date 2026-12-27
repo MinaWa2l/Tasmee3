@@ -5488,8 +5488,7 @@ let adminPiecesTotalStudents = 0;
 let adminPiecesActiveSheet = 'ألحان';
 let adminPiecesLoaded = false;
 let editingPieceCol = 0;
-let apBulkMode = false;
-const apBulkSelected = new Set();
+
 
 function loadAdminPieces() {
   if (!navigator.onLine) {
@@ -5519,92 +5518,24 @@ document.querySelectorAll('#admin-pieces-switch .cat-btn').forEach(btn => {
   };
 });
 
+$('ap-search').addEventListener('input', () => {
+  $('btn-ap-search-clear').hidden = !$('ap-search').value;
+  renderAdminPieces();
+});
+
+$('btn-ap-search-clear').onclick = () => {
+  $('ap-search').value = '';
+  $('btn-ap-search-clear').hidden = true;
+  renderAdminPieces();
+};
+
+$('ap-year-filter').addEventListener('change', renderAdminPieces);
+
 $('btn-pieces-refresh').onclick = () => loadAdminPieces();
 
-function syncApBulkCount() {
-  if ($('ap-bulk-count')) $('ap-bulk-count').textContent = `محدّد: ${apBulkSelected.size}`;
-}
 
-if ($('ap-search')) {
-  $('ap-search').addEventListener('input', () => {
-    if ($('btn-ap-search-clear')) $('btn-ap-search-clear').hidden = !$('ap-search').value;
-    renderAdminPieces();
-  });
-}
-if ($('btn-ap-search-clear')) {
-  $('btn-ap-search-clear').onclick = () => {
-    $('ap-search').value = '';
-    $('btn-ap-search-clear').hidden = true;
-    renderAdminPieces();
-    $('ap-search').focus();
-  };
-}
-if ($('ap-year-filter')) $('ap-year-filter').onchange = () => renderAdminPieces();
 
-if ($('btn-ap-bulk-mode')) {
-  $('btn-ap-bulk-mode').onclick = () => {
-    apBulkMode = !apBulkMode;
-    apBulkSelected.clear();
-    syncApBulkCount();
-    if ($('ap-bulk-bar')) $('ap-bulk-bar').hidden = !apBulkMode;
-    $('btn-ap-bulk-mode').classList.toggle('active', apBulkMode);
-    renderAdminPieces();
-  };
-}
-if ($('btn-ap-bulk-cancel')) {
-  $('btn-ap-bulk-cancel').onclick = () => {
-    apBulkMode = false;
-    apBulkSelected.clear();
-    if ($('ap-bulk-bar')) $('ap-bulk-bar').hidden = true;
-    if ($('btn-ap-bulk-mode')) $('btn-ap-bulk-mode').classList.remove('active');
-    renderAdminPieces();
-  };
-}
-if ($('btn-ap-bulk-apply')) {
-  $('btn-ap-bulk-apply').onclick = async () => {
-    if (!apBulkSelected.size) { alert('اختار محفوظ واحد على الأقل'); return; }
-    const yearLabel = $('ap-bulk-year') ? $('ap-bulk-year').value : '';
-    const list = adminPiecesData[adminPiecesActiveSheet] || [];
-    const targets = list.filter(p => apBulkSelected.has(p.col));
-    const btn = $('btn-ap-bulk-apply');
-    btn.disabled = true;
-    btn.textContent = 'جارٍ...';
-    try {
-      for (const p of targets) {
-        const res = await postJson({
-          action: 'adminSavePiece',
-          pin: adminPinCache,
-          sheet: adminPiecesActiveSheet,
-          col: p.col,
-          title: p.title,
-          yearLabel,
-          url: p.url || '',
-          pdfUrl: p.pdfUrl || '',
-          gameText: p.gameText || '',
-          inGame: !!p.inGame,
-          pieceCoupons: p.pieceCoupons || 0,
-          challengeCoupons: p.challengeCoupons || 0,
-          closed: !!p.closed,
-          closeAt: p.closeAt || 0,
-          alwaysOpen: adminPiecesActiveSheet === 'ألحان' && !p.closed && !p.closeAt
-        });
-        if (res && res.ok) p.yearLabel = yearLabel;
-      }
-      apBulkMode = false;
-      apBulkSelected.clear();
-      if ($('ap-bulk-bar')) $('ap-bulk-bar').hidden = true;
-      if ($('btn-ap-bulk-mode')) $('btn-ap-bulk-mode').classList.remove('active');
-      renderAdminPieces();
-      refreshLists().catch(() => {});
-      alert(`تم تحديث سنة ${targets.length} محفوظ`);
-    } catch (e) {
-      alert('حصل خطأ أثناء التحديث');
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'تطبيق';
-    }
-  };
-}
+
 
 /* --- Admin Quiz Manager (Cohort-Scoped) --- */
 let adminQuizItems = [];
@@ -5961,21 +5892,11 @@ function renderAdminPieces() {
   const bStyle = 'padding:2px 7px; font-size:11px; line-height:1.35;';
 
   list.forEach(p => {
-    const isPicked = apBulkSelected.has(p.col);
     const card = document.createElement('div');
-    card.className = 'piece-mgr-card' + (isAlhan && p.closed ? ' is-closed' : '') + (apBulkMode && isPicked ? ' is-picked' : '');
-    card.style.cssText = 'padding:10px 12px; gap:7px;' + (apBulkMode ? ' cursor:pointer;' : '');
-    if (apBulkMode) {
-      card.onclick = (e) => {
-        if (e.target.closest('button, a, input, label')) return;
-        if (apBulkSelected.has(p.col)) apBulkSelected.delete(p.col);
-        else apBulkSelected.add(p.col);
-        syncApBulkCount();
-        renderAdminPieces();
-      };
-    }
+    card.className = 'piece-mgr-card' + (isAlhan && p.closed ? ' is-closed' : '');
+    card.style.cssText = 'padding:10px 12px; gap:7px;';
 
-    // Row 1: Title + Toggle / Bulk checkbox + Edit button
+    // Row 1: Title + Toggle + Edit button
     const top = document.createElement('div');
     top.style.cssText = 'display:flex; align-items:center; justify-content:space-between; gap:8px;';
 
@@ -5987,22 +5908,7 @@ function renderAdminPieces() {
     const ctrls = document.createElement('div');
     ctrls.style.cssText = 'display:flex; align-items:center; gap:6px; flex-shrink:0;';
 
-    if (apBulkMode) {
-      const pickBtn = document.createElement('button');
-      pickBtn.type = 'button';
-      pickBtn.className = 'switch-user-btn';
-      pickBtn.style.cssText = isPicked
-        ? 'padding:4px 10px; font-size:11.5px; background:#10b981; color:#fff; border-color:transparent;'
-        : 'padding:4px 10px; font-size:11.5px;';
-      pickBtn.textContent = isPicked ? '✓ محدّد' : 'اختيار';
-      pickBtn.onclick = () => {
-        if (apBulkSelected.has(p.col)) apBulkSelected.delete(p.col);
-        else apBulkSelected.add(p.col);
-        syncApBulkCount();
-        renderAdminPieces();
-      };
-      ctrls.appendChild(pickBtn);
-    } else if (isAlhan) {
+    if (isAlhan) {
       const lbl = document.createElement('label');
       lbl.className = 'toggle-switch';
       lbl.style.cssText = 'gap:4px; font-size:11px;';
@@ -6049,15 +5955,13 @@ function renderAdminPieces() {
       ctrls.appendChild(lbl);
     }
 
-    if (!apBulkMode) {
-      const editBtn = document.createElement('button');
-      editBtn.type = 'button';
-      editBtn.className = 'switch-user-btn';
-      editBtn.style.cssText = 'padding:4px 9px; font-size:11.5px;';
-      editBtn.innerHTML = `${SVG_ICONS.edit} تعديل`;
-      editBtn.onclick = () => openPieceForm(p);
-      ctrls.appendChild(editBtn);
-    }
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'switch-user-btn';
+    editBtn.style.cssText = 'padding:4px 9px; font-size:11.5px;';
+    editBtn.innerHTML = `${SVG_ICONS.edit} تعديل`;
+    editBtn.onclick = () => openPieceForm(p);
+    ctrls.appendChild(editBtn);
 
     top.append(titleEl, ctrls);
 
