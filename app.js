@@ -3050,7 +3050,7 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
       const backdrop = $('side-drawer-backdrop');
       const seq = ++_adminStudentOpenSeq;
 
-      // Prepare destination content first, without starting drawer motion.
+      // Prepare the destination content first, without starting the drawer motion.
       openAdminStudent(s, sourceCard, true);
 
       if (backdrop) backdrop.hidden = false;
@@ -3060,7 +3060,7 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
         drawer.setAttribute('aria-hidden', 'false');
       }
 
-      // Let the backdrop blur render first so mobile doesn't lag.
+      // Let the backdrop blur render before moving the sheet.
       window.setTimeout(() => {
         if (seq !== _adminStudentOpenSeq || !_drawerTargetEl || !drawer) return;
 
@@ -3071,27 +3071,26 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
           return;
         }
 
-        // Measure while closed (no forced open/close reflow) and compensate for off-screen transform.
-        const drawerRect = drawer.getBoundingClientRect();
-        const isMobile = window.matchMedia('(max-width: 640px)').matches;
-        const offsetX = isMobile ? 0 : drawerRect.width;
-        const offsetY = isMobile ? -drawerRect.height : 0;
-
         const pairs = [
-          { source: sourceAvatar, dest: destAvatar, isText: false },
-          { source: sourceName, dest: destName, isText: true }
+          [sourceAvatar, destAvatar],
+          [sourceName, destName]
         ];
         const clones = [];
 
-        pairs.forEach(({ source, dest, isText }) => {
+        // Measure the destination while the sheet is closed, then compensate
+        // for its off-screen transform to get its final on-screen position.
+        const drawerRect = drawer.getBoundingClientRect();
+        const isMobile = window.matchMedia('(max-width: 640px)').matches;
+        const travelX = isMobile ? 0 : drawerRect.width;
+        const travelY = isMobile ? drawerRect.height : 0;
+
+        pairs.forEach(([source, destination]) => {
           const from = source.getBoundingClientRect();
-          const to = dest.getBoundingClientRect();
+          const to = destination.getBoundingClientRect();
           if (!from.width || !from.height || !to.width || !to.height) return;
 
           const clone = source.cloneNode(true);
-          const srcCs = getComputedStyle(source);
-          const destCs = getComputedStyle(dest);
-
+          const computed = getComputedStyle(source);
           Object.assign(clone.style, {
             position: 'fixed',
             left: `${from.left}px`,
@@ -3101,55 +3100,36 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
             margin: '0',
             zIndex: '2000',
             pointerEvents: 'none',
-            transformOrigin: isText ? 'right center' : 'center center',
+            transformOrigin: 'top left',
             transition: 'none'
           });
 
-          if (isText) {
-            clone.style.display = 'inline-flex';
-            clone.style.alignItems = 'center';
-            clone.style.justifyContent = 'flex-start';
-            clone.style.whiteSpace = 'nowrap';
-            clone.style.direction = destCs.direction;
-            clone.style.fontFamily = srcCs.fontFamily;
-            clone.style.fontWeight = srcCs.fontWeight;
-            clone.style.fontSize = srcCs.fontSize;
-            clone.style.lineHeight = srcCs.lineHeight;
-            clone.style.color = destCs.color;
-          } else {
-            clone.style.borderRadius = '50%';
-            clone.style.objectFit = 'cover';
-            clone.style.objectPosition = 'center top';
+          if (source === sourceName) {
+            clone.style.font = computed.font;
+            clone.style.color = computed.color;
+            clone.style.lineHeight = computed.lineHeight;
+            clone.style.letterSpacing = computed.letterSpacing;
+            clone.style.whiteSpace = computed.whiteSpace;
           }
-
-          clone._restoreTargets = [source, dest];
+          clone._restoreTargets = [source, destination];
           document.body.appendChild(clone);
+          clones.push({ clone, source, destination, from, to });
           source.style.visibility = 'hidden';
-          dest.style.visibility = 'hidden';
-
-          const finalLeft = to.left + offsetX;
-          const finalRight = to.right + offsetX;
-          const finalCenterX = finalLeft + to.width / 2;
-          const finalCenterY = to.top + offsetY + to.height / 2;
-
-          const dx = isText
-            ? (finalRight - from.right)
-            : (finalCenterX - (from.left + from.width / 2));
-          const dy = finalCenterY - (from.top + from.height / 2);
-          const scale = isText
-            ? (parseFloat(destCs.fontSize) || to.height) / (parseFloat(srcCs.fontSize) || from.height)
-            : (to.width / from.width);
-
-          clones.push({ clone, source, dest, dx, dy, scale });
+          destination.style.visibility = 'hidden';
         });
 
         _adminStudentMotionNodes = clones.map(item => item.clone);
         drawer.classList.add('open');
 
-        clones.forEach(({ clone, source, dest, dx, dy, scale }) => {
+        clones.forEach(({ clone, source, destination, from, to }) => {
+          const endX = to.left - travelX;
+          const endY = to.top - travelY;
+          const scaleX = to.width / from.width;
+          const scaleY = to.height / from.height;
+
           const animation = clone.animate([
-            { transform: 'translate3d(0, 0, 0) scale(1)' },
-            { transform: `translate3d(${dx}px, ${dy}px, 0) scale(${scale})` }
+            { transform: 'translate(0, 0) scale(1, 1)' },
+            { transform: `translate(${endX - from.left}px, ${endY - from.top}px) scale(${scaleX}, ${scaleY})` }
           ], {
             duration: 560,
             easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
@@ -3159,12 +3139,13 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
           animation.finished.catch(() => {}).then(() => {
             if (seq !== _adminStudentOpenSeq) return;
             source.style.visibility = '';
-            dest.style.visibility = '';
+            destination.style.visibility = '';
             clone.remove();
             _adminStudentMotionNodes = _adminStudentMotionNodes.filter(node => node !== clone);
           });
         });
 
+        // If no usable source/destination geometry was available, still open normally.
         if (!clones.length) drawer.classList.add('open');
       }, 180);
 
@@ -6159,9 +6140,8 @@ function actAdminAudit(action, row, card, comment) {
   const removedItem = removedIdx > -1 ? adminPendingItems.splice(removedIdx, 1)[0] : null;
 
   card.remove();
-  const remCount = adminPendingItems.length + adminDuelsItems.length;
-  updatePendingBadge(remCount);
-  $('admin-audit-empty').hidden = remCount > 0;
+  updatePendingBadge(adminPendingItems.length);
+  $('admin-audit-empty').hidden = adminPendingItems.length > 0;
   saveAdminCache();
 
   fetch(API, { method: 'POST', body: JSON.stringify({ action, pin: adminPinCache, row, comment }) })
@@ -6175,7 +6155,7 @@ function actAdminAudit(action, row, card, comment) {
       alert(e.message);
       if (removedItem) adminPendingItems.splice(removedIdx, 0, removedItem);
       list.insertBefore(card, next && next.parentNode === list ? next : null);
-      updatePendingBadge(adminPendingItems.length + adminDuelsItems.length);
+      updatePendingBadge(adminPendingItems.length);
       $('admin-audit-empty').hidden = true;
       saveAdminCache();
     });
@@ -7965,7 +7945,6 @@ function openSideDrawer(titleText, targetEl, deferOpenAnimation = false) {
   $('side-drawer-title').textContent = titleText || '';
   targetEl.hidden = false;
   body.replaceChildren(targetEl);
-  body.scrollTop = 0;
 
   backdrop.hidden = false;
   drawer.hidden = false;
