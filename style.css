@@ -2985,10 +2985,10 @@ button.is-loading {
 }
 .lib-tile.is-done::before { background: #10b981; }
 .lib-tile.is-closed {
-  opacity: 0.68;
-  border-style: dashed;
+  border-color: rgba(245, 158, 11, 0.34);
+  background: linear-gradient(160deg, rgba(245, 158, 11, 0.08), var(--input-bg) 65%);
 }
-.lib-tile.is-closed::before { background: #94a3b8; opacity: 0.45; }
+.lib-tile.is-closed::before { background: linear-gradient(90deg, #f59e0b, #fbbf24); opacity: 0.85; }
 .lib-tile:hover {
   transform: translateY(-2px);
   border-color: var(--accent-bright);
@@ -3022,7 +3022,22 @@ button.is-loading {
   flex-shrink: 0;
 }
 .lib-tile.is-done .lt-state { background: #10b981; color: #ffffff; }
-.lib-tile.is-closed .lt-state { background: rgba(148, 163, 184, 0.2); color: #94a3b8; }
+.lib-tile.is-closed .lt-state {
+  width: auto;
+  height: auto;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgba(245, 158, 11, 0.16);
+  color: #b45309;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+:root[data-theme="dark"] .lib-tile.is-closed .lt-state {
+  background: rgba(251, 191, 36, 0.2);
+  color: #fde68a;
+}
 .lt-dot {
   width: 8px;
   height: 8px;
@@ -3111,7 +3126,7 @@ button.is-loading {
   background: linear-gradient(145deg, #065f46, #10b981);
 }
 .lib-d-hero.is-closed {
-  background: linear-gradient(145deg, #334155, #475569);
+  background: linear-gradient(145deg, #92400e, #d97706);
 }
 .lib-d-hero-top {
   display: flex;
