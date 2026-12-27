@@ -1463,32 +1463,87 @@
     </div>
   </div>
 
-  <!-- Student Tab 4: Pieces Library -->
+  <!-- Student Tab 4: Pieces Library (Music Vault) -->
   <div id="library-tab" class="tab-content" hidden>
-    <div class="section-card">
-      <div class="section-title">
-        <svg viewBox="0 0 24 24"><path d="M18 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zM6 4h5v8l-2.5-1.5L6 12V4z"/></svg>
-        مكتبة المحفوظات (<span id="lib-count">0</span>)
+    <div class="lib-vault-hero">
+      <div class="lib-vault-top">
+        <div class="lib-ring" id="lib-ring">
+          <div class="lib-ring-in">
+            <b id="lib-ring-pct">0%</b>
+            <small>حفظك</small>
+          </div>
+        </div>
+        <div class="lib-vault-info">
+          <div class="lib-vault-title">
+            <svg class="ic ic-md" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+            مكتبة الألحان
+            <span class="lib-vault-count" id="lib-count">0</span>
+          </div>
+          <div class="lib-vault-stats">
+            <span class="lv-stat lv-done"><b id="lib-stat-done">0</b> خلّصتهم</span>
+            <span class="lv-stat lv-open"><b id="lib-stat-open">0</b> فاضل</span>
+            <span class="lv-stat lv-gold" id="lib-stat-coup-wrap" hidden><b id="lib-stat-coupons">0</b> كوبون</span>
+          </div>
+        </div>
       </div>
 
-      <div class="lib-cat-switch" id="lib-cat-switch">
-        <button type="button" class="cat-btn active" data-lcat="ALL">الكل</button>
-        <button type="button" class="cat-btn" data-lcat="مردات">مردات</button>
-        <button type="button" class="cat-btn" data-lcat="ألحان">ألحان</button>
+      <button type="button" id="lib-upnext" class="lib-upnext" hidden>
+        <div class="lib-upnext-icon">
+          <svg class="ic ic-md" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+        </div>
+        <div class="lib-upnext-body">
+          <span class="lib-upnext-kicker" id="lib-upnext-kicker">ابدأ بده دلوقتي</span>
+          <strong class="lib-upnext-title" id="lib-upnext-title">---</strong>
+        </div>
+        <span class="lib-upnext-meta" id="lib-upnext-meta"></span>
+      </button>
+    </div>
+
+    <div class="section-card lib-shell-card">
+      <div class="lib-toolbar">
+        <div class="admin-search-box lib-search-wrap">
+          <input id="lib-search" type="text" placeholder="دوّر على لحن أو مرد..." autocomplete="off">
+          <button type="button" id="btn-lib-search-clear" class="admin-search-clear" aria-label="مسح البحث" hidden>×</button>
+        </div>
+        <button type="button" id="lib-sort-cycle" class="lib-sort-pill" title="تغيير الترتيب">
+          <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3 18h6v-2H3v2zM3 6v2h18V6H3zm0 7h12v-2H3v2z"/></svg>
+          <span id="lib-sort-lbl">اللي فاضل الأول</span>
+        </button>
       </div>
 
-      <div class="admin-search-box" style="margin-bottom:8px;">
-        <input id="lib-search" type="text" placeholder="ابحث باسم اللحن أو المرد..." autocomplete="off">
-        <button type="button" id="btn-lib-search-clear" class="admin-search-clear" aria-label="مسح البحث" hidden>×</button>
+      <div class="lib-filter-pills" id="lib-filter-pills">
+        <button type="button" class="lib-pill active" data-lfilter="ALL">الكل</button>
+        <button type="button" class="lib-pill" data-lfilter="OPEN">لسه فاضل</button>
+        <button type="button" class="lib-pill" data-lfilter="مردات">مردات</button>
+        <button type="button" class="lib-pill" data-lfilter="ألحان">ألحان</button>
+        <button type="button" class="lib-pill" data-lfilter="DONE">خلّصتهم</button>
       </div>
 
-      <div class="admin-sort-row" id="lib-sort-row" style="margin-top:0;">
-        <button type="button" class="admin-sort-btn active" data-lsort="order">الترتيب</button>
-        <button type="button" class="admin-sort-btn" data-lsort="alpha">أبجدي</button>
-        <button type="button" class="admin-sort-btn" data-lsort="status">المتبقي أولاً</button>
-      </div>
+      <div id="lib-list" class="lib-grid"></div>
+    </div>
 
-      <div id="lib-list"></div>
+    <!-- Piece Studio Detail Sheet (mounted into #side-drawer on tap) -->
+    <div id="lib-detail-sheet" class="lib-detail-sheet" hidden>
+      <div class="lib-d-hero" id="lib-d-hero"></div>
+      <div class="lib-d-actions" id="lib-d-actions"></div>
+      <div id="lib-d-words-wrap" class="lib-d-words-wrap" hidden>
+        <div class="pw-head">
+          <span class="pw-title">
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+            الكلمات
+          </span>
+          <div class="pw-tools">
+            <button type="button" id="lib-d-font-dec" class="pw-tool-btn" aria-label="تصغير الخط">أ-</button>
+            <button type="button" id="lib-d-font-inc" class="pw-tool-btn" aria-label="تكبير الخط">أ+</button>
+          </div>
+        </div>
+        <div id="lib-d-words-body" class="lib-d-words-body" dir="auto"></div>
+      </div>
+      <div class="lib-d-nav" id="lib-d-nav" hidden>
+        <button type="button" id="lib-d-prev" class="lib-d-nav-btn">→ اللي قبله</button>
+        <span id="lib-d-pos" class="lib-d-pos">1 / 1</span>
+        <button type="button" id="lib-d-next" class="lib-d-nav-btn">اللي بعده ←</button>
+      </div>
     </div>
   </div>
 </main>
