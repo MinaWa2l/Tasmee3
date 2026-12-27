@@ -1330,8 +1330,9 @@ function renderStudentLibrary() {
   const totalCount = allItems.length;
   const doneCount = allItems.filter(x => x.status === 'done').length;
   const openItems = allItems.filter(x => x.status === 'open');
+  const availableCount = doneCount + openItems.length;
   const openCoupons = openItems.reduce((sum, x) => sum + x.coupons, 0);
-  const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+  const pct = availableCount > 0 ? Math.round((doneCount / availableCount) * 100) : 0;
 
   if ($('lib-ring')) {
     const ringCol = progColor(pct);
