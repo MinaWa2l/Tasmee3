@@ -296,7 +296,7 @@ function syncCustomSelect(id) {
   });
 }
 
-['piece', 'cohort-select', 'admin-cohort-select', 'qr-session-select', 'qr-date-select', 'duel-any-select'].forEach(id => {
+['piece', 'cohort-select', 'admin-cohort-select', 'qr-session-select', 'qr-date-select', 'duel-any-select', 'ap-year-filter'].forEach(id => {
   const wrap = $('wrap-' + id), trig = $('trig-' + id), sel = $(id);
   if (!wrap || !trig || !sel) return;
   trig.addEventListener('click', (e) => {

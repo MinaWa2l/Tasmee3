@@ -847,7 +847,8 @@
             <input id="ap-search" type="text" placeholder="ابحث في المحفوظات..." autocomplete="off">
             <button type="button" id="btn-ap-search-clear" class="admin-search-clear" aria-label="مسح البحث" hidden>×</button>
           </div>
-          <select id="ap-year-filter" class="ap-year-filter" aria-label="فلترة بالسنة">
+          <div class="c-select-wrap" id="wrap-ap-year-filter" style="width:150px; flex:0 0 150px;">
+  <select id="ap-year-filter" class="native-select-hidden" aria-label="فلترة بالسنة">
             <option value="">كل السنين</option>
             <option value="__NONE__">بدون سنة</option>
             <option value="أولى">أولى</option>
@@ -862,7 +863,13 @@
             <option value="أولى ثانوي">أولى ثانوي</option>
             <option value="تانية ثانوي">تانية ثانوي</option>
             <option value="تالتة ثانوي">تالتة ثانوي</option>
-          </select>
+            </select>
+  <button type="button" class="c-select-trigger" id="trig-ap-year-filter">
+    <span class="c-select-label">كل السنين</span>
+    <svg class="c-chevron" viewBox="0 0 24 24"><path d="M7.41 8.59 12 13.17l4.59-4.58L18 10l-6 6-6-6z"/></svg>
+  </button>
+  <div class="c-select-menu" id="menu-ap-year-filter"></div>
+</div>
         </div>
 
         <div id="admin-pieces-list"></div>
