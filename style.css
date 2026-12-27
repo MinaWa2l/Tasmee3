@@ -1356,8 +1356,7 @@ audio { width: 100%; margin-top: 16px; height: 44px; border-radius: 12px; }
 .side-drawer-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(2, 11, 28, 0.55);
-  backdrop-filter: blur(3px);
+  background: rgba(2, 11, 28, 0.58);
   z-index: 1050;
 }
 
@@ -1541,7 +1540,7 @@ audio { width: 100%; margin-top: 16px; height: 44px; border-radius: 12px; }
 }
 
 /* إحساس الدوسة على أي زرار */
-button:not(:disabled):active {
+:where(button:not(:disabled):active) {
   transform: scale(0.96);
   transition: transform 0.08s ease;
 }
@@ -2784,26 +2783,25 @@ button.is-loading {
 
 .lib-filter-pills {
   display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  padding-bottom: 4px;
+  flex-wrap: nowrap;
+  gap: 4px;
   margin-bottom: 12px;
-  scrollbar-width: none;
 }
-.lib-filter-pills::-webkit-scrollbar { display: none; }
 .lib-pill {
+  flex: 1 1 auto;
+  min-width: 0;
   width: auto !important;
-  flex: 0 0 auto;
   margin: 0 !important;
-  padding: 6px 13px !important;
+  padding: 6px 4px !important;
   border-radius: 99px !important;
-  font-size: 12.5px !important;
+  font-size: 11px !important;
   font-weight: 800;
   border: 1px solid var(--line);
   background: var(--input-bg);
   color: var(--fg);
   cursor: pointer;
   white-space: nowrap;
+  text-align: center;
 }
 .lib-pill.active {
   background: linear-gradient(135deg, var(--accent), var(--accent-bright));
@@ -3173,9 +3171,37 @@ button.is-loading {
   animation: libSortSpin 0.38s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Bento tiles staggered pop + status dot pulse */
+/* Bento tiles staggered pop + status dot pulse + glass depth */
+.lib-tile {
+  box-shadow: 0 6px 18px -6px rgba(15, 45, 89, 0.12), inset 0 1px 0 var(--glass-inset);
+}
+.lib-tile.has-thumb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--lt-thumb);
+  background-size: cover;
+  background-position: center;
+  opacity: 0.14;
+  filter: blur(2px) saturate(1.25);
+  transform: scale(1.08);
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 0.25s ease, transform 0.3s ease;
+}
+:root[data-theme="dark"] .lib-tile.has-thumb::after {
+  opacity: 0.2;
+}
+.lib-tile.has-thumb:hover::after {
+  opacity: 0.28;
+  transform: scale(1.14);
+}
+.lib-tile > * {
+  position: relative;
+  z-index: 1;
+}
 .lib-tile.ui-anim-row {
-  animation: libTilePop 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: libTilePop 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 .lib-tile:active { transform: scale(0.95); }
 .lib-tile.is-open .lt-dot {

@@ -1327,6 +1327,20 @@ function renderStudentLibrary() {
   }
   if ($('lib-stat-done')) $('lib-stat-done').textContent = doneCount;
   if ($('lib-stat-open')) $('lib-stat-open').textContent = openItems.length;
+
+  // Live counts on filter pills
+  const pillCounts = {
+    ALL: totalCount,
+    OPEN: openItems.length,
+    'مردات': allItems.filter(x => x.cat === 'مردات').length,
+    'ألحان': allItems.filter(x => x.cat === 'ألحان').length,
+    DONE: doneCount
+  };
+  const pillLabels = { ALL: 'الكل', OPEN: 'فاضل', 'مردات': 'مردات', 'ألحان': 'ألحان', DONE: 'خلّصتهم' };
+  document.querySelectorAll('#lib-filter-pills .lib-pill').forEach(b => {
+    const k = b.dataset.lfilter;
+    if (pillLabels[k]) b.textContent = `${pillLabels[k]} (${pillCounts[k] || 0})`;
+  });
   if ($('lib-stat-coup-wrap')) {
     $('lib-stat-coup-wrap').hidden = openCoupons <= 0;
     $('lib-stat-coupons').textContent = '+' + openCoupons;
@@ -1392,6 +1406,12 @@ function renderStudentLibrary() {
     tile.className = 'lib-tile' +
       (it.status === 'done' ? ' is-done' : (it.status === 'closed' ? ' is-closed' : ' is-open')) +
       (it.cat === 'ألحان' ? ' is-alhan' : ' is-marad');
+
+    const ytThumbId = getYtId(it.url);
+    if (ytThumbId) {
+      tile.classList.add('has-thumb');
+      tile.style.setProperty('--lt-thumb', `url("https://img.youtube.com/vi/${ytThumbId}/mqdefault.jpg")`);
+    }
 
     const topRow = document.createElement('div');
     topRow.className = 'lt-top';
