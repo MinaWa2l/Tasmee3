@@ -1057,19 +1057,22 @@
     </button>
 
     <div class="section-card">
-            <div class="section-title">
-        <svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/></svg>
-        التسجيل
-        <button type="button" id="notif-bell" class="notif-bell" aria-label="الإشعارات">
-          <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
-          <span id="notif-bell-count" class="notif-bell-count" hidden>0</span>
-        </button>
+      <div class="section-title recite-head">
+        <div class="recite-user">
+          <img id="recite-user-avatar" class="recite-user-avatar" src="default_avatar.png" alt="" onerror="this.onerror=null;this.src='default_avatar.png'">
+          <span id="recite-user-greet" class="recite-user-greet">التسجيل</span>
+        </div>
+        <div class="recite-head-actions">
+          <button type="button" id="chal-trig" class="challenge-trigger chal-head-pill" hidden>
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M20 6h-2.18c.11-.31.18-.65.18-1a2.996 2.996 0 0 0-5.5-1.65l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-5-2c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zM9 4c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm11 15H4v-2h16v2zm0-5H4V8h5.08L7 10.83 8.62 12 11 8.76l1-1.36 1 1.36L15.38 12 17 10.83 14.92 8H20v6z"/></svg>
+            <span>تحدي المردات</span>
+          </button>
+          <button type="button" id="notif-bell" class="notif-bell" aria-label="الإشعارات">
+            <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+            <span id="notif-bell-count" class="notif-bell-count" hidden>0</span>
+          </button>
+        </div>
       </div>
-
-      <button id="chal-trig" class="challenge-trigger" hidden>
-        <svg class="ic ic-md" viewBox="0 0 24 24"><path d="M20 6h-2.18c.11-.31.18-.65.18-1a2.996 2.996 0 0 0-5.5-1.65l-.5.67-.5-.68C10.96 2.54 10.05 2 9 2 7.34 2 6 3.34 6 5c0 .35.07.69.18 1H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-5-2c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zM9 4c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm11 15H4v-2h16v2zm0-5H4V8h5.08L7 10.83 8.62 12 11 8.76l1-1.36 1 1.36L15.38 12 17 10.83 14.92 8H20v6z"/></svg>
-        صندوق تحدي المردات
-      </button>
 
       <div id="chal-card" class="chal-card" hidden>
         <div class="chal-title">
@@ -1157,8 +1160,12 @@
               </a>
               <a id="ppdf" class="media-pill media-pill-pdf" target="_blank" rel="noopener" hidden>
                 <svg class="ic ic-md" viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
-                <span>ملف PDF</span>
+                <span>PDF</span>
               </a>
+              <button type="button" id="pwords-btn" class="media-pill media-pill-words" hidden>
+                <svg class="ic ic-md" viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h10v2H4z"/></svg>
+                <span>الكلمات</span>
+              </button>
             </div>
           </div>
           <div id="recite-player-wrap" class="recite-player-wrap" hidden></div>

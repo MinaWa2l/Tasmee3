@@ -208,10 +208,17 @@ function syncLoginAvatar(name) {
 }
 
 function syncProfileAvatar(name) {
-  const img = $('profile-avatar-img');
-  if (img) {
-    img.onerror = () => { img.onerror = null; img.src = 'default_avatar.png'; };
-    img.src = getAvatarUrl(name);
+  const url = getAvatarUrl(name);
+  ['profile-avatar-img', 'recite-user-avatar'].forEach(id => {
+    const img = $(id);
+    if (img) {
+      img.onerror = () => { img.onerror = null; img.src = 'default_avatar.png'; };
+      img.src = url;
+    }
+  });
+  if ($('recite-user-greet')) {
+    const first = String(name || '').trim().split(/\s+/)[0];
+    $('recite-user-greet').textContent = first ? `أهلاً يا ${first}` : 'التسجيل';
   }
   if ($('btn-del-my-avatar')) $('btn-del-my-avatar').hidden = !(name && avatarsMap[name]);
   syncLoginAvatar(name);
@@ -393,20 +400,42 @@ function playLoseSound() {
 }
 
 let pwFontSize = 16;
+let _pwOpenKey = '';
 function showPieceWords() {
   const box = $('piece-words-box');
-  if (!box) return;
+  const btn = $('pwords-btn');
   const cat = $('category').value, p = $('piece').value;
+  const key = (cat && p) ? `${cat}::${p}` : '';
   const txt = (cat && p && textsMap[cat]) ? String(textsMap[cat][p] || '').trim() : '';
+
+  if (btn) btn.hidden = !txt;
   if (!txt) {
-    box.hidden = true;
-    return;
+    _pwOpenKey = '';
+    if (box) box.hidden = true;
+    if (btn) btn.classList.remove('is-open');
+    return false;
   }
-  $('piece-words-body').textContent = txt;
-  box.style.setProperty('--pw-fs', pwFontSize + 'px');
-  box.hidden = false;
+
+  if (box) {
+    $('piece-words-body').textContent = txt;
+    box.style.setProperty('--pw-fs', pwFontSize + 'px');
+    box.classList.remove('collapsed');
+    const isOpen = (_pwOpenKey === key);
+    box.hidden = !isOpen;
+    if (btn) btn.classList.toggle('is-open', isOpen);
+  }
+  return true;
 }
 
+if ($('pwords-btn')) {
+  $('pwords-btn').onclick = () => {
+    const cat = $('category').value, p = $('piece').value;
+    const key = (cat && p) ? `${cat}::${p}` : '';
+    if (!key) return;
+    _pwOpenKey = (_pwOpenKey === key) ? '' : key;
+    showPieceWords();
+  };
+}
 if ($('pw-font-inc')) {
   $('pw-font-inc').onclick = () => {
     pwFontSize = Math.min(24, pwFontSize + 2);
@@ -421,8 +450,9 @@ if ($('pw-font-dec')) {
 }
 if ($('pw-toggle')) {
   $('pw-toggle').onclick = () => {
-    const collapsed = $('piece-words-box').classList.toggle('collapsed');
-    $('pw-toggle').textContent = collapsed ? 'إظهار' : 'إخفاء';
+    _pwOpenKey = '';
+    if ($('piece-words-box')) $('piece-words-box').hidden = true;
+    if ($('pwords-btn')) $('pwords-btn').classList.remove('is-open');
   };
 }
 
@@ -488,18 +518,17 @@ function showLink() {
     if (pdf) $('ppdf').href = pdf;
   }
 
+  const hasWords = showPieceWords();
+
   if (bar) {
-    const hasAny = Boolean(u || pdf);
-    const hasBoth = Boolean(u && pdf);
+    const hasAny = Boolean(u || pdf || hasWords);
     bar.classList.toggle('is-empty', !hasAny);
-    bar.classList.toggle('is-dual', hasBoth);
     if (hasAny) {
       bar.classList.remove('media-swap');
       void bar.offsetWidth;
       bar.classList.add('media-swap');
     }
   }
-  showPieceWords();
 }
 
 function setRec(on, text) {
