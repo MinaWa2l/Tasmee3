@@ -6284,6 +6284,12 @@ $('btn-audit-refresh').onclick = () => {
   if (adminAuditMode === 'recents') loadAdminRecents();
   else loadAdminAudit();
 };
+if ($('btn-students-refresh')) {
+  $('btn-students-refresh').onclick = () => {
+    loadAdminAudit();
+    refreshLists().catch(() => {});
+  };
+}
 
 function renderAdminDone(names) {
   const box = $('admin-done-list');
