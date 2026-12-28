@@ -3469,6 +3469,14 @@ function renderAdminList() {
   const wrap = $('admin-students-list');
   const fragment = document.createDocumentFragment();
 
+  const keepHiddenName = (
+    _drawerTargetEl === $('admin-detail-view') &&
+    $('side-drawer') && !$('side-drawer').hidden &&
+    !$('side-drawer').classList.contains('is-closing') &&
+    adminCurrentStudent
+  ) ? adminCurrentStudent : '';
+  if (keepHiddenName) _hiddenAdminStudentSources = [];
+
   list.forEach(s => {
     const card = document.createElement('div');
     card.className = 'admin-student-card' + (s.enteredAltar ? ' has-altar' : '');
@@ -3493,6 +3501,16 @@ function renderAdminList() {
         ${chalBadge}
       </div>
     `;
+    if (keepHiddenName && s.name === keepHiddenName) {
+      const av = card.querySelector('.admin-st-name .avatar-sm');
+      const nm = card.querySelector('.admin-st-name span');
+      [av, nm].forEach(el => {
+        if (el) {
+          el.style.visibility = 'hidden';
+          _hiddenAdminStudentSources.push(el);
+        }
+      });
+    }
     card.onclick = () => openAdminStudent(s, card);
     fragment.appendChild(card);
   });
@@ -3658,6 +3676,19 @@ function loadAdminCouponLogs(name) {
 
 let _adminStudentOpenSeq = 0;
 let _adminStudentMotionNodes = [];
+let _hiddenAdminStudentSources = [];
+
+function _restoreAdminStudentSources(fade = false) {
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  _hiddenAdminStudentSources.forEach(el => {
+    if (!el) return;
+    el.style.visibility = '';
+    if (fade && !reducedMotion && el.isConnected && typeof el.animate === 'function') {
+      el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+    }
+  });
+  _hiddenAdminStudentSources = [];
+}
 
 function _clearAdminStudentMotion() {
   if ($('btn-admin-change-avatar')) $('btn-admin-change-avatar').classList.remove('is-entering');
@@ -3678,6 +3709,7 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
 
     if (sourceAvatar && sourceName) {
       _clearAdminStudentMotion();
+      _restoreAdminStudentSources(false);
       const drawer = $('side-drawer');
       const backdrop = $('side-drawer-backdrop');
 
@@ -3793,7 +3825,7 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
             startTransform = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
           }
 
-          clone._restoreTargets = [source, destination];
+          clone._restoreTargets = [destination];
           document.body.appendChild(clone);
           clones.push({
             clone,
@@ -3805,6 +3837,7 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
             endColor: dstComputed.color
           });
           source.style.visibility = 'hidden';
+          _hiddenAdminStudentSources.push(source);
           destination.style.visibility = 'hidden';
         });
 
@@ -3819,7 +3852,7 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
           return Promise.resolve();
         };
 
-        clones.forEach(({ clone, source, destination, isName, startTransform }) => {
+        clones.forEach(({ clone, destination, isName, startTransform }) => {
           const keyframes = [
             { transform: startTransform },
             { transform: 'translate(0, 0) scale(1, 1)' }
@@ -3833,7 +3866,6 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
 
           animation.finished.catch(() => {}).then(waitForDrawer).then(() => {
             if (seq !== _adminStudentOpenSeq) return;
-            source.style.visibility = '';
             destination.style.visibility = '';
             clone.remove();
             _adminStudentMotionNodes = _adminStudentMotionNodes.filter(node => node !== clone);
@@ -8837,6 +8869,7 @@ let _drawerCloseTimer = null;
 function _finalizeCloseSideDrawer() {
   clearTimeout(_drawerCloseTimer);
   _drawerCloseTimer = null;
+  _restoreAdminStudentSources(false);
   const backdrop = $('side-drawer-backdrop');
   const drawer = $('side-drawer');
   if (drawer) {
@@ -8912,6 +8945,7 @@ function closeSideDrawer(immediate = false) {
   }
 
   clearTimeout(_drawerCloseTimer);
+  _restoreAdminStudentSources(true);
   drawer.classList.add('is-closing');
   drawer.classList.remove('open');
   drawer.setAttribute('aria-hidden', 'true');
