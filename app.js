@@ -89,6 +89,7 @@ const SVG_ICONS = {
   link: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z"/></svg>',
   calendar: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11z"/></svg>',
   send: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>',
+  telegram: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>',
   checkCircle: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>',
   wifiOff: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M23.64 7c-.45-.34-4.93-4-11.64-4-1.5 0-2.89.19-4.15.48L18.18 13.8 23.64 7zm-6.6 8.22L3.27 1.44 2 2.72l2.05 2.06C1.91 5.76.59 6.82.36 7L12 21.5l3.07-3.82 3.2 3.2 1.27-1.27-2.5-2.39z"/></svg>',
   cloudUpload: '<svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>',
@@ -1152,7 +1153,10 @@ function switchTab(tabId) {
 
   if (tabId !== 'recite') closeRecitePlayer();
   if (tabId === 'library') renderStudentLibrary();
-  if (tabId === 'profile' && attChart) setTimeout(() => attChart.resize(), 40);
+  if (tabId === 'profile') {
+    if (attChart) setTimeout(() => attChart.resize(), 40);
+    refreshStudentCouponsSilently();
+  }
   if (tabId === 'games') {
     const n = $('name').value;
     if (allNames.includes(n)) {
@@ -2619,15 +2623,36 @@ function fetchHistory(name) {
 }
 
 function animateValue(obj, start, end, duration) {
-  if (start === end) { obj.textContent = end; return; }
+  if (!obj) return;
+  if (obj._animRafId) {
+    window.cancelAnimationFrame(obj._animRafId);
+    obj._animRafId = null;
+  }
+  const seq = (obj._animSeq || 0) + 1;
+  obj._animSeq = seq;
+  const from = (obj._animActive && Number.isFinite(Number(obj.textContent))) ? Number(obj.textContent) : start;
+  if (from === end || duration <= 0) {
+    obj._animActive = false;
+    obj.textContent = end;
+    return;
+  }
+  obj._animActive = true;
   let startTimestamp = null;
   const step = (timestamp) => {
+    if (obj._animSeq !== seq) return;
     if (!startTimestamp) startTimestamp = timestamp;
     const progress = Math.min((timestamp - startTimestamp) / duration, 1);
     const easeOut = 1 - Math.pow(1 - progress, 3);
-    obj.textContent = Math.floor(easeOut * (end - start) + start);
-    if (progress < 1) window.requestAnimationFrame(step); else obj.textContent = end;
-  }; window.requestAnimationFrame(step);
+    obj.textContent = Math.round(easeOut * (end - from) + from);
+    if (progress < 1) {
+      obj._animRafId = window.requestAnimationFrame(step);
+    } else {
+      obj._animRafId = null;
+      obj._animActive = false;
+      obj.textContent = end;
+    }
+  };
+  obj._animRafId = window.requestAnimationFrame(step);
 }
 
 function updateChart(records) {
@@ -2761,7 +2786,7 @@ function fetchStudentBundle(name) {
     $('coupons-box').classList.remove('show');
   }
 
-  fetch(API + '?action=studentBundle&name=' + encodeURIComponent(name) + '&t=' + Date.now())
+  fetch(API + '?action=studentBundle&name=' + encodeURIComponent(name) + '&t=' + Date.now(), { cache: 'no-store' })
     .then(r => r.json())
     .then(b => {
       if (!b || b.error) return;
@@ -2773,6 +2798,28 @@ function fetchStudentBundle(name) {
       renderStudentAnnouncement(b.announcement);
       checkStatusChanges(name, b.history || []);
       if (b.duelInbox) syncDuelInboxNotifs(name, b.duelInbox.incoming || []);
+    })
+    .catch(() => {});
+}
+
+let _lastSilentCouponSync = 0;
+function refreshStudentCouponsSilently(force = false) {
+  const n = $('name') && $('name').value;
+  if (!n || !allNames.includes(n) || !$('login-screen').hidden || !$('admin-dashboard').hidden) return;
+  const now = Date.now();
+  if (!force && now - _lastSilentCouponSync < 8000) return;
+  _lastSilentCouponSync = now;
+  const cacheKey = 'student_bundle_' + currentCohort + '_' + n;
+  fetch(API + '?action=attendance&name=' + encodeURIComponent(n) + '&t=' + now, { cache: 'no-store' })
+    .then(r => r.json())
+    .then(att => {
+      if (!att || att.error || $('name').value !== n) return;
+      renderAttendanceData(att);
+      try {
+        const cached = JSON.parse(localStorage.getItem(cacheKey)) || {};
+        cached.attendance = att;
+        localStorage.setItem(cacheKey, JSON.stringify(cached));
+      } catch (e) {}
     })
     .catch(() => {});
 }
@@ -3424,20 +3471,26 @@ function renderAdminList() {
 
   list.forEach(s => {
     const card = document.createElement('div');
-    card.className = 'admin-student-card';
+    card.className = 'admin-student-card' + (s.enteredAltar ? ' has-altar' : '');
     const totalRem = s.remMarad + s.remAlhan;
+    const totalGame = (s.gameDone ?? 0) + (s.gameRem ?? 0);
     const chalBadge = getChallengeStatusBadge(s);
+    const hasTg = Boolean(s.tgLinked ?? s.hasTg);
+    const statusIcons = `${s.enteredAltar ? `<span class="a-badge a-altar a-icon-only" title="دخل الهيكل">${SVG_ICONS.crown}</span>` : ''}${s.hasPin ? `<span class="a-badge a-ok a-icon-only" title="محمي برقم سري">${SVG_ICONS.lock}</span>` : ''}${hasTg ? `<span class="a-badge a-tg a-icon-only" title="مفعّل إشعارات تليجرام">${SVG_ICONS.telegram}</span>` : ''}`;
     card.innerHTML = `
-      <div class="admin-st-top">
-        <span class="admin-st-name" style="display:flex; align-items:center; gap:8px;">${avatarImgHtml(s.name, 'avatar-sm')}<span>${s.name}</span></span>
-        <span class="a-badge a-gold">${SVG_ICONS.ticket} ${s.coupons}</span>
+      <div class="stu-card-bar">
+        <div class="stu-card-icons">${statusIcons}</div>
+        <span class="a-badge a-gold stu-card-coupons">${SVG_ICONS.ticket} ${s.coupons}</span>
+      </div>
+      <div class="admin-st-name">
+        ${avatarImgHtml(s.name, 'avatar-sm')}
+        <span>${s.name}</span>
       </div>
       <div class="admin-st-badges">
-        <span class="a-badge a-prog">مردات: ${s.progress}%</span>
-        <span class="a-badge ${totalRem ? 'a-rem' : 'a-ok'}">${totalRem ? `متبقي: ${s.remMarad} مرد، ${s.remAlhan} لحن` : 'مخلّص كله'}</span>
+        <span class="a-badge a-prog">مردات ${s.progress}%</span>
+        <span class="a-badge ${totalRem ? 'a-rem' : 'a-ok'}">${totalRem ? `${s.remMarad} مرد · ${s.remAlhan} لحن` : 'مخلّص كله'}</span>
+        <span class="a-badge a-ok">${SVG_ICONS.puzzle} ${s.gameDone ?? 0}${totalGame ? '/' + totalGame : ''}</span>
         ${chalBadge}
-        <span class="a-badge a-ok">${SVG_ICONS.puzzle} ${s.gameDone ?? 0} / متبقي ${s.gameRem ?? 0}</span>
-        ${s.hasPin ? `<span class="a-badge a-ok" title="محمي برقم سري">${SVG_ICONS.lock}</span>` : ''}
       </div>
     `;
     card.onclick = () => openAdminStudent(s, card);
@@ -3447,7 +3500,32 @@ function renderAdminList() {
   staggerAnim(wrap, '.admin-student-card', 20, 180);
 }
 
+function renderAdminTgStatus(linked) {
+  const el = $('ad-tg-status');
+  if (!el) return;
+  if (linked === undefined || linked === null) {
+    el.hidden = true;
+    el.replaceChildren();
+    return;
+  }
+  el.hidden = false;
+  el.className = linked ? 'a-badge a-tg' : 'a-badge a-muted';
+  el.innerHTML = linked
+    ? `${SVG_ICONS.telegram} تليجرام`
+    : `${SVG_ICONS.telegram} بدون تليجرام`;
+}
+
 function renderAdminStudentDetails(data) {
+  if (data && data.attendance && data.attendance.tgLinked !== undefined) {
+    const linked = Boolean(data.attendance.tgLinked);
+    renderAdminTgStatus(linked);
+    const st = adminStudents.find(x => x.name === adminCurrentStudent);
+    if (st && st.tgLinked !== linked) {
+      st.tgLinked = linked;
+      saveAdminCache();
+      if (!_adminStudentMotionNodes.length) renderAdminList();
+    }
+  }
   const records = (data.attendance && data.attendance.records) || [];
   const attEl = $('ad-att-list');
   if (!records.length) {
@@ -3582,6 +3660,7 @@ let _adminStudentOpenSeq = 0;
 let _adminStudentMotionNodes = [];
 
 function _clearAdminStudentMotion() {
+  if ($('btn-admin-change-avatar')) $('btn-admin-change-avatar').classList.remove('is-entering');
   _adminStudentMotionNodes.forEach(node => {
     try { node.getAnimations().forEach(animation => animation.cancel()); } catch (e) {}
     if (node._restoreTargets) {
@@ -3601,15 +3680,19 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
       _clearAdminStudentMotion();
       const drawer = $('side-drawer');
       const backdrop = $('side-drawer-backdrop');
-      const seq = ++_adminStudentOpenSeq;
 
       // Prepare the destination content first, without starting the drawer motion.
       openAdminStudent(s, sourceCard, true);
+      if ($('btn-admin-change-avatar')) $('btn-admin-change-avatar').classList.add('is-entering');
+      const seq = ++_adminStudentOpenSeq;
 
-      if (backdrop) backdrop.hidden = false;
+      if (backdrop) {
+        backdrop.hidden = false;
+        requestAnimationFrame(() => backdrop.classList.add('open'));
+      }
       if (drawer) {
         drawer.hidden = false;
-        drawer.classList.remove('open');
+        drawer.classList.remove('open', 'is-closing');
         drawer.setAttribute('aria-hidden', 'false');
       }
 
@@ -3630,43 +3713,96 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
         ];
         const clones = [];
 
-        // Measure the destination while the sheet is closed, then compensate
-        // for its off-screen transform to get its final on-screen position.
+        // Measure the destination while the sheet is closed, then subtract
+        // the drawer's closed translate offset to get its final on-screen position.
         const drawerRect = drawer.getBoundingClientRect();
         const isMobile = window.matchMedia('(max-width: 640px)').matches;
-        const travelX = isMobile ? 0 : drawerRect.width;
-        const travelY = isMobile ? drawerRect.height : 0;
+        const drawerTransform = getComputedStyle(drawer).transform;
+        let offsetX = isMobile ? 0 : -drawerRect.width;
+        let offsetY = isMobile ? drawerRect.height : 0;
+        if (drawerTransform === 'none') {
+          offsetX = 0;
+          offsetY = 0;
+        } else if (drawerTransform && typeof DOMMatrixReadOnly === 'function') {
+          const matrix = new DOMMatrixReadOnly(drawerTransform);
+          offsetX = matrix.m41;
+          offsetY = matrix.m42;
+        }
 
         pairs.forEach(([source, destination]) => {
           const from = source.getBoundingClientRect();
           const to = destination.getBoundingClientRect();
           if (!from.width || !from.height || !to.width || !to.height) return;
 
-          const clone = source.cloneNode(true);
-          const computed = getComputedStyle(source);
+          const endX = to.left - offsetX;
+          const endY = to.top - offsetY;
+          const endRight = to.right - offsetX;
+
+          const clone = destination.cloneNode(true);
+          clone.removeAttribute('id');
+          const srcComputed = getComputedStyle(source);
+          const dstComputed = getComputedStyle(destination);
+          const isName = source === sourceName;
+          const isRtl = dstComputed.direction !== 'ltr';
+
           Object.assign(clone.style, {
             position: 'fixed',
-            left: `${from.left}px`,
-            top: `${from.top}px`,
-            width: `${from.width}px`,
-            height: `${from.height}px`,
+            left: `${endX}px`,
+            top: `${endY}px`,
+            width: `${to.width}px`,
+            height: `${to.height}px`,
+            boxSizing: 'border-box',
             margin: '0',
             zIndex: '2000',
             pointerEvents: 'none',
-            transformOrigin: 'top left',
+            transformOrigin: isName && isRtl ? 'top right' : 'top left',
             transition: 'none'
           });
 
-          if (source === sourceName) {
-            clone.style.font = computed.font;
-            clone.style.color = computed.color;
-            clone.style.lineHeight = computed.lineHeight;
-            clone.style.letterSpacing = computed.letterSpacing;
-            clone.style.whiteSpace = computed.whiteSpace;
+          if (isName) {
+            const dstFont = parseFloat(dstComputed.fontSize) || 19;
+            clone.style.font = dstComputed.font;
+            clone.style.fontFamily = dstComputed.fontFamily;
+            clone.style.fontSize = dstComputed.fontSize;
+            clone.style.fontWeight = dstComputed.fontWeight;
+            clone.style.lineHeight = dstComputed.lineHeight;
+            clone.style.letterSpacing = dstComputed.letterSpacing;
+            clone.style.textAlign = dstComputed.textAlign;
+            clone.style.direction = dstComputed.direction;
+            clone.style.whiteSpace = to.height < dstFont * 2.5 ? 'nowrap' : dstComputed.whiteSpace;
+            clone.style.wordBreak = dstComputed.wordBreak;
+            clone.style.color = dstComputed.color;
+          } else if (source.currentSrc || source.src) {
+            clone.src = source.currentSrc || source.src;
           }
+
+          let startTransform;
+          if (isName) {
+            const srcFont = parseFloat(srcComputed.fontSize) || 15;
+            const dstFont = parseFloat(dstComputed.fontSize) || 19;
+            const uniformScale = srcFont / dstFont;
+            const dx = isRtl ? (from.right - endRight) : (from.left - endX);
+            const dy = from.top - endY;
+            startTransform = `translate(${dx}px, ${dy}px) scale(${uniformScale})`;
+          } else {
+            const dx = from.left - endX;
+            const dy = from.top - endY;
+            const sx = from.width / to.width;
+            const sy = from.height / to.height;
+            startTransform = `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`;
+          }
+
           clone._restoreTargets = [source, destination];
           document.body.appendChild(clone);
-          clones.push({ clone, source, destination, from, to });
+          clones.push({
+            clone,
+            source,
+            destination,
+            isName,
+            startTransform,
+            startColor: srcComputed.color,
+            endColor: dstComputed.color
+          });
           source.style.visibility = 'hidden';
           destination.style.visibility = 'hidden';
         });
@@ -3674,32 +3810,48 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
         _adminStudentMotionNodes = clones.map(item => item.clone);
         drawer.classList.add('open');
 
-        clones.forEach(({ clone, source, destination, from, to }) => {
-          const endX = to.left - travelX;
-          const endY = to.top - travelY;
-          const scaleX = to.width / from.width;
-          const scaleY = to.height / from.height;
+        const waitForDrawer = () => {
+          try {
+            const anims = drawer.getAnimations().filter(a => a.playState === 'running');
+            if (anims.length) return Promise.all(anims.map(a => a.finished.catch(() => {})));
+          } catch (e) {}
+          return Promise.resolve();
+        };
 
-          const animation = clone.animate([
-            { transform: 'translate(0, 0) scale(1, 1)' },
-            { transform: `translate(${endX - from.left}px, ${endY - from.top}px) scale(${scaleX}, ${scaleY})` }
-          ], {
+        clones.forEach(({ clone, source, destination, isName, startTransform, startColor, endColor }) => {
+          const keyframes = isName
+            ? [
+                { transform: startTransform, color: startColor },
+                { transform: 'translate(0, 0) scale(1)', color: endColor }
+              ]
+            : [
+                { transform: startTransform },
+                { transform: 'translate(0, 0) scale(1, 1)' }
+              ];
+
+          const animation = clone.animate(keyframes, {
             duration: 560,
             easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
             fill: 'forwards'
           });
 
-          animation.finished.catch(() => {}).then(() => {
+          animation.finished.catch(() => {}).then(waitForDrawer).then(() => {
             if (seq !== _adminStudentOpenSeq) return;
             source.style.visibility = '';
             destination.style.visibility = '';
             clone.remove();
             _adminStudentMotionNodes = _adminStudentMotionNodes.filter(node => node !== clone);
+            if (!isName && $('btn-admin-change-avatar')) {
+              $('btn-admin-change-avatar').classList.remove('is-entering');
+            }
           });
         });
 
         // If no usable source/destination geometry was available, still open normally.
-        if (!clones.length) drawer.classList.add('open');
+        if (!clones.length) {
+          if ($('btn-admin-change-avatar')) $('btn-admin-change-avatar').classList.remove('is-entering');
+          drawer.classList.add('open');
+        }
       }, 180);
 
       return;
@@ -3713,8 +3865,62 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
     $('ad-avatar').onerror = () => { $('ad-avatar').onerror = null; $('ad-avatar').src = 'default_avatar.png'; };
     $('ad-avatar').src = getAvatarUrl(s.name);
   }
+  const syncAdminAvatarBtns = () => {
+    const hasAvatar = Boolean(avatarsMap[s.name]);
+    if ($('btn-admin-del-avatar')) $('btn-admin-del-avatar').hidden = !hasAvatar;
+    if ($('btn-admin-upload-avatar')) $('btn-admin-upload-avatar').textContent = hasAvatar ? 'تغيير الصورة' : 'إضافة صورة';
+  };
+  syncAdminAvatarBtns();
+
+  const triggerAdminAvatarPick = () => {
+    const inp = $('admin-avatar-file-input');
+    if (inp) inp.click();
+  };
+  if ($('btn-admin-change-avatar')) {
+    $('btn-admin-change-avatar').onclick = triggerAdminAvatarPick;
+    $('btn-admin-change-avatar').onkeydown = e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); triggerAdminAvatarPick(); }
+    };
+  }
+  if ($('btn-admin-upload-avatar')) {
+    $('btn-admin-upload-avatar').onclick = triggerAdminAvatarPick;
+  }
+  if ($('admin-avatar-file-input')) {
+    $('admin-avatar-file-input').onchange = async () => {
+      const inp = $('admin-avatar-file-input');
+      const file = inp.files && inp.files[0];
+      inp.value = '';
+      if (!file || adminCurrentStudent !== s.name) return;
+      if (!file.type.startsWith('image/')) { alert('اختر ملف صورة صالح'); return; }
+
+      const wrap = $('btn-admin-change-avatar');
+      const upBtn = $('btn-admin-upload-avatar');
+      if (wrap) wrap.classList.add('is-uploading');
+      if (upBtn) { upBtn.disabled = true; upBtn.textContent = 'جارٍ الرفع...'; }
+      try {
+        const b64 = await compressAvatarFile(file);
+        const res = await fetch(API, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'uploadAvatar', name: s.name, adminPin: adminPinCache, data: b64 })
+        }).then(r => r.json());
+        if (!res.ok) throw new Error(res.error || 'تعذر رفع الصورة');
+        avatarsMap[s.name] = res.avatarKey;
+        if (adminCurrentStudent === s.name && $('ad-avatar')) {
+          $('ad-avatar').src = getAvatarUrl(s.name);
+        }
+        renderAdminList();
+        renderAdminAudit();
+        refreshLists().catch(() => {});
+      } catch (e) {
+        alert(e.message || 'خطأ في رفع الصورة');
+      } finally {
+        if (wrap) wrap.classList.remove('is-uploading');
+        if (upBtn) upBtn.disabled = false;
+        syncAdminAvatarBtns();
+      }
+    };
+  }
   if ($('btn-admin-del-avatar')) {
-    $('btn-admin-del-avatar').hidden = !avatarsMap[s.name];
     $('btn-admin-del-avatar').onclick = async () => {
       const ok = await showConfirmModal('حذف صورة الشماس', `حذف الصورة الشخصية لـ <strong>${s.name}</strong>؟`, 'حذف');
       if (!ok) return;
@@ -3724,24 +3930,43 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
           if (!res.ok) { alert(res.error || 'تعذر الحذف'); return; }
           delete avatarsMap[s.name];
           if ($('ad-avatar')) $('ad-avatar').src = 'default_avatar.png';
-          $('btn-admin-del-avatar').hidden = true;
+          syncAdminAvatarBtns();
           renderAdminList();
           renderAdminAudit();
+          refreshLists().catch(() => {});
           alert('تم حذف الصورة');
         })
         .catch(() => alert('خطأ في الاتصال بالانترنت'));
     };
   }
-  $('ad-coupons').innerHTML = `${SVG_ICONS.ticket} ${s.coupons}`;
+  const setAdminCouponsDisplay = (val, animateFrom = null) => {
+    const badge = $('ad-coupons');
+    if (!badge) return;
+    let numEl = $('ad-coupons-num');
+    if (!numEl) {
+      badge.innerHTML = `${SVG_ICONS.ticket} <span id="ad-coupons-num">${val}</span>`;
+      numEl = $('ad-coupons-num');
+    }
+    if (animateFrom !== null && animateFrom !== val) {
+      animateValue(numEl, animateFrom, val, 380);
+      const cls = val > animateFrom ? 'ad-coup-up' : 'ad-coup-down';
+      badge.classList.remove('ad-coup-up', 'ad-coup-down');
+      void badge.offsetWidth;
+      badge.classList.add(cls);
+    } else {
+      animateValue(numEl, val, val, 0);
+    }
+  };
+  setAdminCouponsDisplay(s.coupons);
   let adjBox = $('ad-coupons-adj');
   if (!adjBox) {
     adjBox = document.createElement('div');
     adjBox.id = 'ad-coupons-adj';
     adjBox.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;width:100%;';
     adjBox.innerHTML = `
-      <button type="button" id="btn-coup-minus" class="switch-user-btn" style="padding:3px 10px;color:#ef4444;">-</button>
+      <button type="button" id="btn-coup-minus" class="switch-user-btn" aria-label="خصم" style="width:30px;height:30px;padding:0;justify-content:center;color:#ef4444;flex-shrink:0;"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M5 11h14v2H5z"/></svg></button>
       <input type="text" id="ad-coup-delta" value="0" inputmode="numeric" dir="ltr" autocomplete="off" style="width:60px;text-align:center;padding:4px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-family:monospace;font-weight:800;">
-      <button type="button" id="btn-coup-plus" class="switch-user-btn" style="padding:3px 10px;color:#10b981;">+</button>
+      <button type="button" id="btn-coup-plus" class="switch-user-btn" aria-label="إضافة" style="width:30px;height:30px;padding:0;justify-content:center;color:#10b981;flex-shrink:0;"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button>
       <input type="text" id="ad-coup-reason" placeholder="سبب التعديل (اختياري)..." style="flex:1;min-width:120px;padding:4px 8px;font-size:12px;border-radius:8px;">
     `;
     $('ad-coupons').parentElement.insertAdjacentElement('afterend', adjBox);
@@ -3783,8 +4008,9 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
       .then(d => {
         $('btn-coup-plus').disabled = $('btn-coup-minus').disabled = false;
         if (!d.ok) { alert(d.error || 'تعذر التعديل'); return; }
+        const prevCoupons = Number(s.coupons) || 0;
         s.coupons = d.coupons;
-        $('ad-coupons').innerHTML = `${SVG_ICONS.ticket} ${s.coupons}`;
+        setAdminCouponsDisplay(s.coupons, prevCoupons);
         if ($('ad-coup-delta')) $('ad-coup-delta').value = '0';
         if ($('ad-coup-reason')) $('ad-coup-reason').value = '';
         renderAdminList();
@@ -3799,6 +4025,8 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
   $('btn-coup-plus').onclick = () => applyCouponDelta(1);
   $('btn-coup-minus').onclick = () => applyCouponDelta(-1);
   $('ad-prog-text').textContent = `نسبة حفظ مردات الهيكل: ${s.progress}%`;
+  const knownTg = s.tgLinked !== undefined ? Boolean(s.tgLinked) : (s.hasTg !== undefined ? Boolean(s.hasTg) : undefined);
+  renderAdminTgStatus(knownTg);
   const altarCb = $('ad-altar-toggle');
   altarCb.checked = !!s.enteredAltar;
   altarCb.onchange = () => {
@@ -3887,10 +4115,20 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
         alert('خطأ في الاتصال بالانترنت');
       });
   };
+  const chalRemVal = s.chalRem ?? 0;
+  const gameRemVal = s.gameRem ?? 0;
   $('ad-chal-done').textContent = s.chalDone ?? 0;
-  $('ad-chal-rem').textContent = s.chalRem ?? 0;
+  $('ad-chal-rem').textContent = chalRemVal;
   $('ad-game-done').textContent = s.gameDone ?? 0;
-  $('ad-game-rem').textContent = s.gameRem ?? 0;
+  $('ad-game-rem').textContent = gameRemVal;
+  if ($('ad-chal-rem').parentElement) {
+    $('ad-chal-rem').parentElement.classList.toggle('a-rem', chalRemVal > 0);
+    $('ad-chal-rem').parentElement.classList.toggle('a-ok', chalRemVal === 0);
+  }
+  if ($('ad-game-rem').parentElement) {
+    $('ad-game-rem').parentElement.classList.toggle('a-rem', gameRemVal > 0);
+    $('ad-game-rem').parentElement.classList.toggle('a-ok', gameRemVal === 0);
+  }
 
   const liveBox = $('ad-chal-live');
   if (s.progress < 100) {
@@ -3913,6 +4151,50 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
   const renderEditablePieces = (editMode, justOpenedEdit = false) => {
     edWrap.replaceChildren();
     const categories = ['مردات', 'ألحان'];
+
+    if (!editMode) {
+      const wrap = document.createElement('div');
+      wrap.className = 'ad-pieces-summary';
+      categories.forEach(cat => {
+        const remList = (userPiecesMap[s.name] && userPiecesMap[s.name][cat]) || [];
+        const closedList = (closedMap[s.name] && closedMap[s.name][cat]) || [];
+        const allRem = Array.from(new Set([...remList, ...closedList]));
+        const remSet = new Set(remList);
+        const remCount = cat === 'ألحان' ? remList.length : allRem.length;
+        const doneCount = (window._lastAllPiecesByCat && window._lastAllPiecesByCat[cat])
+          ? window._lastAllPiecesByCat[cat].filter(t => !remSet.has(t) && !closedList.includes(t)).length
+          : 0;
+        const totalCount = doneCount + remCount;
+        const pct = totalCount > 0 ? Math.round((doneCount / totalCount) * 100) : 0;
+        const isDone = totalCount > 0 && remCount === 0;
+        const statusCls = remCount ? 'a-rem' : (isDone ? 'a-prog' : 'a-muted');
+        const statusTxt = remCount ? `متبقي ${remCount}` : (isDone ? 'مخلّص ✓' : 'لا يوجد مفتوح');
+        const icon = cat === 'مردات' ? SVG_ICONS.book : SVG_ICONS.music;
+        const row = document.createElement('div');
+        row.className = 'ad-piece-prog-row';
+        row.setAttribute('role', 'button');
+        row.tabIndex = 0;
+        row.innerHTML = `
+          <div class="ad-pp-top">
+            <span class="ad-pp-title">${icon} ${cat}</span>
+            <span class="ad-pp-meta">
+              <span class="ad-pp-frac">${doneCount}/${totalCount} (${pct}%)</span>
+              <span class="a-badge ${statusCls}">${statusTxt}</span>
+            </span>
+          </div>
+          <div class="ad-pp-track">
+            <div class="ad-pp-fill${isDone ? ' is-done' : ''}" style="width:${pct}%;"></div>
+          </div>
+        `;
+        const openEdit = () => { if (edBtn && !isPieceEditMode) edBtn.click(); };
+        row.onclick = openEdit;
+        row.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openEdit(); } };
+        wrap.appendChild(row);
+      });
+      edWrap.appendChild(wrap);
+      return;
+    }
+
     let animIdx = 0;
 
     categories.forEach((cat, catIdx) => {
@@ -3925,8 +4207,7 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
       const knownDone = (window._lastAllPiecesByCat && window._lastAllPiecesByCat[cat])
         ? window._lastAllPiecesByCat[cat].filter(t => !remSet.has(t) && !closedList.includes(t))
         : [];
-      const combined = Array.from(new Set([...knownDone, ...allCatPieces]))
-        .filter(title => editMode || remSet.has(title) || closedList.includes(title));
+      const combined = Array.from(new Set([...knownDone, ...allCatPieces]));
 
       const sec = document.createElement('div');
       if (catIdx > 0) sec.style.marginTop = '8px';
@@ -3949,87 +4230,86 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
         const chip = document.createElement('button');
         chip.type = 'button';
         chip.className = 'admin-chip' + (isDone ? ' done-chip' : '');
-        if (isDone && justOpenedEdit) {
+        if (justOpenedEdit) {
           chip.classList.add('piece-drop-in');
-          chip.style.animationDelay = `${Math.min(animIdx++ * 42, 420)}ms`;
+          chip.style.animationDelay = `${Math.min(animIdx++ * 22, 320)}ms`;
         }
-        chip.style.cssText += ';width:auto;margin:0;padding:4px 10px;font-size:12px;line-height:1.35;cursor:' + (editMode ? 'pointer' : 'default') + ';';
+        chip.style.cssText += ';width:auto;margin:0;padding:4px 10px;font-size:12px;line-height:1.35;cursor:pointer;';
         chip.textContent = (isDone ? '✓ ' : '') + title;
 
-        if (editMode) {
-          chip.onclick = async () => {
-            const nextDone = !isDone;
-            const cVal = (pieceCouponsMap[cat] && pieceCouponsMap[cat][title]) || 0;
-            const coupMsg = cVal > 0
-              ? `<br><span style="color:#d97706;">سيتم ${nextDone ? 'إضافة +' + cVal : 'خصم -' + cVal} كوبون.</span>`
-              : '';
+        chip.onclick = async () => {
+          const nextDone = !isDone;
+          const cVal = (pieceCouponsMap[cat] && pieceCouponsMap[cat][title]) || 0;
+          const coupMsg = cVal > 0
+            ? `<br><span style="color:#d97706;">سيتم ${nextDone ? 'إضافة +' + cVal : 'خصم -' + cVal} كوبون.</span>`
+            : '';
 
-            const ok = await showConfirmModal(
-              nextDone ? 'تأكيد إتمام التسميع' : 'تأكيد إلغاء التسميع',
-              `هل تريد ${nextDone ? 'اعتبار' : 'إلغاء إتمام'} <strong>${title}</strong> (${cat}) للشماس <strong>${s.name}</strong>؟${coupMsg}`,
-              nextDone ? 'تأكيد الإتمام' : 'إلغاء التسميع'
-            );
-            if (!ok) return;
+          const ok = await showConfirmModal(
+            nextDone ? 'تأكيد إتمام التسميع' : 'تأكيد إلغاء التسميع',
+            `هل تريد ${nextDone ? 'اعتبار' : 'إلغاء إتمام'} <strong>${title}</strong> (${cat}) للشماس <strong>${s.name}</strong>؟${coupMsg}`,
+            nextDone ? 'تأكيد الإتمام' : 'إلغاء التسميع'
+          );
+          if (!ok) return;
 
-            chip.disabled = true;
-            fetch(API, {
-              method: 'POST',
-              body: JSON.stringify({
-                action: 'adminTogglePiece',
-                pin: adminPinCache,
-                name: s.name,
-                category: cat,
-                title,
-                completed: nextDone,
-                awardCoupons: true
-              })
+          chip.disabled = true;
+          fetch(API, {
+            method: 'POST',
+            body: JSON.stringify({
+              action: 'adminTogglePiece',
+              pin: adminPinCache,
+              name: s.name,
+              category: cat,
+              title,
+              completed: nextDone,
+              awardCoupons: true
             })
-              .then(r => r.json())
-              .then(res => {
-                chip.disabled = false;
-                if (!res.ok) { alert(res.error || 'تعذر الحفظ'); return; }
+          })
+            .then(r => r.json())
+            .then(res => {
+              chip.disabled = false;
+              if (!res.ok) { alert(res.error || 'تعذر الحفظ'); return; }
 
-                if (nextDone) {
-                  userPiecesMap[s.name][cat] = (userPiecesMap[s.name][cat] || []).filter(x => x !== title);
-                } else {
-                  if (!userPiecesMap[s.name][cat].includes(title)) {
-                    userPiecesMap[s.name][cat].push(title);
-                  }
+              if (nextDone) {
+                userPiecesMap[s.name][cat] = (userPiecesMap[s.name][cat] || []).filter(x => x !== title);
+              } else {
+                if (!userPiecesMap[s.name][cat].includes(title)) {
+                  userPiecesMap[s.name][cat].push(title);
                 }
+              }
 
-                if (res.coupons !== undefined) {
-                  s.coupons = res.coupons;
-                  $('ad-coupons').innerHTML = `${SVG_ICONS.ticket} ${s.coupons}`;
-                }
+              if (res.coupons !== undefined) {
+                const prevCoupons = Number(s.coupons) || 0;
+                s.coupons = res.coupons;
+                setAdminCouponsDisplay(s.coupons, prevCoupons);
+              }
 
-                const mLeft = (userPiecesMap[s.name]['مردات'] || []).length;
-                const aLeft = (userPiecesMap[s.name]['ألحان'] || []).length;
-                s.remMarad = mLeft;
-                s.remAlhan = aLeft;
-                const mClosed = (closedMap[s.name] && closedMap[s.name]['مردات']) || [];
-                const mAll = Array.from(new Set([
-                  ...((window._lastAllPiecesByCat && window._lastAllPiecesByCat['مردات']) || []),
-                  ...(userPiecesMap[s.name]['مردات'] || []),
-                  ...mClosed
-                ]));
-                const mDoneCount = mAll.filter(t => !(userPiecesMap[s.name]['مردات'] || []).includes(t) && !mClosed.includes(t)).length;
-                if (cat === 'مردات' && mAll.length > 0) {
-                  s.progress = Math.round((mDoneCount / mAll.length) * 100);
-                  progressMap[s.name] = s.progress;
-                  $('ad-prog-text').textContent = `نسبة حفظ مردات الهيكل: ${s.progress}%`;
-                }
+              const mLeft = (userPiecesMap[s.name]['مردات'] || []).length;
+              const aLeft = (userPiecesMap[s.name]['ألحان'] || []).length;
+              s.remMarad = mLeft;
+              s.remAlhan = aLeft;
+              const mClosed = (closedMap[s.name] && closedMap[s.name]['مردات']) || [];
+              const mAll = Array.from(new Set([
+                ...((window._lastAllPiecesByCat && window._lastAllPiecesByCat['مردات']) || []),
+                ...(userPiecesMap[s.name]['مردات'] || []),
+                ...mClosed
+              ]));
+              const mDoneCount = mAll.filter(t => !(userPiecesMap[s.name]['مردات'] || []).includes(t) && !mClosed.includes(t)).length;
+              if (cat === 'مردات' && mAll.length > 0) {
+                s.progress = Math.round((mDoneCount / mAll.length) * 100);
+                progressMap[s.name] = s.progress;
+                $('ad-prog-text').textContent = `نسبة حفظ مردات الهيكل: ${s.progress}%`;
+              }
 
-                renderEditablePieces(true, false);
-                renderAdminList();
-                saveAdminCache();
-                if (res.couponDelta) loadAdminCouponLogs(s.name);
-              })
-              .catch(() => {
-                chip.disabled = false;
-                alert('خطأ في الاتصال بالانترنت');
-              });
-          };
-        }
+              renderEditablePieces(true, false);
+              renderAdminList();
+              saveAdminCache();
+              if (res.couponDelta) loadAdminCouponLogs(s.name);
+            })
+            .catch(() => {
+              chip.disabled = false;
+              alert('خطأ في الاتصال بالانترنت');
+            });
+        };
         chips.appendChild(chip);
       });
 
@@ -4039,40 +4319,12 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
   };
 
   let isPieceEditMode = false;
-  let isPieceClosing = false;
   if (edBtn) {
-    edBtn.textContent = 'تعديل';
+    edBtn.textContent = 'عرض وتعديل';
     edBtn.onclick = () => {
-      if (isPieceClosing) return;
-
-      if (!isPieceEditMode) {
-        isPieceEditMode = true;
-        edBtn.textContent = 'إنهاء التعديل';
-        renderEditablePieces(true, true);
-        return;
-      }
-
-      const doneEls = [...edWrap.querySelectorAll('.admin-chip.done-chip')];
-      isPieceEditMode = false;
-      edBtn.textContent = 'تعديل';
-
-      if (!doneEls.length) {
-        renderEditablePieces(false, false);
-        return;
-      }
-
-      isPieceClosing = true;
-      doneEls.reverse().forEach((el, i) => {
-        el.style.animationDelay = `${Math.min(i * 34, 340)}ms`;
-        el.classList.remove('piece-drop-in');
-        el.classList.add('piece-lift-out');
-      });
-
-      const totalWait = 320 + Math.min(doneEls.length * 34, 340) + 60;
-      setTimeout(() => {
-        isPieceClosing = false;
-        if (!isPieceEditMode) renderEditablePieces(false, false);
-      }, totalWait);
+      isPieceEditMode = !isPieceEditMode;
+      edBtn.textContent = isPieceEditMode ? 'إخفاء' : 'عرض وتعديل';
+      renderEditablePieces(isPieceEditMode, isPieceEditMode);
     };
   }
   // Let the drawer's opening frame render before building the potentially large
@@ -6317,7 +6569,7 @@ function renderAdminPieces() {
 
 /* --- Admin Tabs, Audit, Change Password & Curriculum (Synced) --- */
 function switchAdminTab(tab) {
-  closeSideDrawer();
+  closeSideDrawer(true);
   if (tab !== 'att' && typeof stopQrScanner === 'function') stopQrScanner();
   const aMap = {
     audit: $('admin-tab-audit'),
@@ -6765,11 +7017,18 @@ function actAdminAudit(action, row, card, comment) {
   const next = card.nextSibling;
   const removedIdx = adminPendingItems.findIndex(x => x.row === row);
   const removedItem = removedIdx > -1 ? adminPendingItems.splice(removedIdx, 1)[0] : null;
+  const exitCls = action === 'adminApprove' ? 'is-approved' : 'is-rejected';
 
-  card.remove();
+  card.classList.add('is-exiting', exitCls);
   updatePendingBadge(adminPendingItems.length);
-  $('admin-audit-empty').hidden = adminPendingItems.length > 0;
   saveAdminCache();
+
+  const removeTimer = window.setTimeout(() => {
+    if (card.classList.contains('is-exiting')) {
+      card.remove();
+      $('admin-audit-empty').hidden = adminPendingItems.length > 0;
+    }
+  }, 240);
 
   fetch(API, { method: 'POST', body: JSON.stringify({ action, pin: adminPinCache, row, comment }) })
     .then(r => r.json())
@@ -6779,9 +7038,13 @@ function actAdminAudit(action, row, card, comment) {
       refreshLists().catch(() => {});
     })
     .catch(e => {
+      clearTimeout(removeTimer);
+      card.classList.remove('is-exiting', 'is-approved', 'is-rejected');
       alert(e.message);
       if (removedItem) adminPendingItems.splice(removedIdx, 0, removedItem);
-      list.insertBefore(card, next && next.parentNode === list ? next : null);
+      if (card.parentNode !== list) {
+        list.insertBefore(card, next && next.parentNode === list ? next : null);
+      }
       updatePendingBadge(adminPendingItems.length);
       $('admin-audit-empty').hidden = true;
       saveAdminCache();
@@ -7428,9 +7691,15 @@ function showStatusToast(title, body, ok) {
   const b = document.createElement('b'); b.textContent = title;
   const s = document.createElement('span'); s.textContent = body;
   t.append(b, s);
-  t.onclick = () => t.remove();
+  const dismiss = () => {
+    if (t._leaving) return;
+    t._leaving = true;
+    t.classList.add('is-leaving');
+    window.setTimeout(() => t.remove(), 200);
+  };
+  t.onclick = dismiss;
   wrap.appendChild(t);
-  setTimeout(() => t.remove(), 7000);
+  window.setTimeout(dismiss, 7000);
 }
 
 window.alert = function(msg) {
@@ -7449,14 +7718,22 @@ function showConfirmModal(title, htmlMsg, yesText = 'تأكيد') {
     $('confirm-modal-title').textContent = title;
     $('confirm-modal-msg').innerHTML = htmlMsg;
     yesBtn.textContent = yesText;
+    modal.classList.remove('is-closing');
     modal.hidden = false;
 
+    let done = false;
     const close = (ans) => {
-      modal.hidden = true;
+      if (done) return;
+      done = true;
       yesBtn.onclick = null;
       noBtn.onclick = null;
       modal.onclick = null;
-      resolve(ans);
+      modal.classList.add('is-closing');
+      window.setTimeout(() => {
+        modal.hidden = true;
+        modal.classList.remove('is-closing');
+        resolve(ans);
+      }, 150);
     };
     yesBtn.onclick = () => close(true);
     noBtn.onclick = () => close(false);
@@ -7723,7 +8000,10 @@ function pollStatus() {
 }
 setInterval(pollStatus, 60000);
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') pollStatus();
+  if (document.visibilityState === 'visible') {
+    pollStatus();
+    refreshStudentCouponsSilently();
+  }
 });
 
 function updateNotifButton() {
@@ -8556,44 +8836,23 @@ function loadAdminDuels() {
 let _drawerTargetEl = null;
 let _drawerHomeParent = null;
 let _drawerHomeNext = null;
+let _drawerCloseTimer = null;
 
-function openSideDrawer(titleText, targetEl, deferOpenAnimation = false) {
+function _finalizeCloseSideDrawer() {
+  clearTimeout(_drawerCloseTimer);
+  _drawerCloseTimer = null;
   const backdrop = $('side-drawer-backdrop');
   const drawer = $('side-drawer');
-  const body = $('side-drawer-body');
-  if (!backdrop || !drawer || !body || !targetEl) return;
-
-  if (_drawerTargetEl) closeSideDrawer();
-
-  _drawerTargetEl = targetEl;
-  _drawerHomeParent = targetEl.parentNode;
-  _drawerHomeNext = targetEl.nextSibling;
-
-  $('side-drawer-title').textContent = titleText || '';
-  targetEl.hidden = false;
-  body.replaceChildren(targetEl);
-
-  backdrop.hidden = false;
-  drawer.hidden = false;
-  drawer.setAttribute('aria-hidden', 'false');
-  if (!deferOpenAnimation) {
-    requestAnimationFrame(() => requestAnimationFrame(() => drawer.classList.add('open')));
-}
-}
-
-function closeSideDrawer() {
-  _adminStudentOpenSeq++;
-  _clearAdminStudentMotion();
-  const delStBtn = $('btn-admin-delete-student');
-  if (delStBtn) delStBtn.hidden = true;
-  const backdrop = $('side-drawer-backdrop');
-  const drawer = $('side-drawer');
-  if (!drawer || !_drawerTargetEl) return;
-
-  drawer.classList.remove('open');
-  drawer.setAttribute('aria-hidden', 'true');
-  drawer.hidden = true;
-  if (backdrop) backdrop.hidden = true;
+  if (drawer) {
+    drawer.classList.remove('open', 'is-closing');
+    drawer.setAttribute('aria-hidden', 'true');
+    drawer.hidden = true;
+  }
+  if (backdrop) {
+    backdrop.classList.remove('open');
+    backdrop.hidden = true;
+  }
+  if (!_drawerTargetEl) return;
 
   if (_drawerTargetEl === $('lib-detail-sheet') && $('lib-d-actions')) {
     $('lib-d-actions').replaceChildren();
@@ -8608,8 +8867,142 @@ function closeSideDrawer() {
   _drawerHomeNext = null;
 }
 
-if ($('side-drawer-close')) $('side-drawer-close').onclick = closeSideDrawer;
-if ($('side-drawer-backdrop')) $('side-drawer-backdrop').onclick = closeSideDrawer;
+function openSideDrawer(titleText, targetEl, deferOpenAnimation = false) {
+  const backdrop = $('side-drawer-backdrop');
+  const drawer = $('side-drawer');
+  const body = $('side-drawer-body');
+  if (!backdrop || !drawer || !body || !targetEl) return;
+
+  if (_drawerCloseTimer || _drawerTargetEl) _finalizeCloseSideDrawer();
+
+  _drawerTargetEl = targetEl;
+  _drawerHomeParent = targetEl.parentNode;
+  _drawerHomeNext = targetEl.nextSibling;
+
+  $('side-drawer-title').textContent = titleText || '';
+  targetEl.hidden = false;
+  body.replaceChildren(targetEl);
+  body.scrollTop = 0;
+
+  backdrop.hidden = false;
+  backdrop.classList.remove('open');
+  drawer.hidden = false;
+  drawer.classList.remove('open', 'is-closing');
+  drawer.setAttribute('aria-hidden', 'false');
+  requestAnimationFrame(() => {
+    backdrop.classList.add('open');
+    if (!deferOpenAnimation) {
+      requestAnimationFrame(() => drawer.classList.add('open'));
+    }
+  });
+}
+
+function closeSideDrawer(immediate = false) {
+  _adminStudentOpenSeq++;
+  _clearAdminStudentMotion();
+  const delStBtn = $('btn-admin-delete-student');
+  if (delStBtn) delStBtn.hidden = true;
+  const backdrop = $('side-drawer-backdrop');
+  const drawer = $('side-drawer');
+  if (!drawer || !_drawerTargetEl) {
+    _finalizeCloseSideDrawer();
+    return;
+  }
+
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (immediate || reducedMotion || drawer.hidden) {
+    _finalizeCloseSideDrawer();
+    return;
+  }
+
+  clearTimeout(_drawerCloseTimer);
+  drawer.classList.add('is-closing');
+  drawer.classList.remove('open');
+  drawer.setAttribute('aria-hidden', 'true');
+  if (backdrop) backdrop.classList.remove('open');
+
+  _drawerCloseTimer = window.setTimeout(_finalizeCloseSideDrawer, 330);
+}
+
+if ($('side-drawer-close')) $('side-drawer-close').onclick = () => closeSideDrawer(false);
+if ($('side-drawer-backdrop')) $('side-drawer-backdrop').onclick = () => closeSideDrawer(false);
+
+/* Mobile swipe-down-to-close gesture for #side-drawer */
+(function initSideDrawerSwipe() {
+  const drawer = $('side-drawer');
+  const backdrop = $('side-drawer-backdrop');
+  const body = $('side-drawer-body');
+  if (!drawer || !body) return;
+
+  let startY = 0, startX = 0, startTime = 0, curDy = 0;
+  let dragging = false, locked = false;
+
+  drawer.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) return;
+    if (!window.matchMedia('(max-width: 640px)').matches) return;
+    if (drawer.hidden || !drawer.classList.contains('open') || drawer.classList.contains('is-closing')) return;
+    const inHead = Boolean(e.target.closest('.side-drawer-head'));
+    if (!inHead && body.scrollTop > 1) return;
+    if (e.target.closest('input, textarea, select, button')) return;
+
+    startY = e.touches[0].clientY;
+    startX = e.touches[0].clientX;
+    startTime = Date.now();
+    curDy = 0;
+    dragging = false;
+    locked = false;
+  }, { passive: true });
+
+  drawer.addEventListener('touchmove', e => {
+    if (!startTime || e.touches.length !== 1) return;
+    const dy = e.touches[0].clientY - startY;
+    const dx = e.touches[0].clientX - startX;
+
+    if (!dragging && !locked) {
+      if (Math.abs(dy) < 8 && Math.abs(dx) < 8) return;
+      if (dy > 0 && dy > Math.abs(dx) * 1.2 && (e.target.closest('.side-drawer-head') || body.scrollTop <= 1)) {
+        dragging = true;
+        drawer.classList.add('is-dragging');
+        if (backdrop) backdrop.classList.add('is-dragging');
+      } else {
+        locked = true;
+        return;
+      }
+    }
+    if (!dragging) return;
+
+    curDy = Math.max(0, dy);
+    drawer.style.transform = `translateY(${curDy}px)`;
+    if (backdrop) {
+      const h = drawer.offsetHeight || window.innerHeight * 0.8;
+      backdrop.style.opacity = String(Math.max(0.08, 1 - curDy / h));
+    }
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+
+  const finishDrag = () => {
+    if (!startTime) return;
+    const wasDragging = dragging;
+    const dy = curDy;
+    const dt = Date.now() - startTime;
+    startTime = 0;
+    curDy = 0;
+    dragging = false;
+    locked = false;
+    if (!wasDragging) return;
+
+    drawer.classList.remove('is-dragging');
+    if (backdrop) backdrop.classList.remove('is-dragging');
+
+    const shouldClose = dy > 90 || (dy > 42 && dt < 220);
+    drawer.style.transform = '';
+    if (backdrop) backdrop.style.opacity = '';
+    if (shouldClose) closeSideDrawer(false);
+  };
+
+  drawer.addEventListener('touchend', finishDrag, { passive: true });
+  drawer.addEventListener('touchcancel', finishDrag, { passive: true });
+})();
 
 /* --- Multi-Cohort Switching --- */
 function loadLinksForCohort() {

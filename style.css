@@ -633,6 +633,95 @@ audio { width: 100%; margin-top: 16px; height: 44px; border-radius: 12px; }
 .a-rem  { background: rgba(239, 68, 68, 0.14); color: #ef4444; }
 .a-ok   { background: rgba(59, 130, 246, 0.15); color: #3b82f6; }
 .a-purple { background: rgba(139, 92, 246, 0.16); color: #8b5cf6; }
+.a-tg { background: rgba(0, 136, 204, 0.15); color: #0088cc; }
+:root[data-theme="dark"] .a-tg { background: rgba(56, 189, 248, 0.18); color: #38bdf8; }
+.a-altar { background: rgba(245, 158, 11, 0.18); color: #b45309; }
+:root[data-theme="dark"] .a-altar { background: rgba(251, 191, 36, 0.2); color: #fbbf24; }
+.a-muted { background: rgba(148, 163, 184, 0.16); color: #64748b; }
+:root[data-theme="dark"] .a-muted { background: rgba(148, 163, 184, 0.14); color: #94a3b8; }
+.a-badge.a-icon-only { padding: 3px 6px; gap: 0; }
+
+/* --- Students Tab: Vertical Portrait Card Grid (2-col mobile, 3-4 col desktop) --- */
+#admin-students-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  align-items: stretch;
+}
+#admin-students-list > .admin-student-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 20px 9px 10px;
+  margin: 0;
+  gap: 6px;
+  height: 100%;
+  box-sizing: border-box;
+}
+#admin-students-list .stu-card-bar {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 2;
+}
+#admin-students-list .stu-card-icons {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+#admin-students-list .stu-card-coupons {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 6px;
+}
+#admin-students-list .admin-st-name {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  font-size: 13.5px;
+  font-weight: 900;
+  line-height: 1.3;
+}
+#admin-students-list .admin-st-name .avatar-sm {
+  width: 74px;
+  height: 74px;
+  border-width: 2px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+}
+#admin-students-list > .admin-student-card.has-altar .avatar-sm {
+  border: 2.5px solid #d97706;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.22), 0 4px 14px rgba(217, 119, 6, 0.24);
+}
+:root[data-theme="dark"] #admin-students-list > .admin-student-card.has-altar .avatar-sm {
+  border-color: #f59e0b;
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.2), 0 4px 16px rgba(245, 158, 11, 0.28);
+}
+#admin-students-list .admin-st-name span {
+  max-width: 100%;
+  word-break: break-word;
+}
+#admin-students-list .admin-st-badges {
+  width: 100%;
+  justify-content: center;
+  gap: 4px;
+  font-size: 10.5px;
+  margin-top: auto;
+  padding-top: 2px;
+}
+#admin-students-list .admin-st-badges .a-badge {
+  padding: 2px 6px;
+}
 
 .admin-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .admin-chip { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: var(--accent-light); color: var(--accent-bright); }
@@ -749,6 +838,68 @@ audio { width: 100%; margin-top: 16px; height: 44px; border-radius: 12px; }
   flex-wrap: wrap;
   font-size: 11.5px;
   font-weight: 800;
+}
+.ad-pieces-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ad-piece-prog-row {
+  background: var(--input-bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: border-color 0.18s ease, transform 0.15s ease;
+}
+.ad-piece-prog-row:hover {
+  border-color: var(--accent-bright);
+}
+.ad-piece-prog-row:active {
+  transform: scale(0.99);
+}
+.ad-pp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+.ad-pp-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--fg);
+}
+.ad-pp-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+.ad-pp-frac {
+  color: var(--fg);
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+.ad-pp-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 99px;
+  background: rgba(148, 163, 184, 0.22);
+  overflow: hidden;
+}
+.ad-pp-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-bright));
+  transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ad-pp-fill.is-done {
+  background: linear-gradient(90deg, #10b981, #34d399);
 }
 .chal-live-box {
   margin-top: 8px;
@@ -1016,7 +1167,13 @@ audio { width: 100%; margin-top: 16px; height: 44px; border-radius: 12px; }
   cursor: pointer;
   border: 1px solid rgba(255, 255, 255, 0.25);
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-  animation: dropIn 0.28s ease;
+  animation: dropIn 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: opacity 0.2s ease, transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.status-toast.is-leaving {
+  opacity: 0;
+  transform: translateY(-10px) scale(0.95);
+  pointer-events: none;
 }
 .status-toast b { font-size: 15px; font-weight: 900; }
 .status-toast.ok { background: linear-gradient(135deg, #10b981, #059669); }
@@ -1391,7 +1548,13 @@ audio { width: 100%; margin-top: 16px; height: 44px; border-radius: 12px; }
   position: fixed;
   inset: 0;
   background: rgba(2, 11, 28, 0.58);
+  opacity: 0;
+  transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1);
   z-index: 1050;
+}
+
+.side-drawer-backdrop.open {
+  opacity: 1;
 }
 
 .side-drawer {
@@ -1408,6 +1571,16 @@ audio { width: 100%; margin-top: 16px; height: 44px; border-radius: 12px; }
   flex-direction: column;
   transform: translateX(-100%);
   transition: transform 0.56s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.side-drawer.is-closing {
+  transition: transform 0.32s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.side-drawer.is-dragging,
+.side-drawer-backdrop.is-dragging {
+  transition: none !important;
 }
 
 .side-drawer.open {
@@ -1434,6 +1607,7 @@ audio { width: 100%; margin-top: 16px; height: 44px; border-radius: 12px; }
 .side-drawer-body {
   padding: 14px 16px 28px;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   flex: 1;
 }
 
@@ -1447,6 +1621,16 @@ audio { width: 100%; margin-top: 16px; height: 44px; border-radius: 12px; }
 }
 
 @media (max-width: 640px) {
+  .side-drawer::before {
+    content: '';
+    display: block;
+    width: 38px;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(148, 163, 184, 0.45);
+    margin: 8px auto 0;
+    flex-shrink: 0;
+  }
   .side-drawer {
     top: auto;
     left: 0;
@@ -1461,6 +1645,9 @@ audio { width: 100%; margin-top: 16px; height: 44px; border-radius: 12px; }
   }
   .side-drawer.open {
     transform: translateY(0);
+  }
+  .side-drawer:has(#admin-detail-view) {
+    height: 86vh;
   }
 }
 .side-drawer-body #pf-heading { display: none; }
@@ -1850,6 +2037,31 @@ button.is-loading {
     margin: 0 !important;
   }
 
+  #admin-students-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    align-items: stretch !important;
+  }
+
+  #admin-students-list > .admin-student-card {
+    padding: 22px 10px 12px;
+    gap: 7px;
+  }
+
+  #admin-students-list .admin-st-name {
+    font-size: 14px;
+  }
+
+  #admin-students-list .admin-st-name .avatar-sm {
+    width: 80px;
+    height: 80px;
+  }
+
+  #admin-students-list .admin-st-badges {
+    font-size: 11px;
+    gap: 5px;
+  }
+
   /* Keep the QR scanner compact on PC */
   #admin-att-qr-wrap {
     max-width: 520px;
@@ -1859,6 +2071,12 @@ button.is-loading {
   /* Sleek desktop side drawer width */
   .side-drawer {
     max-width: 460px !important;
+  }
+}
+
+@media (min-width: 920px) {
+  #admin-students-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
   }
 }
 
@@ -2285,6 +2503,7 @@ button.is-loading {
 
 /* تهدئة البوكسات والإنبوتات والـ chips في اللايت مود عشان متبقاش بيضا فاقعة */
 :root:not([data-theme="dark"]) .side-drawer .admin-game-stat,
+:root:not([data-theme="dark"]) .side-drawer .ad-piece-prog-row,
 :root:not([data-theme="dark"]) .side-drawer input,
 :root:not([data-theme="dark"]) .side-drawer select,
 :root:not([data-theme="dark"]) .side-drawer textarea {
@@ -3805,6 +4024,16 @@ body.public-lib-mode #install-banner { display: none !important; }
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
 }
 .avatar-edit-badge svg { width: 13px; height: 13px; fill: currentColor; }
+#btn-admin-change-avatar .avatar-edit-badge {
+  transform: scale(1);
+  opacity: 1;
+  transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.16s ease;
+}
+#btn-admin-change-avatar.is-entering .avatar-edit-badge {
+  transform: scale(0);
+  opacity: 0;
+  transition: none;
+}
 
 .name-opt-row {
   display: flex !important;
@@ -4042,5 +4271,200 @@ body.public-lib-mode #install-banner { display: none !important; }
   ::view-transition-group(admin-student-avatar),
   ::view-transition-group(admin-student-name) {
     animation-duration: 1ms;
+  }
+}
+
+/* ==================================================
+   App-Wide Smooth Micro-Animations (GPU-composited)
+================================================== */
+@keyframes uiSoftFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes uiSoftFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes uiModalPopIn {
+  from { opacity: 0; transform: translate3d(0, 10px, 0) scale(0.95); }
+  to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes uiModalPopOut {
+  from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+  to { opacity: 0; transform: translate3d(0, 6px, 0) scale(0.96); }
+}
+
+@keyframes uiGentleReveal {
+  from { opacity: 0; transform: translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+/* Smooth Modal Entrance & Exit */
+#confirm-modal:not([hidden]),
+#cert-modal:not([hidden]) {
+  animation: uiSoftFadeIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+#confirm-modal:not([hidden]) > .section-card,
+#cert-modal:not([hidden]) > .section-card {
+  animation: uiModalPopIn 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+#confirm-modal.is-closing {
+  animation: uiSoftFadeOut 0.15s ease forwards;
+  pointer-events: none;
+}
+#confirm-modal.is-closing > .section-card {
+  animation: uiModalPopOut 0.15s ease forwards;
+}
+
+/* Smooth Login Steps, Reveal Boxes & Summary Rows */
+#login-step-name:not([hidden]),
+#login-step-pin:not([hidden]),
+#login-step-admin:not([hidden]),
+#admin-add-student-box:not([hidden]),
+#admin-set-pin-box:not([hidden]),
+#ad-coupon-list:not([hidden]),
+#student-announcement:not([hidden]),
+#admin-ann-box:not([hidden]),
+.ad-pieces-summary {
+  animation: uiGentleReveal 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Crisp Tactile Press Feedback Across Buttons & Interactive Cards */
+.switch-user-btn,
+.admin-sort-btn,
+.cat-btn,
+.send-btn,
+.alt,
+.admin-chip,
+.admin-student-card,
+.game-mode-card,
+.quiz-choice,
+.word-btn {
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.switch-user-btn:active:not(:disabled),
+.admin-sort-btn:active:not(:disabled),
+.cat-btn:active:not(:disabled),
+.send-btn:active:not(:disabled),
+.alt:active:not(:disabled),
+.admin-chip:active:not(:disabled),
+.quiz-choice:active:not(:disabled),
+.word-btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.admin-student-card:active,
+.game-mode-card:active {
+  transform: scale(0.975);
+}
+
+/* Subtle Pointer-Only Hover Lift (no sticky touch hover on mobile) */
+@media (hover: hover) {
+  .admin-student-card:hover {
+    border-color: var(--accent-bright);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px -8px rgba(15, 45, 89, 0.16);
+  }
+  :root[data-theme="dark"] .admin-student-card:hover {
+    box-shadow: 0 12px 26px -8px rgba(0, 0, 0, 0.45);
+  }
+  .game-mode-card:hover,
+  .stat-kpi:hover,
+  .audit-card:hover {
+    transform: translateY(-2px);
+  }
+  .switch-user-btn:hover:not(:disabled),
+  .admin-sort-btn:hover:not(:disabled) {
+    border-color: var(--accent-bright);
+  }
+}
+
+/* Smooth Bottom Tab Icon Micro-Lift */
+.tab-item.active svg {
+  transform: translateY(-1px) scale(1.08);
+}
+
+/* Smoother Toggle Switch Glide */
+.toggle-track::after {
+  transition: transform 0.28s cubic-bezier(0.34, 1.35, 0.64, 1);
+}
+
+/* Admin Coupon Roll Pulse Glow */
+@keyframes adCoupUp {
+  0%   { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+  45%  { transform: scale(1.1); box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+@keyframes adCoupDown {
+  0%   { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+  45%  { transform: scale(0.94); box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+  100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+#ad-coupons.ad-coup-up {
+  animation: adCoupUp 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#ad-coupons.ad-coup-down {
+  animation: adCoupDown 0.46s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Smooth Audit Card Approve / Reject Exit */
+.audit-card {
+  transition:
+    transform 0.24s cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 0.22s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+.audit-card.is-exiting {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.96) translateY(-6px);
+}
+.audit-card.is-exiting.is-approved {
+  border-color: rgba(16, 185, 129, 0.6);
+  transform: translateX(-18px) scale(0.96);
+}
+.audit-card.is-exiting.is-rejected {
+  border-color: rgba(239, 68, 68, 0.6);
+  transform: translateX(18px) scale(0.96);
+}
+
+/* Smooth Avatar Fade-In */
+.avatar-xs, .avatar-sm, .avatar-md, .avatar-lg, .avatar-profile {
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #confirm-modal,
+  #confirm-modal > .section-card,
+  #cert-modal,
+  #cert-modal > .section-card,
+  #login-step-name,
+  #login-step-pin,
+  #login-step-admin,
+  #admin-add-student-box,
+  #admin-set-pin-box,
+  #ad-coupon-list,
+  #student-announcement,
+  #admin-ann-box,
+  .ad-pieces-summary {
+    animation: none !important;
+  }
+  .side-drawer,
+  .side-drawer.is-closing,
+  .side-drawer-backdrop,
+  #btn-admin-change-avatar .avatar-edit-badge,
+  .ad-pp-fill {
+    transition: none !important;
   }
 }

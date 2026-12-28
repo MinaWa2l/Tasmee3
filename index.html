@@ -369,10 +369,20 @@
         </div>
         <div class="admin-st-top" style="margin-bottom:10px;">
           <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-            <img id="ad-avatar" class="avatar-md" src="default_avatar.png" alt="">
+            <div class="profile-avatar-wrap" id="btn-admin-change-avatar" role="button" tabindex="0" title="تغيير صورة الشماس">
+              <img id="ad-avatar" class="avatar-md" src="default_avatar.png" alt="">
+              <span class="avatar-edit-badge" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+              </span>
+              <input type="file" id="admin-avatar-file-input" accept="image/*" hidden>
+            </div>
             <div style="min-width:0;">
               <div id="ad-name" style="font-size:19px; font-weight:900; color:var(--accent);"></div>
-              <button type="button" id="btn-admin-del-avatar" class="switch-user-btn" style="margin-top:4px; padding:2px 8px; font-size:11px; color:#ef4444;" hidden>حذف الصورة</button>
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-top:4px; min-height:24px;">
+                <button type="button" id="btn-admin-upload-avatar" class="switch-user-btn" style="margin:0; padding:2px 8px; font-size:11px; color:var(--accent-bright);">تغيير الصورة</button>
+                <button type="button" id="btn-admin-del-avatar" class="switch-user-btn" style="margin:0; padding:2px 8px; font-size:11px; color:#ef4444;" hidden>حذف الصورة</button>
+                <span id="ad-tg-status" class="a-badge" style="padding:2px 8px; font-size:11px; font-weight:800;" hidden></span>
+              </div>
             </div>
           </div>
           <span id="ad-coupons" class="a-badge a-gold" style="font-size:14px;"></span>
@@ -385,6 +395,17 @@
          <span style="font-weight:800;">دخل الهيكل؟</span>
        </label>
      </div>
+
+        <div class="admin-subsec" id="ad-pieces-edit-sec">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+            <h4 style="margin:0;">
+              <svg class="ic ic-md" viewBox="0 0 24 24"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+              المحفوظات
+            </h4>
+            <button type="button" id="btn-ad-toggle-edit-pieces" class="switch-user-btn">عرض وتعديل</button>
+          </div>
+          <div id="ad-pieces-editor-list"></div>
+        </div>
 
         <div class="admin-subsec">
           <h4>
@@ -414,17 +435,6 @@
             </div>
           </div>
           <div id="ad-chal-live" class="chal-live-box"></div>
-        </div>
-
-        <div class="admin-subsec" id="ad-pieces-edit-sec">
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
-            <h4 style="margin:0;">
-              <svg class="ic ic-md" viewBox="0 0 24 24"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1s-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
-              المحفوظات
-            </h4>
-            <button type="button" id="btn-ad-toggle-edit-pieces" class="switch-user-btn">تعديل</button>
-          </div>
-          <div id="ad-pieces-editor-list"></div>
         </div>
         <div class="admin-subsec">
           <h4>
