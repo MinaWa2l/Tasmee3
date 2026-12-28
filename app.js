@@ -1281,7 +1281,7 @@ function buildInlinePlayer(url, { isPdf = false, onClose = null } = {}) {
   if (!info) return null;
 
   const wrap = document.createElement('div');
-  wrap.className = 'lib-d-embed-wrap' + (isPdf ? ' is-pdf' : '');
+  wrap.className = 'lib-d-embed-wrap' + (info.kind === 'drive' ? ' is-drive' : '') + (isPdf ? ' is-pdf' : '');
 
   const frameBox = document.createElement('div');
   frameBox.className = 'lib-d-embed-frame';
@@ -1428,42 +1428,11 @@ function openLibraryPieceSheet(it, dir = 0) {
   }
 
   if (it.pdfUrl) {
-    const pdfThumb = getMediaThumb(it.pdfUrl, 'lg');
-    if (pdfThumb) {
-      const card = document.createElement('a');
-      card.className = 'lib-d-yt-card is-pdf';
-      card.href = it.pdfUrl;
-      card.target = '_blank';
-      card.rel = 'noopener';
-
-      const img = document.createElement('img');
-      img.alt = '';
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      img.referrerPolicy = 'no-referrer';
-      img.onerror = () => {
-        _failedThumbs.add(pdfThumb.src);
-        const pill = attachInlineTrigger(
-          makeMediaPill(it.pdfUrl, 'media-pill-pdf', SVG_ICONS.doc, 'ملف PDF'),
-          it.pdfUrl,
-          true
-        );
-        card.replaceWith(pill);
-      };
-      img.src = pdfThumb.src;
-
-      const overlay = document.createElement('div');
-      overlay.className = 'lib-d-yt-overlay';
-      overlay.innerHTML = `<span class="lib-d-yt-play">${SVG_ICONS.doc}</span><span>ملف PDF</span>`;
-      card.append(img, overlay);
-      actions.appendChild(attachInlineTrigger(card, it.pdfUrl, true));
-    } else {
-      actions.appendChild(attachInlineTrigger(
-        makeMediaPill(it.pdfUrl, 'media-pill-pdf', SVG_ICONS.doc, 'ملف PDF'),
-        it.pdfUrl,
-        true
-      ));
-    }
+    actions.appendChild(attachInlineTrigger(
+      makeMediaPill(it.pdfUrl, 'media-pill-pdf', SVG_ICONS.doc, 'ملف PDF'),
+      it.pdfUrl,
+      true
+    ));
   }
 
   const wWrap = $('lib-d-words-wrap');

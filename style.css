@@ -3234,8 +3234,13 @@ body.public-lib-mode #install-banner { display: none !important; }
   aspect-ratio: 16 / 9;
   background: #000000;
 }
+.lib-d-embed-wrap.is-drive .lib-d-embed-frame {
+  aspect-ratio: 4 / 3;
+  min-height: 280px;
+}
 .lib-d-embed-wrap.is-pdf .lib-d-embed-frame {
   aspect-ratio: auto;
+  min-height: 0;
   height: 420px;
   background: var(--input-bg);
 }
