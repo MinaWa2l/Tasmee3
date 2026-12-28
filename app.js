@@ -53,13 +53,13 @@ window.fetch = function(input, init) {
     if (!init || !init.method || init.method.toUpperCase() === 'GET') {
       const sep = input.includes('?') ? '&' : '?';
       if (!/[?&]cohort=/.test(input)) input += sep + 'cohort=' + encodeURIComponent(currentCohort);
-      if (input.includes('action=duelInbox')) isSilentPoll = true;
+      if (input.includes('action=duelInbox') || input.includes('noChal=1') || input.includes('silent=1')) isSilentPoll = true;
     } else if (init && typeof init.body === 'string') {
       try {
         const bodyObj = JSON.parse(init.body);
         if (!bodyObj.cohort) bodyObj.cohort = currentCohort;
         // متظهرش الـ loader في الـ polling الخلفي عشان ميعملش فلاش كل 3 ثواني
-        if (bodyObj.action === 'duelState' || (bodyObj.action === 'duelPresence' && !bodyObj.inviteTo && !bodyObj.decision && !bodyObj.cancelInviteId && !bodyObj.cancelDuelId)) {
+        if (bodyObj.action === 'duelState' || bodyObj.action === 'adminCouponLogs' || (bodyObj.action === 'duelPresence' && !bodyObj.inviteTo && !bodyObj.decision && !bodyObj.cancelInviteId && !bodyObj.cancelDuelId)) {
           isSilentPoll = true;
         }
         init = Object.assign({}, init, { body: JSON.stringify(bodyObj) });
@@ -2810,7 +2810,7 @@ function refreshStudentCouponsSilently(force = false) {
   if (!force && now - _lastSilentCouponSync < 8000) return;
   _lastSilentCouponSync = now;
   const cacheKey = 'student_bundle_' + currentCohort + '_' + n;
-  fetch(API + '?action=attendance&name=' + encodeURIComponent(n) + '&t=' + now, { cache: 'no-store' })
+  fetch(API + '?action=attendance&silent=1&name=' + encodeURIComponent(n) + '&t=' + now, { cache: 'no-store' })
     .then(r => r.json())
     .then(att => {
       if (!att || att.error || $('name').value !== n) return;
@@ -3756,6 +3756,7 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
             zIndex: '2000',
             pointerEvents: 'none',
             transformOrigin: isName && isRtl ? 'top right' : 'top left',
+            willChange: 'transform',
             transition: 'none'
           });
 
@@ -3818,16 +3819,11 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
           return Promise.resolve();
         };
 
-        clones.forEach(({ clone, source, destination, isName, startTransform, startColor, endColor }) => {
-          const keyframes = isName
-            ? [
-                { transform: startTransform, color: startColor },
-                { transform: 'translate(0, 0) scale(1)', color: endColor }
-              ]
-            : [
-                { transform: startTransform },
-                { transform: 'translate(0, 0) scale(1, 1)' }
-              ];
+        clones.forEach(({ clone, source, destination, isName, startTransform }) => {
+          const keyframes = [
+            { transform: startTransform },
+            { transform: 'translate(0, 0) scale(1, 1)' }
+          ];
 
           const animation = clone.animate(keyframes, {
             duration: 560,
@@ -4351,7 +4347,7 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
     } catch (e) {}
 
     loadAdminCouponLogs(s.name);
-    fetch(API + '?action=studentBundle&noChal=1&name=' + encodeURIComponent(s.name) + '&t=' + Date.now())
+    fetch(API + '?action=studentBundle&noChal=1&name=' + encodeURIComponent(s.name) + '&t=' + Date.now(), { cache: 'no-store' })
       .then(r => r.json())
       .then(b => {
         if (!b || b.error) return;
@@ -4360,7 +4356,7 @@ function openAdminStudent(s, sourceCard, fromTransition = false) {
         renderAdminStudentDetails(b);
       })
       .catch(() => {});
-  }, 220);
+  }, fromTransition ? 760 : 220);
 }
 
 
