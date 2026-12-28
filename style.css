@@ -3218,6 +3218,71 @@ body.public-lib-mode #install-banner { display: none !important; }
   box-shadow: 0 6px 20px rgba(225, 29, 72, 0.45);
 }
 
+.recite-player-wrap {
+  margin-top: 10px;
+}
+.lib-d-embed-wrap {
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #000000;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+}
+.lib-d-embed-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #000000;
+}
+.lib-d-embed-wrap.is-pdf .lib-d-embed-frame {
+  aspect-ratio: auto;
+  height: 420px;
+  background: var(--input-bg);
+}
+.lib-d-embed-frame iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+.lib-d-embed-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--input-bg);
+  border-top: 1px solid var(--line);
+}
+.lib-d-embed-ext,
+.lib-d-embed-close {
+  width: auto;
+  margin: 0;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  padding: 6px 12px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: var(--accent-light);
+  color: var(--accent-bright);
+  text-decoration: none;
+  cursor: pointer;
+}
+.lib-d-embed-close {
+  background: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.28);
+}
+.lib-d-embed-ext:active,
+.lib-d-embed-close:active { transform: scale(0.95); }
+
 .lib-d-nav {
   display: flex;
   align-items: center;

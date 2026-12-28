@@ -426,12 +426,59 @@ if ($('pw-toggle')) {
   };
 }
 
+function closeRecitePlayer() {
+  const wrap = $('recite-player-wrap');
+  if (!wrap) return;
+  wrap.replaceChildren();
+  wrap.hidden = true;
+  wrap.dataset.url = '';
+}
+
+function toggleRecitePlayer(url, isPdf) {
+  const wrap = $('recite-player-wrap');
+  if (!wrap || !url) return false;
+  if (!wrap.hidden && wrap.dataset.url === url) {
+    closeRecitePlayer();
+    return true;
+  }
+  const player = buildInlinePlayer(url, { isPdf, onClose: closeRecitePlayer });
+  if (!player) return false;
+  wrap.replaceChildren(player);
+  wrap.dataset.url = url;
+  wrap.hidden = false;
+  return true;
+}
+
+if ($('plink')) {
+  $('plink').addEventListener('click', e => {
+    const u = $('plink').getAttribute('href') || '';
+    if (getEmbedInfo(u)) {
+      e.preventDefault();
+      toggleRecitePlayer(u, false);
+    }
+  });
+}
+if ($('ppdf')) {
+  $('ppdf').addEventListener('click', e => {
+    const u = $('ppdf').getAttribute('href') || '';
+    if (getEmbedInfo(u)) {
+      e.preventDefault();
+      toggleRecitePlayer(u, true);
+    }
+  });
+}
+
 function showLink() {
   const cat = $('category').value, p = $('piece').value;
   const meta = (allPiecesMap && allPiecesMap[cat] || []).find(x => x.title === p);
   const u = (linksMap[cat] && linksMap[cat][p]) || (meta && meta.url) || '';
   const pdf = (linksMap._pdf && linksMap._pdf[cat] && linksMap._pdf[cat][p]) || (meta && meta.pdfUrl) || '';
   const bar = $('piece-media-bar');
+
+  const activeReciteUrl = $('recite-player-wrap') ? $('recite-player-wrap').dataset.url : '';
+  if (activeReciteUrl && activeReciteUrl !== u && activeReciteUrl !== pdf) {
+    closeRecitePlayer();
+  }
 
   $('plink').hidden = !u;
   if (u) $('plink').href = u;
@@ -1011,6 +1058,7 @@ $('rec').onclick = async () => {
   if (recorder && recorder.state === 'recording') return recorder.stop();
   if (starting) return;
   if (!isChallengeRec && (!$('name').value || !$('piece').value)) return say('اختر الاسم والمحفوظ أولاً', 'err');
+  closeRecitePlayer();
   starting = true; $('lbl').textContent = 'جارٍ تشغيل الميكروفون...';
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { starting = false; $('lbl').textContent = 'اضغط للتسجيل'; return say('لم يتم السماح بالميكروفون', 'err', 'اسمح بالميكروفون من إعدادات المتصفح.'); }
@@ -1073,6 +1121,7 @@ function switchTab(tabId) {
     el.classList.toggle('active', el.dataset.tab === tabId);
   });
 
+  if (tabId !== 'recite') closeRecitePlayer();
   if (tabId === 'library') renderStudentLibrary();
   if (tabId === 'profile' && attChart) setTimeout(() => attChart.resize(), 40);
   if (tabId === 'games') {
@@ -1207,6 +1256,82 @@ function getMediaThumb(url, size = 'sm') {
   return null;
 }
 
+function getEmbedInfo(url) {
+  const ytId = getYtId(url);
+  if (ytId) {
+    return {
+      kind: 'yt',
+      src: `https://www.youtube.com/embed/${ytId}?autoplay=1&rel=0&playsinline=1`,
+      extLabel: 'فتح في يوتيوب'
+    };
+  }
+  const driveId = getDriveId(url);
+  if (driveId) {
+    const docM = String(url || '').match(/docs\.google\.com\/(document|presentation|spreadsheets)\/d\//i);
+    const src = docM
+      ? `https://docs.google.com/${docM[1].toLowerCase()}/d/${driveId}/preview`
+      : `https://drive.google.com/file/d/${driveId}/preview`;
+    return { kind: 'drive', src, extLabel: 'فتح في درايف' };
+  }
+  return null;
+}
+
+function buildInlinePlayer(url, { isPdf = false, onClose = null } = {}) {
+  const info = getEmbedInfo(url);
+  if (!info) return null;
+
+  const wrap = document.createElement('div');
+  wrap.className = 'lib-d-embed-wrap' + (isPdf ? ' is-pdf' : '');
+
+  const frameBox = document.createElement('div');
+  frameBox.className = 'lib-d-embed-frame';
+
+  const iframe = document.createElement('iframe');
+  iframe.src = info.src;
+  iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+  iframe.allowFullscreen = true;
+  iframe.setAttribute('loading', 'eager');
+  iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+  iframe.title = isPdf ? 'معاينة الملف' : 'تشغيل الوسائط';
+  frameBox.appendChild(iframe);
+
+  const bar = document.createElement('div');
+  bar.className = 'lib-d-embed-bar';
+
+  const ext = document.createElement('a');
+  ext.className = 'lib-d-embed-ext';
+  ext.href = url;
+  ext.target = '_blank';
+  ext.rel = 'noopener';
+  ext.innerHTML = `${SVG_ICONS.link} <span>${info.extLabel}</span>`;
+  bar.appendChild(ext);
+
+  if (onClose) {
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'lib-d-embed-close';
+    closeBtn.innerHTML = `${SVG_ICONS.close} <span>إغلاق</span>`;
+    closeBtn.onclick = () => onClose(wrap);
+    bar.appendChild(closeBtn);
+  }
+
+  wrap.append(frameBox, bar);
+  return wrap;
+}
+
+function attachInlineTrigger(el, url, isPdf) {
+  if (!getEmbedInfo(url)) return el;
+  el.addEventListener('click', e => {
+    e.preventDefault();
+    const player = buildInlinePlayer(url, {
+      isPdf,
+      onClose: wrap => wrap.replaceWith(el)
+    });
+    if (player) el.replaceWith(player);
+  });
+  return el;
+}
+
 function makeMediaPill(href, cls, iconHtml, label) {
   const a = document.createElement('a');
   a.className = `media-pill ${cls}`;
@@ -1279,7 +1404,12 @@ function openLibraryPieceSheet(it, dir = 0) {
       img.referrerPolicy = 'no-referrer';
       img.onerror = () => {
         _failedThumbs.add(mediaThumb.src);
-        card.replaceWith(makeMediaPill(it.url, 'media-pill-video', SVG_ICONS.play, 'اسمع / فيديو'));
+        const pill = attachInlineTrigger(
+          makeMediaPill(it.url, 'media-pill-video', SVG_ICONS.play, 'اسمع / فيديو'),
+          it.url,
+          false
+        );
+        card.replaceWith(pill);
       };
       img.src = mediaThumb.src;
 
@@ -1287,9 +1417,13 @@ function openLibraryPieceSheet(it, dir = 0) {
       overlay.className = 'lib-d-yt-overlay';
       overlay.innerHTML = `<span class="lib-d-yt-play">${SVG_ICONS.play}</span><span>اسمع / شوف الفيديو</span>`;
       card.append(img, overlay);
-      actions.appendChild(card);
+      actions.appendChild(attachInlineTrigger(card, it.url, false));
     } else {
-      actions.appendChild(makeMediaPill(it.url, 'media-pill-video', SVG_ICONS.play, 'اسمع / فيديو'));
+      actions.appendChild(attachInlineTrigger(
+        makeMediaPill(it.url, 'media-pill-video', SVG_ICONS.play, 'اسمع / فيديو'),
+        it.url,
+        false
+      ));
     }
   }
 
@@ -1309,7 +1443,12 @@ function openLibraryPieceSheet(it, dir = 0) {
       img.referrerPolicy = 'no-referrer';
       img.onerror = () => {
         _failedThumbs.add(pdfThumb.src);
-        card.replaceWith(makeMediaPill(it.pdfUrl, 'media-pill-pdf', SVG_ICONS.doc, 'ملف PDF'));
+        const pill = attachInlineTrigger(
+          makeMediaPill(it.pdfUrl, 'media-pill-pdf', SVG_ICONS.doc, 'ملف PDF'),
+          it.pdfUrl,
+          true
+        );
+        card.replaceWith(pill);
       };
       img.src = pdfThumb.src;
 
@@ -1317,9 +1456,13 @@ function openLibraryPieceSheet(it, dir = 0) {
       overlay.className = 'lib-d-yt-overlay';
       overlay.innerHTML = `<span class="lib-d-yt-play">${SVG_ICONS.doc}</span><span>ملف PDF</span>`;
       card.append(img, overlay);
-      actions.appendChild(card);
+      actions.appendChild(attachInlineTrigger(card, it.pdfUrl, true));
     } else {
-      actions.appendChild(makeMediaPill(it.pdfUrl, 'media-pill-pdf', SVG_ICONS.doc, 'ملف PDF'));
+      actions.appendChild(attachInlineTrigger(
+        makeMediaPill(it.pdfUrl, 'media-pill-pdf', SVG_ICONS.doc, 'ملف PDF'),
+        it.pdfUrl,
+        true
+      ));
     }
   }
 
@@ -8453,6 +8596,10 @@ function closeSideDrawer() {
   drawer.setAttribute('aria-hidden', 'true');
   drawer.hidden = true;
   if (backdrop) backdrop.hidden = true;
+
+  if (_drawerTargetEl === $('lib-detail-sheet') && $('lib-d-actions')) {
+    $('lib-d-actions').replaceChildren();
+  }
 
   _drawerTargetEl.hidden = true;
   if (_drawerHomeParent) {
