@@ -393,42 +393,20 @@ function playLoseSound() {
 }
 
 let pwFontSize = 16;
-let _pwOpenKey = '';
 function showPieceWords() {
   const box = $('piece-words-box');
-  const btn = $('pwords-btn');
+  if (!box) return;
   const cat = $('category').value, p = $('piece').value;
-  const key = (cat && p) ? `${cat}::${p}` : '';
   const txt = (cat && p && textsMap[cat]) ? String(textsMap[cat][p] || '').trim() : '';
-
-  if (btn) btn.hidden = !txt;
   if (!txt) {
-    _pwOpenKey = '';
-    if (box) box.hidden = true;
-    if (btn) btn.classList.remove('is-open');
-    return false;
+    box.hidden = true;
+    return;
   }
-
-  if (box) {
-    $('piece-words-body').textContent = txt;
-    box.style.setProperty('--pw-fs', pwFontSize + 'px');
-    box.classList.remove('collapsed');
-    const isOpen = (_pwOpenKey === key);
-    box.hidden = !isOpen;
-    if (btn) btn.classList.toggle('is-open', isOpen);
-  }
-  return true;
+  $('piece-words-body').textContent = txt;
+  box.style.setProperty('--pw-fs', pwFontSize + 'px');
+  box.hidden = false;
 }
 
-if ($('pwords-btn')) {
-  $('pwords-btn').onclick = () => {
-    const cat = $('category').value, p = $('piece').value;
-    const key = (cat && p) ? `${cat}::${p}` : '';
-    if (!key) return;
-    _pwOpenKey = (_pwOpenKey === key) ? '' : key;
-    showPieceWords();
-  };
-}
 if ($('pw-font-inc')) {
   $('pw-font-inc').onclick = () => {
     pwFontSize = Math.min(24, pwFontSize + 2);
@@ -443,9 +421,8 @@ if ($('pw-font-dec')) {
 }
 if ($('pw-toggle')) {
   $('pw-toggle').onclick = () => {
-    _pwOpenKey = '';
-    if ($('piece-words-box')) $('piece-words-box').hidden = true;
-    if ($('pwords-btn')) $('pwords-btn').classList.remove('is-open');
+    const collapsed = $('piece-words-box').classList.toggle('collapsed');
+    $('pw-toggle').textContent = collapsed ? 'إظهار' : 'إخفاء';
   };
 }
 
@@ -511,17 +488,18 @@ function showLink() {
     if (pdf) $('ppdf').href = pdf;
   }
 
-  const hasWords = showPieceWords();
-
   if (bar) {
-    const hasAny = Boolean(u || pdf || hasWords);
+    const hasAny = Boolean(u || pdf);
+    const hasBoth = Boolean(u && pdf);
     bar.classList.toggle('is-empty', !hasAny);
+    bar.classList.toggle('is-dual', hasBoth);
     if (hasAny) {
       bar.classList.remove('media-swap');
       void bar.offsetWidth;
       bar.classList.add('media-swap');
     }
   }
+  showPieceWords();
 }
 
 function setRec(on, text) {
@@ -2527,11 +2505,7 @@ function checkQuizAnswer(btn, chosen) {
 }
 
 /* --- Challenge --- */
-$('chal-trig').onclick = () => {
-  $('chal-card').hidden = false;
-  $('chal-trig').hidden = true;
-  $('chal-card').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-};
+$('chal-trig').onclick = () => { $('chal-card').hidden = false; $('chal-trig').hidden = true; };
 function renderChallengeData(d) {
   $('chal-content').hidden = true; $('chal-play').hidden = true; $('chal-msg').hidden = true;
   if (!d || d.error || !d.active) return;
