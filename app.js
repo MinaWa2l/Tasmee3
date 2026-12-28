@@ -9,16 +9,27 @@ let COHORTS_LIST = [
   { key: '2024S', label: '2024M' },
   { key: '2021S', label: '2021M' }
 ];
-let currentCohort = '2024S';
-try {
-  const map = { t3_1: '2024S', s6: '2021S' };
-  let savedC = localStorage.getItem('saved_cohort_key');
-  if (map[savedC]) {
-    savedC = map[savedC];
-    localStorage.setItem('saved_cohort_key', savedC);
-  }
-  if (savedC && COHORTS_LIST.some(c => c.key === savedC)) currentCohort = savedC;
-} catch (e) {}
+const PUBLIC_LIB_COHORT = (() => {
+  try { return (new URLSearchParams(window.location.search).get('library') || '').trim(); } catch (e) { return ''; }
+})();
+const isPublicLibraryMode = Boolean(PUBLIC_LIB_COHORT);
+let currentCohort = isPublicLibraryMode ? PUBLIC_LIB_COHORT : '2024S';
+if (!isPublicLibraryMode) {
+  try {
+    const map = { t3_1: '2024S', s6: '2021S' };
+    let savedC = localStorage.getItem('saved_cohort_key');
+    if (map[savedC]) {
+      savedC = map[savedC];
+      localStorage.setItem('saved_cohort_key', savedC);
+    }
+    if (savedC && COHORTS_LIST.some(c => c.key === savedC)) currentCohort = savedC;
+  } catch (e) {}
+}
+
+function getCohortLabel(key) {
+  const found = COHORTS_LIST.find(c => c.key === key);
+  return (found && found.label) || key;
+}
 
 
 let _activeReqs = 0;
@@ -632,6 +643,10 @@ function applyLists(d) {
     $('name').hidden = false;
     $('name').disabled = false; $('name').placeholder = 'اكتب للبحث عن اسمك...';
   }
+  if (isPublicLibraryMode) {
+    if ($('library-tab') && !$('library-tab').hidden) renderStudentLibrary();
+    return;
+  }
   const typed = $('name').value;
   if (allNames.includes(typed) && $('login-screen').hidden) {
     const keep = $('piece').value; updatePieces(typed);
@@ -685,6 +700,7 @@ try { linksMap = JSON.parse(localStorage.getItem('links_v1_' + currentCohort)) |
 fetch(API + '?action=links&t=' + Date.now()).then(r => r.json()).then(l => {
   linksMap = l || {}; try { localStorage.setItem('links_v1_' + currentCohort, JSON.stringify(linksMap)); } catch (e) {}
   showLink();
+  if (isPublicLibraryMode) renderStudentLibrary();
 }).catch(() => {});
 
 $('category').addEventListener('change', () => { updatePieces(allNames.includes($('name').value) ? $('name').value : ''); });
@@ -1104,11 +1120,14 @@ document.querySelectorAll('#lib-filter-pills .lib-pill').forEach(btn => {
 });
 
 if ($('lib-sort-cycle')) {
-  $('lib-sort-lbl').textContent = LIB_SORT_MODES[0].label;
+  const getSortModes = () => isPublicLibraryMode ? LIB_SORT_MODES.filter(m => m.key !== 'status') : LIB_SORT_MODES;
+  if (isPublicLibraryMode) libSortBy = 'order';
+  $('lib-sort-lbl').textContent = (getSortModes().find(m => m.key === libSortBy) || getSortModes()[0]).label;
   $('lib-sort-cycle').onclick = () => {
     const btn = $('lib-sort-cycle');
-    const idx = LIB_SORT_MODES.findIndex(m => m.key === libSortBy);
-    const next = LIB_SORT_MODES[(idx + 1) % LIB_SORT_MODES.length];
+    const modes = getSortModes();
+    const idx = modes.findIndex(m => m.key === libSortBy);
+    const next = modes[(idx + 1) % modes.length];
     libSortBy = next.key;
     $('lib-sort-lbl').textContent = next.label;
     btn.classList.remove('is-spinning');
@@ -1160,9 +1179,42 @@ function jumpToRecitePiece(cat, title) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+const _failedThumbs = new Set();
+
 function getYtId(url) {
   const m = String(url || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([A-Za-z0-9_-]{11})/);
   return m ? m[1] : '';
+}
+
+function getDriveId(url) {
+  const s = String(url || '');
+  if (!/(?:drive|docs)\.google\.com/i.test(s) || /\/folders\//i.test(s)) return '';
+  const m = s.match(/\/d\/([A-Za-z0-9_-]{10,})/) || s.match(/[?&]id=([A-Za-z0-9_-]{10,})/);
+  return m ? m[1] : '';
+}
+
+function getMediaThumb(url, size = 'sm') {
+  const ytId = getYtId(url);
+  if (ytId) {
+    const src = `https://img.youtube.com/vi/${ytId}/${size === 'lg' ? 'hqdefault' : 'mqdefault'}.jpg`;
+    return _failedThumbs.has(src) ? null : { src, kind: 'yt' };
+  }
+  const driveId = getDriveId(url);
+  if (driveId) {
+    const src = `https://drive.google.com/thumbnail?id=${driveId}&sz=${size === 'lg' ? 'w640' : 'w300'}`;
+    return _failedThumbs.has(src) ? null : { src, kind: 'drive' };
+  }
+  return null;
+}
+
+function makeMediaPill(href, cls, iconHtml, label) {
+  const a = document.createElement('a');
+  a.className = `media-pill ${cls}`;
+  a.href = href;
+  a.target = '_blank';
+  a.rel = 'noopener';
+  a.innerHTML = `${iconHtml} <span>${label}</span>`;
+  return a;
 }
 
 function openLibraryPieceSheet(it, dir = 0) {
@@ -1171,20 +1223,22 @@ function openLibraryPieceSheet(it, dir = 0) {
 
   const hero = $('lib-d-hero');
   hero.className = 'lib-d-hero' +
-    (it.status === 'done' ? ' is-done' : (it.status === 'closed' ? ' is-closed' : ' is-open'));
+    (isPublicLibraryMode ? ' is-open' : (it.status === 'done' ? ' is-done' : (it.status === 'closed' ? ' is-closed' : ' is-open')));
 
-  const heroIcon = it.status === 'done'
-    ? SVG_ICONS.check
-    : (it.status === 'closed' ? SVG_ICONS.book : SVG_ICONS.music);
-  const heroStatus = it.status === 'done'
-    ? 'برافو! خلّصت المحفوظ ده'
-    : (it.status === 'closed' ? 'متاح للمراجعة — التسميع مقفول حالياً' : 'مفتوح وجاهز للتسميع');
+  const heroIcon = isPublicLibraryMode
+    ? SVG_ICONS.music
+    : (it.status === 'done' ? SVG_ICONS.check : (it.status === 'closed' ? SVG_ICONS.book : SVG_ICONS.music));
+  const heroStatus = isPublicLibraryMode
+    ? 'مكتبة الألحان — للاستماع والمراجعة'
+    : (it.status === 'done'
+        ? 'برافو! خلّصت المحفوظ ده'
+        : (it.status === 'closed' ? 'متاح للمراجعة — التسميع مقفول حالياً' : 'مفتوح وجاهز للتسميع'));
 
   const chips = [
     `<span class="lib-d-chip">${it.cat}</span>`,
     it.yearLabel ? `<span class="lib-d-chip">${it.yearLabel}</span>` : '',
-    it.coupons > 0 ? `<span class="lib-d-chip is-gold">${SVG_ICONS.ticket} +${it.coupons} كوبون</span>` : '',
-    it.expRem > 0 ? `<span class="lib-d-chip ${it.expRem < 86400000 ? 'is-urgent' : 'is-gold'}">${SVG_ICONS.hourglass} فاضل ${fmtShortRemaining(it.expRem)}</span>` : ''
+    (!isPublicLibraryMode && it.coupons > 0) ? `<span class="lib-d-chip is-gold">${SVG_ICONS.ticket} +${it.coupons} كوبون</span>` : '',
+    (!isPublicLibraryMode && it.expRem > 0) ? `<span class="lib-d-chip ${it.expRem < 86400000 ? 'is-urgent' : 'is-gold'}">${SVG_ICONS.hourglass} فاضل ${fmtShortRemaining(it.expRem)}</span>` : ''
   ].filter(Boolean).join('');
 
   hero.innerHTML = `
@@ -1200,7 +1254,7 @@ function openLibraryPieceSheet(it, dir = 0) {
   const actions = $('lib-d-actions');
   actions.replaceChildren();
 
-  if (it.status === 'open') {
+  if (!isPublicLibraryMode && it.status === 'open') {
     const recBtn = document.createElement('button');
     recBtn.type = 'button';
     recBtn.className = 'send-btn lib-d-rec-cta';
@@ -1209,39 +1263,64 @@ function openLibraryPieceSheet(it, dir = 0) {
     actions.appendChild(recBtn);
   }
 
-  const ytId = getYtId(it.url);
-  if (ytId) {
-    const ytCard = document.createElement('a');
-    ytCard.className = 'lib-d-yt-card';
-    ytCard.href = it.url;
-    ytCard.target = '_blank';
-    ytCard.rel = 'noopener';
-    ytCard.innerHTML = `
-      <img src="https://img.youtube.com/vi/${ytId}/hqdefault.jpg" alt="" loading="lazy">
-      <div class="lib-d-yt-overlay">
-        <span class="lib-d-yt-play">${SVG_ICONS.play}</span>
-        <span>اسمع / شوف الفيديو</span>
-      </div>
-    `;
-    actions.appendChild(ytCard);
-  } else if (it.url) {
-    const a = document.createElement('a');
-    a.className = 'media-pill media-pill-video';
-    a.href = it.url;
-    a.target = '_blank';
-    a.rel = 'noopener';
-    a.innerHTML = `${SVG_ICONS.play} <span>اسمع / فيديو</span>`;
-    actions.appendChild(a);
+  if (it.url) {
+    const mediaThumb = getMediaThumb(it.url, 'lg');
+    if (mediaThumb) {
+      const card = document.createElement('a');
+      card.className = 'lib-d-yt-card' + (mediaThumb.kind === 'drive' ? ' is-drive' : '');
+      card.href = it.url;
+      card.target = '_blank';
+      card.rel = 'noopener';
+
+      const img = document.createElement('img');
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.referrerPolicy = 'no-referrer';
+      img.onerror = () => {
+        _failedThumbs.add(mediaThumb.src);
+        card.replaceWith(makeMediaPill(it.url, 'media-pill-video', SVG_ICONS.play, 'اسمع / فيديو'));
+      };
+      img.src = mediaThumb.src;
+
+      const overlay = document.createElement('div');
+      overlay.className = 'lib-d-yt-overlay';
+      overlay.innerHTML = `<span class="lib-d-yt-play">${SVG_ICONS.play}</span><span>اسمع / شوف الفيديو</span>`;
+      card.append(img, overlay);
+      actions.appendChild(card);
+    } else {
+      actions.appendChild(makeMediaPill(it.url, 'media-pill-video', SVG_ICONS.play, 'اسمع / فيديو'));
+    }
   }
 
   if (it.pdfUrl) {
-    const a = document.createElement('a');
-    a.className = 'media-pill media-pill-pdf';
-    a.href = it.pdfUrl;
-    a.target = '_blank';
-    a.rel = 'noopener';
-    a.innerHTML = `${SVG_ICONS.doc} <span>ملف PDF</span>`;
-    actions.appendChild(a);
+    const pdfThumb = getMediaThumb(it.pdfUrl, 'lg');
+    if (pdfThumb) {
+      const card = document.createElement('a');
+      card.className = 'lib-d-yt-card is-pdf';
+      card.href = it.pdfUrl;
+      card.target = '_blank';
+      card.rel = 'noopener';
+
+      const img = document.createElement('img');
+      img.alt = '';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.referrerPolicy = 'no-referrer';
+      img.onerror = () => {
+        _failedThumbs.add(pdfThumb.src);
+        card.replaceWith(makeMediaPill(it.pdfUrl, 'media-pill-pdf', SVG_ICONS.doc, 'ملف PDF'));
+      };
+      img.src = pdfThumb.src;
+
+      const overlay = document.createElement('div');
+      overlay.className = 'lib-d-yt-overlay';
+      overlay.innerHTML = `<span class="lib-d-yt-play">${SVG_ICONS.doc}</span><span>ملف PDF</span>`;
+      card.append(img, overlay);
+      actions.appendChild(card);
+    } else {
+      actions.appendChild(makeMediaPill(it.pdfUrl, 'media-pill-pdf', SVG_ICONS.doc, 'ملف PDF'));
+    }
   }
 
   const wWrap = $('lib-d-words-wrap');
@@ -1307,8 +1386,8 @@ function renderStudentLibrary() {
       const text = (textsMap[cat] && textsMap[cat][p.title]) || '';
       const isClosed = Boolean(p.closed || closedSet.has(p.title));
       const isRem = remSet.has(p.title);
-      const status = isRem ? 'open' : (isClosed ? 'closed' : 'done');
-      const expMs = (cat === 'ألحان' && status === 'open') ? (expiryMap[p.title] || 0) : 0;
+      const status = isPublicLibraryMode ? 'public' : (isRem ? 'open' : (isClosed ? 'closed' : 'done'));
+      const expMs = (!isPublicLibraryMode && cat === 'ألحان' && status === 'open') ? (expiryMap[p.title] || 0) : 0;
       const expRem = expMs > now ? (expMs - now) : 0;
 
       allItems.push({
@@ -1320,7 +1399,7 @@ function renderStudentLibrary() {
         pdfUrl,
         yearLabel: p.yearLabel || '',
         text,
-        coupons: Number(p.coupons) || 0,
+        coupons: isPublicLibraryMode ? 0 : (Number(p.coupons) || 0),
         status,
         expRem
       });
@@ -1329,27 +1408,34 @@ function renderStudentLibrary() {
 
   // Update Vault Hero stats & circular progress ring
   const totalCount = allItems.length;
+  const maradCount = allItems.filter(x => x.cat === 'مردات').length;
+  const alhanCount = allItems.filter(x => x.cat === 'ألحان').length;
   const doneCount = allItems.filter(x => x.status === 'done').length;
   const openItems = allItems.filter(x => x.status === 'open');
   const availableCount = doneCount + openItems.length;
   const openCoupons = openItems.reduce((sum, x) => sum + x.coupons, 0);
   const pct = availableCount > 0 ? Math.round((doneCount / availableCount) * 100) : 0;
 
-  if ($('lib-ring')) {
-    const ringCol = progColor(pct);
-    $('lib-ring').style.background = `conic-gradient(${ringCol} ${pct * 3.6}deg, rgba(148,163,184,0.22) 0deg)`;
-    $('lib-ring-pct').textContent = pct + '%';
-    $('lib-ring-pct').style.color = ringCol;
+  if (isPublicLibraryMode) {
+    if ($('lib-pub-cohort')) $('lib-pub-cohort').textContent = `دفعة ${getCohortLabel(currentCohort)}`;
+    if ($('lib-pub-counts')) $('lib-pub-counts').textContent = `${maradCount} مرد • ${alhanCount} لحن`;
+  } else {
+    if ($('lib-ring')) {
+      const ringCol = progColor(pct);
+      $('lib-ring').style.background = `conic-gradient(${ringCol} ${pct * 3.6}deg, rgba(148,163,184,0.22) 0deg)`;
+      $('lib-ring-pct').textContent = pct + '%';
+      $('lib-ring-pct').style.color = ringCol;
+    }
+    if ($('lib-stat-done')) $('lib-stat-done').textContent = doneCount;
+    if ($('lib-stat-open')) $('lib-stat-open').textContent = openItems.length;
   }
-  if ($('lib-stat-done')) $('lib-stat-done').textContent = doneCount;
-  if ($('lib-stat-open')) $('lib-stat-open').textContent = openItems.length;
 
   // Live counts on filter pills
   const pillCounts = {
     ALL: totalCount,
     OPEN: openItems.length,
-    'مردات': allItems.filter(x => x.cat === 'مردات').length,
-    'ألحان': allItems.filter(x => x.cat === 'ألحان').length,
+    'مردات': maradCount,
+    'ألحان': alhanCount,
     DONE: doneCount
   };
   const pillLabels = { ALL: 'الكل', OPEN: 'فاضل', 'مردات': 'مردات', 'ألحان': 'ألحان', DONE: 'خلّصتهم' };
@@ -1358,7 +1444,7 @@ function renderStudentLibrary() {
     if (pillLabels[k]) b.textContent = `${pillLabels[k]} (${pillCounts[k] || 0})`;
   });
   if ($('lib-stat-coup-wrap')) {
-    $('lib-stat-coup-wrap').hidden = openCoupons <= 0;
+    $('lib-stat-coup-wrap').hidden = isPublicLibraryMode || openCoupons <= 0;
     $('lib-stat-coupons').textContent = '+' + openCoupons;
   }
 
@@ -1366,7 +1452,7 @@ function renderStudentLibrary() {
   const upNextBtn = $('lib-upnext');
   if (upNextBtn) {
     const expiring = openItems.filter(x => x.expRem > 0).sort((a, b) => a.expRem - b.expRem)[0];
-    const spotlight = expiring || openItems[0] || null;
+    const spotlight = !isPublicLibraryMode ? (expiring || openItems[0] || null) : null;
     if (spotlight) {
       upNextBtn.hidden = false;
       upNextBtn.classList.toggle('is-urgent', Boolean(expiring && expiring.expRem < 86400000));
@@ -1437,7 +1523,7 @@ function renderStudentLibrary() {
     return words.every(w => hay.includes(w));
   });
 
-  const statusRank = { open: 0, done: 1, closed: 2 };
+  const statusRank = { open: 0, public: 0, done: 1, closed: 2 };
   const isGroupedByYear = libYearMode && !libSelectedYear;
   if (isGroupedByYear) {
     filtered.sort((a, b) =>
@@ -1465,7 +1551,11 @@ function renderStudentLibrary() {
   wrap.replaceChildren();
 
   if (!filtered.length) {
-    wrap.innerHTML = '<div class="lib-empty">مفيش حاجة بالاسم ده</div>';
+    if (isPublicLibraryMode && !listsLoaded) {
+      wrap.innerHTML = '<div class="skel-row" style="height:112px;border-radius:17px;"></div><div class="skel-row" style="height:112px;border-radius:17px;"></div><div class="skel-row" style="height:112px;border-radius:17px;"></div><div class="skel-row" style="height:112px;border-radius:17px;"></div>';
+    } else {
+      wrap.innerHTML = '<div class="lib-empty">مفيش حاجة بالاسم ده</div>';
+    }
     return;
   }
 
@@ -1493,13 +1583,33 @@ function renderStudentLibrary() {
     const tile = document.createElement('button');
     tile.type = 'button';
     tile.className = 'lib-tile' +
-      (it.status === 'done' ? ' is-done' : (it.status === 'closed' ? ' is-closed' : ' is-open')) +
+      (it.status === 'public' ? ' is-public' : (it.status === 'done' ? ' is-done' : (it.status === 'closed' ? ' is-closed' : ' is-open'))) +
       (it.cat === 'ألحان' ? ' is-alhan' : ' is-marad');
 
-    const ytThumbId = getYtId(it.url);
-    if (ytThumbId) {
-      tile.classList.add('has-thumb');
-      tile.style.setProperty('--lt-thumb', `url("https://img.youtube.com/vi/${ytThumbId}/mqdefault.jpg")`);
+    const primaryThumb = getMediaThumb(it.url, 'sm');
+    const fallbackThumb = getMediaThumb(it.pdfUrl, 'sm');
+    const chosenThumb = primaryThumb || fallbackThumb;
+    if (chosenThumb) {
+      const thumbImg = document.createElement('img');
+      thumbImg.className = 'lt-thumb-img';
+      thumbImg.alt = '';
+      thumbImg.loading = 'lazy';
+      thumbImg.decoding = 'async';
+      thumbImg.referrerPolicy = 'no-referrer';
+      thumbImg.onload = () => thumbImg.classList.add('is-loaded');
+      thumbImg.onerror = () => {
+        _failedThumbs.add(thumbImg.dataset.src || '');
+        if (primaryThumb && fallbackThumb && thumbImg.dataset.src === primaryThumb.src && !_failedThumbs.has(fallbackThumb.src)) {
+          thumbImg.dataset.src = fallbackThumb.src;
+          thumbImg.src = fallbackThumb.src;
+        } else {
+          thumbImg.remove();
+        }
+      };
+      thumbImg.dataset.src = chosenThumb.src;
+      thumbImg.src = chosenThumb.src;
+      if (thumbImg.complete && thumbImg.naturalWidth > 0) thumbImg.classList.add('is-loaded');
+      tile.appendChild(thumbImg);
     }
 
     const topRow = document.createElement('div');
@@ -1547,6 +1657,21 @@ function renderStudentLibrary() {
   wrap.appendChild(frag);
   staggerAnim(wrap, '.lib-tile', 14, 150);
 }
+
+function initPublicLibraryMode() {
+  if (!isPublicLibraryMode) return;
+  document.body.classList.add('public-lib-mode');
+  ['login-screen', 'admin-dashboard', 'recite-tab', 'profile-tab', 'games-tab', 'bottom-bar', 'admin-bottom-bar', 'install-banner', 'lib-ring', 'lib-vault-stats', 'lib-upnext'].forEach(id => {
+    if ($(id)) $(id).hidden = true;
+  });
+  document.querySelectorAll('#lib-filter-pills .lib-pill').forEach(b => {
+    if (b.dataset.lfilter === 'OPEN' || b.dataset.lfilter === 'DONE') b.hidden = true;
+  });
+  if ($('lib-pub-meta')) $('lib-pub-meta').hidden = false;
+  if ($('library-tab')) $('library-tab').hidden = false;
+  renderStudentLibrary();
+}
+if (isPublicLibraryMode) initPublicLibraryMode();
 
 function backToGameSelector() {
   $('game-board-wrap').hidden = true;
@@ -2815,6 +2940,9 @@ function applyCohortsList(list) {
   });
   syncCustomSelect('cohort-select');
   syncCustomSelect('admin-cohort-select');
+  if (isPublicLibraryMode && $('lib-pub-cohort')) {
+    $('lib-pub-cohort').textContent = `دفعة ${getCohortLabel(currentCohort)}`;
+  }
 }
 
 function applyAdminBundle(d, switchTabDefault = false) {
@@ -5534,6 +5662,39 @@ $('btn-ap-search-clear').onclick = () => {
 $('ap-year-filter').addEventListener('change', renderAdminPieces);
 
 $('btn-pieces-refresh').onclick = () => loadAdminPieces();
+
+if ($('btn-share-cohort-lib')) {
+  $('btn-share-cohort-lib').onclick = async () => {
+    const btn = $('btn-share-cohort-lib');
+    const u = new URL(window.location.href);
+    u.search = '?library=' + encodeURIComponent(currentCohort);
+    u.hash = '';
+    const shareUrl = u.toString();
+    const label = getCohortLabel(currentCohort);
+
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: `مكتبة الألحان — ${label}`,
+          text: `مكتبة ألحان ومردات دفعة ${label}`,
+          url: shareUrl
+        });
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+    }
+
+    const oldHtml = btn.innerHTML;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      btn.innerHTML = `${SVG_ICONS.check} تم النسخ`;
+      setTimeout(() => { btn.innerHTML = oldHtml; }, 2200);
+    } catch (e) {
+      window.prompt('انسخ رابط المكتبة للمشاركة:', shareUrl);
+    }
+  };
+}
 
 
 
@@ -8306,6 +8467,7 @@ function loadLinksForCohort() {
     linksMap = l || {};
     try { localStorage.setItem('links_v1_' + currentCohort, JSON.stringify(linksMap)); } catch (e) {}
     showLink();
+    if (isPublicLibraryMode) renderStudentLibrary();
   }).catch(() => {});
 }
 
@@ -8323,7 +8485,7 @@ function setCohortUI(key) {
   }
 }
 
-setCohortUI(currentCohort);
+if (!isPublicLibraryMode) setCohortUI(currentCohort);
 
 
 
@@ -8714,19 +8876,22 @@ document.addEventListener('click', e => {
   if (e.target.closest('button') && navigator.vibrate) navigator.vibrate(10);
 });
 
-try {
-  const savedAdminPin = localStorage.getItem('saved_admin_pin');
-  if (savedAdminPin) {
-    $('login-screen').hidden = true;
-    loginAsAdmin(savedAdminPin, true);
-  }
-} catch (e) {}
+if (!isPublicLibraryMode) {
+  try {
+    const savedAdminPin = localStorage.getItem('saved_admin_pin');
+    if (savedAdminPin) {
+      $('login-screen').hidden = true;
+      loginAsAdmin(savedAdminPin, true);
+    }
+  } catch (e) {}
+}
 
 
 
 const pullRefresh = initPullRefresh({
   canPull: () => {
     if (!$('confirm-modal').hidden) return false;
+    if (isPublicLibraryMode) return $('side-drawer').hidden && window.scrollY <= 2;
     // الخادم
     if (!$('admin-dashboard').hidden) {
       return $('side-drawer').hidden &&
@@ -8746,6 +8911,10 @@ const pullRefresh = initPullRefresh({
   onRefresh: () => {
     if('serviceWorker' in navigator){
       navigator.serviceWorker.getRegistration().then(reg => reg && reg.update()).catch(() => {});
+    }
+    if (isPublicLibraryMode) {
+      loadLinksForCohort();
+      return refreshLists();
     }
     if (!$('login-screen').hidden) {
       return Promise.all([

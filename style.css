@@ -3022,6 +3022,9 @@ button.is-loading {
   flex-shrink: 0;
 }
 .lib-tile.is-done .lt-state { background: #10b981; color: #ffffff; }
+.lib-tile.is-public .lt-state { display: none; }
+body.public-lib-mode { padding-bottom: 24px !important; }
+body.public-lib-mode #install-banner { display: none !important; }
 .lib-tile.is-closed .lt-state {
   width: auto;
   height: auto;
@@ -3198,6 +3201,22 @@ button.is-loading {
   box-shadow: 0 6px 20px rgba(220, 38, 38, 0.5);
 }
 .lib-d-yt-play svg { width: 22px; height: 22px; }
+.lib-d-yt-card.is-drive .lib-d-yt-play {
+  background: rgba(37, 99, 235, 0.92);
+  box-shadow: 0 6px 20px rgba(37, 99, 235, 0.48);
+}
+.lib-d-yt-card.is-pdf {
+  aspect-ratio: 16 / 7;
+}
+.lib-d-yt-card.is-pdf img {
+  object-position: top center;
+}
+.lib-d-yt-card.is-pdf .lib-d-yt-play {
+  width: 44px;
+  height: 44px;
+  background: rgba(225, 29, 72, 0.92);
+  box-shadow: 0 6px 20px rgba(225, 29, 72, 0.45);
+}
 
 .lib-d-nav {
   display: flex;
@@ -3312,30 +3331,32 @@ button.is-loading {
 .lib-tile {
   box-shadow: 0 6px 18px -6px rgba(15, 45, 89, 0.12), inset 0 1px 0 var(--glass-inset);
 }
-.lib-tile.has-thumb::after {
-  content: '';
+.lib-tile > * {
+  position: relative;
+  z-index: 1;
+}
+.lib-tile > .lt-thumb-img {
   position: absolute;
   inset: 0;
-  background-image: var(--lt-thumb);
-  background-size: cover;
-  background-position: center;
-  opacity: 0.14;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
   filter: blur(2px) saturate(1.25);
   transform: scale(1.08);
   pointer-events: none;
   z-index: 0;
-  transition: opacity 0.25s ease, transform 0.3s ease;
+  transition: opacity 0.28s ease, transform 0.3s ease;
 }
-:root[data-theme="dark"] .lib-tile.has-thumb::after {
+.lib-tile > .lt-thumb-img.is-loaded {
+  opacity: 0.14;
+}
+:root[data-theme="dark"] .lib-tile > .lt-thumb-img.is-loaded {
   opacity: 0.2;
 }
-.lib-tile.has-thumb:hover::after {
+.lib-tile:hover > .lt-thumb-img.is-loaded {
   opacity: 0.28;
   transform: scale(1.14);
-}
-.lib-tile > * {
-  position: relative;
-  z-index: 1;
 }
 .lib-tile.ui-anim-row {
   animation: libTilePop 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards;

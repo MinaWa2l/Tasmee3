@@ -722,23 +722,32 @@
     <!-- Admin Tab 3: Pieces Manager -->
     <div id="admin-tab-pieces" class="tab-content" hidden>
       <div class="section-card">
-        <div class="admin-topbar">
+        <div class="admin-topbar" style="margin-bottom:10px;">
           <div class="section-title" style="margin:0; border:none; padding:0;">
             <svg viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
             إدارة الألحان والمردات
           </div>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button type="button" id="btn-piece-add-new" class="switch-user-btn" style="background:var(--accent-bright); color:#fff; border-color:transparent;">
-              <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-              إضافة
-            </button>
-            <button type="button" id="btn-open-quiz-mgr" class="switch-user-btn"><svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/></svg> أسئلة</button>
+          <div style="display:flex; gap:6px; align-items:center;">
             <button type="button" id="btn-pieces-refresh" class="switch-user-btn">
               <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
               تحديث
             </button>
             <button type="button" class="switch-user-btn btn-admin-exit-all">خروج</button>
           </div>
+        </div>
+        <div class="admin-tools-grid">
+          <button type="button" id="btn-piece-add-new" class="switch-user-btn" style="background:var(--accent-bright); color:#fff; border-color:transparent;">
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+            إضافة
+          </button>
+          <button type="button" id="btn-share-cohort-lib" class="switch-user-btn">
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z"/></svg>
+            مشاركة
+          </button>
+          <button type="button" id="btn-open-quiz-mgr" class="switch-user-btn">
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M11 18h2v-2h-2v2zm1-16C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-2.21 0-4 1.79-4 4h2c0-1.1.9-2 2-2s2 .9 2 2c0 2-3 1.75-3 5h2c0-2.25 3-2.5 3-5 0-2.21-1.79-4-4-4z"/></svg>
+            أسئلة
+          </button>
         </div>
 
         <div class="cat-switch" id="admin-pieces-switch">
@@ -1527,10 +1536,14 @@
             مكتبة الألحان
             <span class="lib-vault-count" id="lib-count">0</span>
           </div>
-          <div class="lib-vault-stats">
+          <div class="lib-vault-stats" id="lib-vault-stats">
             <span class="lv-stat lv-done"><b id="lib-stat-done">0</b> خلّصتهم</span>
             <span class="lv-stat lv-open"><b id="lib-stat-open">0</b> فاضل</span>
             <span class="lv-stat lv-gold" id="lib-stat-coup-wrap" hidden><b id="lib-stat-coupons">0</b> كوبون</span>
+          </div>
+          <div class="lib-vault-stats" id="lib-pub-meta" hidden>
+            <span class="lv-stat" id="lib-pub-cohort"></span>
+            <span class="lv-stat" id="lib-pub-counts"></span>
           </div>
         </div>
       </div>
